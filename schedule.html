@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Schedule · Leaf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="app-shared.css" />
+<script src="config.js"></script>
+<script src="supabase-client.js"></script>
+<style>
+  .layout { display: grid; grid-template-columns: 1fr 320px; gap: 28px; }
+  @media (max-width: 1080px) { .layout { grid-template-columns: 1fr; } }
+
+  /* View tabs */
+  .view-tabs {
+    display: inline-flex; gap: 4px; padding: 4px;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 999px;
+    margin-bottom: 22px;
+  }
+  .view-tabs button {
+    border: 0; background: transparent; cursor: pointer; font: inherit;
+    padding: 8px 18px; border-radius: 999px; font-size: 13.5px; font-weight: 500;
+    color: var(--ink-soft); transition: background .15s, color .15s;
+  }
+  .view-tabs button.on { background: var(--ink); color: var(--bg); }
+
+  /* Calendar */
+  .cal-card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
+    padding: 22px 24px;
+  }
+  .cal-head {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px;
+  }
+  .cal-head h2 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+  .cal-nav { display: flex; gap: 4px; align-items: center; }
+  .nav-btn {
+    width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--paper); cursor: pointer; display: grid; place-items: center;
+    color: var(--ink-soft);
+  }
+  .nav-btn:hover { background: var(--bg-2); color: var(--ink); }
+  .nav-btn svg { width: 14px; height: 14px; }
+  .today-btn {
+    padding: 7px 12px; font-size: 13px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--paper); cursor: pointer; color: var(--ink-soft); margin-right: 6px;
+  }
+  .today-btn:hover { background: var(--bg-2); color: var(--ink); }
+
+  .cal-grid {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px;
+  }
+  .cal-dow {
+    text-align: center; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--ink-mute); font-weight: 600; padding: 8px 4px;
+  }
+  .cal-cell {
+    background: var(--bg); border: 1px solid var(--line-soft); border-radius: 8px;
+    aspect-ratio: 1; padding: 6px 8px;
+    display: flex; flex-direction: column; gap: 4px;
+    cursor: pointer; transition: background .12s, border .12s;
+    overflow: hidden; min-height: 80px;
+  }
+  .cal-cell:hover { background: var(--bg-2); }
+  .cal-cell.muted { color: var(--ink-mute); background: transparent; border-color: transparent; cursor: default; }
+  .cal-cell.muted:hover { background: transparent; }
+  .cal-cell.today { border-color: var(--leaf); background: color-mix(in srgb, var(--leaf-bright) 8%, var(--bg)); }
+  .cal-cell.today .num { color: var(--leaf); font-weight: 600; }
+  .cal-cell.has-events { border-color: color-mix(in srgb, var(--leaf) 40%, var(--line)); }
+  .cal-cell .num {
+    font-family: 'Fraunces', serif; font-size: 14px; font-weight: 500;
+  }
+  .cal-cell .pip-row { display: flex; gap: 3px; flex-wrap: wrap; margin-top: auto; }
+  .cal-cell .pip {
+    height: 6px; flex: 1 1 auto; min-width: 12px; max-width: 28px;
+    border-radius: 999px; background: var(--leaf-bright);
+  }
+  .cal-cell .pip.amber { background: var(--amber); }
+  .cal-cell .pip.rose { background: #b8584a; }
+
+  /* Event list (timeline view) */
+  .event-list { display: flex; flex-direction: column; gap: 10px; }
+  .event {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 20px;
+    display: grid; grid-template-columns: 64px 1fr auto; gap: 18px; align-items: center;
+  }
+  .event:hover { background: color-mix(in srgb, var(--leaf-bright) 4%, var(--paper)); }
+  .event .when {
+    text-align: center; padding-right: 14px; border-right: 1px solid var(--line-soft);
+  }
+  .event .when .day { font-family: 'Fraunces', serif; font-size: 26px; line-height: 1; letter-spacing: -0.02em; }
+  .event .when .month { font-size: 11px; color: var(--ink-mute); text-transform: uppercase; letter-spacing: 0.12em; margin-top: 4px; }
+  .event .what h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 16px; margin: 0 0 4px; letter-spacing: -0.005em; }
+  .event .what p { margin: 0; font-size: 13px; color: var(--ink-soft); }
+  .event .what .for { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; color: var(--ink-mute); }
+  .event .what .for .av {
+    width: 18px; height: 18px; border-radius: 50%; font-family: 'Fraunces', serif; font-weight: 500; font-size: 9px;
+    background: linear-gradient(135deg, var(--brand-avatar-start), var(--brand-avatar-end));
+    color: #fff; display: grid; place-items: center;
+  }
+  .event .countdown { font-size: 12.5px; color: var(--ink-mute); text-align: right; }
+  .event .countdown b { display: block; font-family: 'Fraunces', serif; font-size: 16px; color: var(--ink); margin-bottom: 2px; }
+
+  /* Side rail */
+  .rail-card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+    padding: 22px;
+  }
+  .rail-card h4 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 16px; margin: 0 0 12px; letter-spacing: -0.005em; }
+  .rail-stat {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13.5px; color: var(--ink-soft); padding: 6px 0;
+    border-top: 1px solid var(--line-soft);
+  }
+  .rail-stat:first-child { border-top: 0; }
+  .rail-stat strong { color: var(--ink); font-family: 'Fraunces', serif; font-weight: 500; font-size: 14px; }
+
+  .legend { display: flex; gap: 16px; font-size: 12.5px; color: var(--ink-mute); margin-top: 14px; flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 8px; height: 8px; border-radius: 999px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="main">
+    <div class="page-head">
+      <div>
+        <span class="page-eyebrow">Schedule</span>
+        <h1 class="page-title">When things will happen.</h1>
+        <p class="page-sub">Every scheduled release, check-in window, and attestation date — laid out so you can see the rhythm of your vault.</p>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button class="btn btn-ghost btn-sm" onclick="exportIcs()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          Export .ics
+        </button>
+        <a class="btn btn-leaf btn-sm" href="recorder.html">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          New scheduled post
+        </a>
+      </div>
+    </div>
+
+    <div class="view-tabs">
+      <button class="on" data-view="calendar">Calendar</button>
+      <button data-view="timeline">Timeline</button>
+    </div>
+
+    <div class="layout">
+      <section>
+        <!-- Calendar view -->
+        <div class="cal-card" id="calendar-view">
+          <div class="cal-head">
+            <h2 id="cal-title">—</h2>
+            <div class="cal-nav">
+              <button class="today-btn" onclick="goToday()">Today</button>
+              <button class="nav-btn" onclick="prevMonth()" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18 9 12l6-6"/></svg></button>
+              <button class="nav-btn" onclick="nextMonth()" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg></button>
+            </div>
+          </div>
+          <div class="cal-grid" id="cal-dows">
+            <div class="cal-dow">Sun</div><div class="cal-dow">Mon</div><div class="cal-dow">Tue</div><div class="cal-dow">Wed</div><div class="cal-dow">Thu</div><div class="cal-dow">Fri</div><div class="cal-dow">Sat</div>
+          </div>
+          <div class="cal-grid" id="cal-cells"></div>
+          <div class="legend">
+            <span><span class="sw" style="background: var(--leaf-bright);"></span> Scheduled release</span>
+            <span><span class="sw" style="background: var(--amber);"></span> Check-in due</span>
+            <span><span class="sw" style="background: #b8584a;"></span> Stasis / escalation</span>
+          </div>
+        </div>
+
+        <!-- Timeline view -->
+        <div id="timeline-view" style="display: none;">
+          <div class="event-list" id="event-list"></div>
+        </div>
+      </section>
+
+      <aside>
+        <div class="rail-card" style="margin-bottom: 14px;">
+          <h4>This year</h4>
+          <div class="rail-stat"><span>Scheduled releases</span><strong id="stat-releases">—</strong></div>
+          <div class="rail-stat"><span>Check-ins required</span><strong id="stat-checkins">—</strong></div>
+          <div class="rail-stat"><span>Attestation dates</span><strong>4 (quarterly)</strong></div>
+          <div class="rail-stat"><span>Next major event</span><strong id="stat-next">—</strong></div>
+        </div>
+
+        <div class="rail-card">
+          <h4>Schedule a release</h4>
+          <p style="font-size: 13px; color: var(--ink-soft); margin: 0 0 12px;">Tap any date in the calendar to start a post scheduled for that day. Or pick a milestone:</p>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <a href="recorder.html?release=2034-06-12" class="btn btn-ghost btn-sm" style="justify-content: flex-start;">Maya's 18th birthday — 2034-06-12</a>
+            <a href="recorder.html?release=annual-2026-12-25" class="btn btn-ghost btn-sm" style="justify-content: flex-start;">Annually on Christmas Day</a>
+            <a href="recorder.html?release=on-trigger" class="btn btn-ghost btn-sm" style="justify-content: flex-start;">On switch trigger only</a>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app-nav.js"></script>
+<script src="vault-crypto.js"></script>
+<script>
+  if (!localStorage.getItem('leaf-session')) location.href = 'login.html';
+
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  let CURRENT_MONTH = new Date(); CURRENT_MONTH.setDate(1);
+  let EVENTS = [];
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(window._tt);
+    window._tt = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  // ============ DATA ============
+  // Pull scheduled releases from posts (where meta.release matches a date),
+  // plus check-ins and attestations derived from cadence + quarterly schedule.
+  async function loadEvents() {
+    const events = [];
+    const now = new Date();
+
+    // 1. Scheduled releases from posts
+    try {
+      const posts = await LeafVault.postList();
+      for (const p of posts) {
+        const r = p.meta?.release || '';
+        const m = /^(\d{4}-\d{2}-\d{2})$/.exec(r);
+        if (m) {
+          events.push({
+            kind: 'release',
+            date: m[1],
+            title: p.title || 'Scheduled release',
+            recipient: p.meta?.recipient || 'unassigned',
+            postId: p.id,
+          });
+        }
+      }
+    } catch {}
+
+    // 2. Check-ins — quarterly by default, derived from cadence
+    const cadence = parseInt(localStorage.getItem('leaf-cadence-days') || '90', 10);
+    const lastCheckin = new Date(localStorage.getItem('leaf-last-checkin') || now);
+    for (let i = 1; i <= 6; i++) {
+      const d = new Date(lastCheckin);
+      d.setDate(d.getDate() + cadence * i);
+      events.push({ kind: 'checkin', date: d.toISOString().slice(0, 10), title: 'Quarterly check-in', recipient: 'you' });
+    }
+
+    // 3. Quarterly attestations (1st of Jan, Apr, Jul, Oct)
+    const yr = now.getFullYear();
+    [0, 3, 6, 9].forEach(m => {
+      const d = new Date(yr, m, 1);
+      if (d >= now) events.push({ kind: 'attest', date: d.toISOString().slice(0, 10), title: 'Quarterly fragment attestation', recipient: 'public ledger' });
+    });
+
+    // 4. Demo data so the UI isn't empty
+    if (events.filter(e => e.kind === 'release').length === 0) {
+      const sample = [
+        { offset: 14,  title: 'For Maya — 12th birthday',         recipient: 'Maya Wells' },
+        { offset: 47,  title: 'Letter for spring',                recipient: 'Eleanor Pike' },
+        { offset: 92,  title: 'For Sam — quarterly succession',   recipient: 'Sam Hartwell' },
+        { offset: 180, title: 'For Maya — 13th birthday',         recipient: 'Maya Wells' },
+        { offset: 365, title: 'Annual: For everyone, Christmas',  recipient: '7 recipients' },
+      ];
+      sample.forEach(s => {
+        const d = new Date(now);
+        d.setDate(d.getDate() + s.offset);
+        events.push({ kind: 'release', date: d.toISOString().slice(0, 10), title: s.title, recipient: s.recipient });
+      });
+    }
+
+    return events.sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  // ============ CALENDAR ============
+  function renderCalendar() {
+    const m = CURRENT_MONTH.getMonth();
+    const y = CURRENT_MONTH.getFullYear();
+    document.getElementById('cal-title').textContent = MONTHS[m] + ' ' + y;
+
+    const firstDay = new Date(y, m, 1);
+    const lastDay = new Date(y, m + 1, 0);
+    const startWeekday = firstDay.getDay();
+    const daysInMonth = lastDay.getDate();
+    const today = new Date(); today.setHours(0,0,0,0);
+
+    const cells = document.getElementById('cal-cells');
+    cells.innerHTML = '';
+
+    // Leading blanks (previous month overflow, kept blank for cleanliness)
+    for (let i = 0; i < startWeekday; i++) {
+      const c = document.createElement('div');
+      c.className = 'cal-cell muted';
+      cells.appendChild(c);
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const date = new Date(y, m, d);
+      const iso = date.toISOString().slice(0, 10);
+      const dayEvents = EVENTS.filter(e => e.date === iso);
+      const c = document.createElement('div');
+      c.className = 'cal-cell' + (date.getTime() === today.getTime() ? ' today' : '') + (dayEvents.length ? ' has-events' : '');
+      c.onclick = () => onDayClick(iso, dayEvents);
+      c.innerHTML = `
+        <div class="num">${d}</div>
+        <div class="pip-row">${dayEvents.slice(0, 3).map(e => `<span class="pip ${e.kind === 'checkin' ? 'amber' : (e.kind === 'attest' ? '' : '')}"></span>`).join('')}</div>
+      `;
+      cells.appendChild(c);
+    }
+  }
+
+  function onDayClick(iso, dayEvents) {
+    if (!dayEvents.length) {
+      // Empty day — offer to schedule a release here
+      if (confirm('No events on ' + iso + '. Open the composer to schedule a release for this date?')) {
+        location.href = 'recorder.html?release=' + iso;
+      }
+      return;
+    }
+    const list = dayEvents.map(e => '• ' + e.title + ' — for ' + e.recipient).join('\n');
+    alert(iso + ':\n\n' + list);
+  }
+
+  function prevMonth() { CURRENT_MONTH.setMonth(CURRENT_MONTH.getMonth() - 1); renderCalendar(); }
+  function nextMonth() { CURRENT_MONTH.setMonth(CURRENT_MONTH.getMonth() + 1); renderCalendar(); }
+  function goToday()   { CURRENT_MONTH = new Date(); CURRENT_MONTH.setDate(1); renderCalendar(); }
+  window.prevMonth = prevMonth;
+  window.nextMonth = nextMonth;
+  window.goToday = goToday;
+
+  // ============ TIMELINE ============
+  function renderTimeline() {
+    const now = new Date(); now.setHours(0,0,0,0);
+    const upcoming = EVENTS.filter(e => new Date(e.date) >= now).slice(0, 30);
+    const list = document.getElementById('event-list');
+    if (!upcoming.length) {
+      list.innerHTML = '<div class="empty"><h3>No upcoming events</h3><p>Schedule a post to see it here.</p></div>';
+      return;
+    }
+    list.innerHTML = upcoming.map(e => {
+      const d = new Date(e.date);
+      const days = Math.ceil((d.getTime() - now.getTime()) / 86400000);
+      const ago = days === 0 ? 'today' : days === 1 ? 'tomorrow' : days < 30 ? days + ' days' : days < 365 ? Math.round(days / 30) + ' months' : Math.round(days / 365) + ' years';
+      const initials = (e.recipient || '?').split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase();
+      return `
+        <div class="event">
+          <div class="when">
+            <div class="day">${d.getDate()}</div>
+            <div class="month">${MONTHS[d.getMonth()].slice(0, 3)} ${d.getFullYear()}</div>
+          </div>
+          <div class="what">
+            <h3>${escapeHtml(e.title)}</h3>
+            <p style="text-transform: capitalize;">${e.kind === 'release' ? 'Scheduled release' : e.kind === 'checkin' ? 'Check-in due' : 'Quarterly attestation'}</p>
+            <span class="for"><span class="av">${initials}</span>For ${escapeHtml(e.recipient)}</span>
+          </div>
+          <div class="countdown">
+            <b>${ago}</b>
+            ${days < 30 && days >= 0 ? '<span style="color: var(--amber);">soon</span>' : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // View tabs
+  document.querySelectorAll('.view-tabs button').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.view-tabs button').forEach(x => x.classList.toggle('on', x === b));
+      document.getElementById('calendar-view').style.display = b.dataset.view === 'calendar' ? 'block' : 'none';
+      document.getElementById('timeline-view').style.display = b.dataset.view === 'timeline' ? 'block' : 'none';
+      if (b.dataset.view === 'timeline') renderTimeline();
+    });
+  });
+
+  function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  // ============ ICS EXPORT ============
+  // Generate an iCalendar file containing every upcoming event so users can
+  // subscribe in Apple Calendar, Google Calendar, Outlook, Fantastical, etc.
+  function icsEscape(s) {
+    return String(s || '').replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
+  }
+  function fmtIcsDate(d) {
+    // YYYYMMDD format for all-day events
+    const y = d.getUTCFullYear();
+    const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(d.getUTCDate()).padStart(2, '0');
+    return `${y}${m}${day}`;
+  }
+  function fmtIcsDtstamp(d) {
+    // YYYYMMDDTHHMMSSZ for DTSTAMP
+    return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  }
+
+  async function exportIcs() {
+    const cfg = window.LeafConfig?.loadConfig() || {};
+    const brandName = cfg.brand?.name || 'Leaf';
+    const dated = EVENTS.filter(e => /^\d{4}-\d{2}-\d{2}$/.test(e.date));
+    if (!dated.length) { showToast('No dated events to export.'); return; }
+
+    const now = new Date();
+    const dtstamp = fmtIcsDtstamp(now);
+    const lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//' + brandName + '//Schedule//EN',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      'X-WR-CALNAME:' + icsEscape(brandName + ' — your schedule'),
+      'X-WR-CALDESC:Releases, check-ins, and attestations from ' + brandName,
+      'X-WR-TIMEZONE:UTC',
+    ];
+
+    for (const e of dated) {
+      const d = new Date(e.date + 'T00:00:00Z');
+      const dEnd = new Date(d.getTime() + 86400000);
+      const uid = e.kind + '-' + e.date + '-' + (e.title || '').replace(/\W+/g, '-').toLowerCase().slice(0, 32) + '@' + (cfg.meta?.domain || 'leaf.local');
+
+      let summary = e.title;
+      if (e.kind === 'release') summary = '🌿 ' + e.title + (e.recipient !== 'unassigned' ? ' — for ' + e.recipient : '');
+      else if (e.kind === 'checkin') summary = '✓ ' + brandName + ' check-in';
+      else if (e.kind === 'attest') summary = '⚙ ' + brandName + ' attestation';
+
+      let description = '';
+      if (e.kind === 'release') description = `Vault release scheduled by ${brandName}.\\n\\nFor: ${e.recipient}\\nTitle: ${e.title}`;
+      else if (e.kind === 'checkin') description = `Confirm you're here so the ${brandName} timer resets. Tap your dashboard or any reminder we sent.`;
+      else if (e.kind === 'attest') description = `Quarterly cryptographic attestation that all fragments still exist and are intact. Published to the public ledger.`;
+
+      lines.push(
+        'BEGIN:VEVENT',
+        'UID:' + uid,
+        'DTSTAMP:' + dtstamp,
+        'DTSTART;VALUE=DATE:' + fmtIcsDate(d),
+        'DTEND;VALUE=DATE:' + fmtIcsDate(dEnd),
+        'SUMMARY:' + icsEscape(summary),
+        'DESCRIPTION:' + icsEscape(description),
+        'CATEGORIES:' + (e.kind === 'release' ? 'RELEASE' : e.kind === 'checkin' ? 'CHECK-IN' : 'ATTESTATION'),
+        'TRANSP:TRANSPARENT',
+        'STATUS:CONFIRMED',
+        'BEGIN:VALARM',
+        'TRIGGER:-PT24H',
+        'ACTION:DISPLAY',
+        'DESCRIPTION:' + icsEscape(summary),
+        'END:VALARM',
+        'END:VEVENT'
+      );
+    }
+
+    lines.push('END:VCALENDAR');
+    // RFC 5545 wants CRLF line endings
+    const body = lines.join('\r\n');
+
+    const blob = new Blob([body], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = brandName.toLowerCase().replace(/\W+/g, '-') + '-schedule.ics';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(dated.length + ' events exported. Open the file in your calendar app to subscribe.');
+  }
+  window.exportIcs = exportIcs;
+
+  // Boot
+  (async () => {
+    EVENTS = await loadEvents();
+    renderCalendar();
+    renderTimeline();
+    // Stats
+    document.getElementById('stat-releases').textContent = EVENTS.filter(e => e.kind === 'release').length;
+    document.getElementById('stat-checkins').textContent = EVENTS.filter(e => e.kind === 'checkin').length;
+    const next = EVENTS.find(e => new Date(e.date) >= new Date());
+    document.getElementById('stat-next').textContent = next ? next.title : '—';
+  })();
+</script>
+
+</body>
+</html>

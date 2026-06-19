@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pricing · Leaf</title>
+<meta name="description" content="Three tiers — Ghost, Sentinel, Sarcophagus. Pick the one that fits how you'd want it to arrive." />
+<meta name="theme-color" content="#2f4632" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#181d16" media="(prefers-color-scheme: dark)" />
+<link rel="canonical" href="/pricing.html" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Pricing · Leaf" />
+<meta property="og:description" content="Three tiers — Ghost, Sentinel, Sarcophagus. Pick the one that fits how you'd want it to arrive." />
+<meta property="og:image" content="og-image.svg" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" type="image/svg+xml" href="favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<script src="config.js"></script>
+<script src="cookie-consent.js" defer></script>
+<style>
+  :root {
+    --bg: #f6f4ee; --bg-2: #ecebe2; --ink: #1c2b22; --ink-soft: #4a594f; --ink-mute: #7d8a82;
+    --line: #d8d4c5; --leaf: #4f6b4f; --leaf-deep: #2f4632; --leaf-bright: #7fa07a;
+    --amber: #b8854a; --paper: #fdfcf7;
+    --shadow: 0 1px 0 rgba(28,43,34,.04), 0 14px 40px -20px rgba(28,43,34,.18);
+    --brand-surface: #2f4632; --brand-surface-end: #1a2418; --brand-surface-text: #f1efe3;
+    --brand-surface-text-soft: rgba(241,239,227,.78); --brand-surface-text-mute: rgba(241,239,227,.6);
+    --brand-avatar-start: #7fa07a; --brand-avatar-end: #2f4632;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #11160f; --bg-2: #161c14; --ink: #ebe7d8; --ink-soft: #b9bdaf; --ink-mute: #7a8276;
+      --line: #2a3127; --leaf: #8aa982; --leaf-deep: #b6cca9; --leaf-bright: #c8dabc; --amber: #d6a972; --paper: #181d16; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.55;
+  }
+  a { color: inherit; }
+
+  nav.top {
+    position: sticky; top: 0; z-index: 50;
+    backdrop-filter: blur(14px);
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    border-bottom: 1px solid var(--line);
+  }
+  nav.top .row {
+    max-width: 1140px; margin: 0 auto; padding: 0 28px;
+    display: flex; align-items: center; justify-content: space-between; height: 64px;
+  }
+  .brand {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-family: 'Fraunces', serif; font-weight: 500; font-size: 21px; letter-spacing: -0.01em;
+    text-decoration: none; color: var(--ink);
+  }
+  .brand .glyph { width: 26px; height: 26px; color: var(--leaf); }
+  .nav-links { display: flex; gap: 28px; font-size: 14.5px; color: var(--ink-soft); }
+  .nav-links a { text-decoration: none; }
+  .nav-links a:hover { color: var(--ink); }
+  .nav-cta {
+    text-decoration: none; padding: 8px 16px;
+    border: 1px solid var(--ink); border-radius: 999px; font-size: 14px; font-weight: 500;
+  }
+  .nav-cta:hover { background: var(--ink); color: var(--bg); }
+
+  .wrap { max-width: 1140px; margin: 0 auto; padding: 0 28px; }
+  header.hero { padding: 80px 0 40px; text-align: center; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12.5px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--leaf); font-weight: 600;
+  }
+  .eyebrow .dot { width: 6px; height: 6px; background: var(--leaf); border-radius: 50%; }
+  h1 {
+    font-family: 'Fraunces', serif; font-weight: 400;
+    font-size: clamp(36px, 5.5vw, 60px); letter-spacing: -0.025em; line-height: 1.05;
+    margin: 18px 0 16px;
+  }
+  h1 em { font-style: italic; color: var(--leaf); }
+  .lede { font-size: 17px; color: var(--ink-soft); max-width: 580px; margin: 0 auto; }
+
+  .billing-toggle {
+    display: inline-flex; gap: 4px; padding: 4px;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 999px;
+    margin: 32px auto 0;
+  }
+  .billing-toggle button {
+    border: 0; background: transparent; cursor: pointer; font: inherit;
+    padding: 8px 18px; border-radius: 999px; font-size: 13.5px; font-weight: 500;
+    color: var(--ink-soft); transition: background .15s, color .15s;
+  }
+  .billing-toggle button.on { background: var(--ink); color: var(--bg); }
+  .billing-toggle .save {
+    font-size: 11px; color: var(--leaf); margin-left: 4px;
+    padding: 2px 7px; background: color-mix(in srgb, var(--leaf-bright) 22%, transparent); border-radius: 999px;
+  }
+  .billing-toggle button.on .save { background: rgba(255,255,255,.18); color: var(--leaf-bright); }
+
+  section.tiers { padding: 56px 0 96px; }
+  .tier-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px;
+  }
+  @media (max-width: 940px) { .tier-grid { grid-template-columns: 1fr; max-width: 480px; margin: 0 auto; } }
+
+  .tier {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 22px;
+    padding: 36px 30px; display: flex; flex-direction: column;
+    position: relative; transition: transform .2s, box-shadow .2s, border-color .2s;
+  }
+  .tier:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+  .tier.featured {
+    border-color: var(--leaf);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--leaf-bright) 8%, var(--paper)), var(--paper));
+  }
+  .tier .badge {
+    position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+    background: var(--brand-surface); color: var(--brand-surface-text);
+    font-size: 11px; padding: 4px 12px; border-radius: 999px;
+    letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600;
+  }
+  .tier .tier-eyebrow { font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--leaf); font-weight: 600; }
+  .tier .name {
+    font-family: 'Fraunces', serif; font-weight: 400;
+    font-size: 32px; letter-spacing: -0.01em; margin: 8px 0 4px;
+  }
+  .tier .name em { font-style: italic; color: var(--ink-soft); font-size: 18px; display: block; margin-top: 4px; }
+
+  .price-row { margin: 22px 0 18px; display: flex; align-items: baseline; gap: 6px; }
+  .price-row .amount {
+    font-family: 'Fraunces', serif; font-weight: 400; font-size: 46px;
+    letter-spacing: -0.02em; line-height: 1;
+  }
+  .price-row .per { color: var(--ink-mute); font-size: 14px; }
+  .price-row .save-line { font-size: 12px; color: var(--leaf); margin-top: 4px; display: block; }
+
+  .tier .pitch { color: var(--ink-soft); font-size: 14.5px; margin: 0 0 22px; line-height: 1.55; }
+
+  .tier ul { list-style: none; padding: 0; margin: 0 0 24px; font-size: 14.5px; }
+  .tier li {
+    padding: 9px 0; border-top: 1px solid var(--line);
+    display: flex; align-items: flex-start; gap: 10px;
+  }
+  .tier li::before {
+    content: ""; width: 6px; height: 6px; background: var(--leaf); border-radius: 50%;
+    margin-top: 8px; flex-shrink: 0;
+  }
+  .tier li.included-from {
+    color: var(--ink-mute); font-style: italic;
+  }
+  .tier li.included-from::before { background: var(--ink-mute); opacity: .5; }
+
+  .tier .cta {
+    margin-top: auto;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 13px 22px; border-radius: 999px; text-decoration: none;
+    font-weight: 500; font-size: 14.5px; cursor: pointer; border: 1px solid transparent;
+    font-family: inherit;
+    transition: transform .15s, box-shadow .15s, background .15s;
+  }
+  .tier .cta-leaf { background: var(--brand-surface); color: var(--brand-surface-text); }
+  .tier .cta-leaf:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+  .tier .cta-ghost { background: transparent; border-color: var(--ink); color: var(--ink); }
+  .tier .cta-ghost:hover { background: var(--ink); color: var(--bg); }
+  .tier.featured .cta { background: var(--ink); color: var(--bg); }
+
+  .demo-note {
+    display: none; margin-top: 12px; font-size: 12px; color: var(--ink-mute); text-align: center;
+  }
+  .tier .demo-note.on { display: block; }
+
+  /* Comparison */
+  section.compare { padding: 80px 0; background: var(--bg-2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  section.compare h2 {
+    font-family: 'Fraunces', serif; font-weight: 400; font-size: clamp(28px, 3.6vw, 40px);
+    letter-spacing: -0.02em; margin: 0 0 36px; text-align: center;
+  }
+  table.compare-table {
+    width: 100%; border-collapse: collapse; background: var(--paper);
+    border: 1px solid var(--line); border-radius: 18px; overflow: hidden;
+  }
+  table.compare-table th, table.compare-table td {
+    padding: 16px 20px; text-align: left; border-top: 1px solid var(--line); font-size: 14.5px;
+  }
+  table.compare-table thead th {
+    background: var(--bg-2); border-top: 0;
+    font-family: 'Fraunces', serif; font-weight: 500; font-size: 16px;
+  }
+  table.compare-table thead th:not(:first-child) { text-align: center; }
+  table.compare-table td:not(:first-child) { text-align: center; }
+  table.compare-table .row-head { font-weight: 500; color: var(--ink-soft); }
+  table.compare-table .check { color: var(--leaf); font-size: 18px; }
+  table.compare-table .dash { color: var(--ink-mute); }
+  @media (max-width: 720px) {
+    table.compare-table { font-size: 13px; }
+    table.compare-table th, table.compare-table td { padding: 12px; }
+  }
+
+  /* FAQ */
+  section.faq { padding: 80px 0; }
+  section.faq h2 {
+    font-family: 'Fraunces', serif; font-weight: 400; font-size: clamp(28px, 3.6vw, 40px);
+    letter-spacing: -0.02em; margin: 0 0 36px; text-align: center;
+  }
+  .qa { max-width: 720px; margin: 0 auto; }
+  .qa details {
+    border-top: 1px solid var(--line);
+  }
+  .qa details:last-child { border-bottom: 1px solid var(--line); }
+  .qa summary {
+    list-style: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 22px 4px;
+    font-family: 'Fraunces', serif; font-weight: 500; font-size: 18px; letter-spacing: -0.01em;
+  }
+  .qa summary::-webkit-details-marker { display: none; }
+  .qa .plus {
+    width: 24px; height: 24px;
+    border: 1px solid var(--line); border-radius: 50%;
+    display: grid; place-items: center; transition: transform .2s, background .2s;
+    color: var(--ink-soft);
+  }
+  .qa details[open] .plus { transform: rotate(45deg); background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .qa-body { padding: 0 4px 22px; color: var(--ink-soft); font-size: 14.5px; }
+
+  footer { padding: 48px 0; border-top: 1px solid var(--line); color: var(--ink-mute); font-size: 13.5px; text-align: center; }
+  footer a { color: var(--ink-soft); text-decoration: none; margin: 0 12px; }
+  footer a:hover { color: var(--ink); }
+
+  /* Modal for checkout demo */
+  .modal {
+    position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 100;
+    display: none; place-items: center; padding: 20px;
+  }
+  .modal.on { display: grid; }
+  .modal-card {
+    background: var(--paper); border-radius: 22px; padding: 36px;
+    max-width: 460px; width: 100%; box-shadow: var(--shadow);
+  }
+  .modal-card h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 22px; margin: 0 0 8px; letter-spacing: -0.01em; }
+  .modal-card p { color: var(--ink-soft); font-size: 14px; margin: 0 0 18px; }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: var(--bg); padding: 12px 20px; border-radius: 999px;
+    font-size: 14px; box-shadow: var(--shadow); z-index: 1000;
+    opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="row">
+    <a class="brand" href="index.html">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z" />
+        <path d="M5 21c4-8 9-12 15-15" />
+      </svg>
+      leaf
+    </a>
+    <div class="nav-links">
+      <a href="index.html#how">How it works</a>
+      <a href="pricing.html" style="color: var(--ink);">Pricing</a>
+      <a href="index.html#architecture">Architecture</a>
+      <a href="index.html#faq">FAQ</a>
+      <a href="login.html">Sign in</a>
+    </div>
+    <a class="nav-cta" href="login.html?mode=signup">Begin a vault</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow"><span class="dot"></span> Pricing</span>
+    <h1>Three tiers. <em>One quiet promise.</em></h1>
+    <p class="lede">Start at a few coffees a month. Upgrade when more of your story needs to outlive the platforms.</p>
+
+    <div class="billing-toggle" role="tablist">
+      <button class="on" data-billing="monthly">Monthly</button>
+      <button data-billing="yearly">Yearly <span class="save">save 16%</span></button>
+    </div>
+  </div>
+</header>
+
+<section class="tiers">
+  <div class="wrap">
+    <div class="tier-grid">
+
+      <article class="tier">
+        <span class="tier-eyebrow">Digital</span>
+        <h3 class="name">The Ghost <em>delivered as light</em></h3>
+        <div class="price-row">
+          <span class="amount" data-tier="ghost">$<span data-price="ghost">9</span></span>
+          <span class="per">/ month</span>
+        </div>
+        <p class="pitch">For when an inbox is enough. Quiet, immediate, no signature on a doorstep.</p>
+        <ul>
+          <li>Email · SMS · social DM delivery</li>
+          <li>Temporary secure link to decryption portal</li>
+          <li>Recipient identity verification</li>
+          <li>Up to 5 recipients</li>
+          <li>10 GB encrypted storage</li>
+          <li>Standard check-in cadence</li>
+        </ul>
+        <button class="cta cta-ghost" data-buy="ghost">Choose Ghost</button>
+        <span class="demo-note">Configure Stripe in setup to enable real checkout.</span>
+      </article>
+
+      <article class="tier featured">
+        <span class="badge">Most chosen</span>
+        <span class="tier-eyebrow">Hybrid</span>
+        <h3 class="name">The Sentinel <em>paper and pixel</em></h3>
+        <div class="price-row">
+          <span class="amount" data-tier="sentinel">$<span data-price="sentinel">24</span></span>
+          <span class="per">/ month</span>
+        </div>
+        <p class="pitch">A keepsake on the doorstep with a QR code that opens the rest. The thing they'll save in a drawer.</p>
+        <ul>
+          <li class="included-from">Everything in Ghost, plus —</li>
+          <li>Archival paper letter, your handwriting style</li>
+          <li>Unique QR for video playback, perpetual</li>
+          <li>Tracked physical mail</li>
+          <li>Up to 25 recipients</li>
+          <li>100 GB encrypted storage</li>
+          <li>Custom check-in cadence + verifiers</li>
+        </ul>
+        <button class="cta" data-buy="sentinel">Choose Sentinel</button>
+        <span class="demo-note">Configure Stripe in setup to enable real checkout.</span>
+      </article>
+
+      <article class="tier">
+        <span class="tier-eyebrow">Physical</span>
+        <h3 class="name">The Sarcophagus <em>everything, in hand</em></h3>
+        <div class="price-row">
+          <span class="amount" data-tier="sarcophagus">$<span data-price="sarcophagus">79</span></span>
+          <span class="per">/ month</span>
+        </div>
+        <p class="pitch">A hardware-encrypted drive carrying the whole reconstructed archive. To inherit, to keep, to play decades from now.</p>
+        <ul>
+          <li class="included-from">Everything in Sentinel, plus —</li>
+          <li>Hardware-encrypted USB delivered by registered courier</li>
+          <li>Full reconstructed archive: video, photos, blogs</li>
+          <li>Recipient PIN issued separately</li>
+          <li>Optional notarized secondary copy</li>
+          <li>Unlimited recipients &amp; storage</li>
+          <li>Estate liaison + priority custodian</li>
+        </ul>
+        <button class="cta cta-ghost" data-buy="sarcophagus">Choose Sarcophagus</button>
+        <span class="demo-note">Configure Stripe in setup to enable real checkout.</span>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<section class="compare">
+  <div class="wrap">
+    <h2>Compare the three</h2>
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th></th>
+          <th>Ghost</th>
+          <th>Sentinel</th>
+          <th>Sarcophagus</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="row-head">Recipients</td><td>5</td><td>25</td><td>Unlimited</td></tr>
+        <tr><td class="row-head">Encrypted storage</td><td>10 GB</td><td>100 GB</td><td>Unlimited</td></tr>
+        <tr><td class="row-head">Digital link delivery</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
+        <tr><td class="row-head">Printed letter + QR</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td></tr>
+        <tr><td class="row-head">Hardware-encrypted USB</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td></tr>
+        <tr><td class="row-head">Custom check-in cadence</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td></tr>
+        <tr><td class="row-head">Cross-verifiers</td><td>1</td><td>3</td><td>5</td></tr>
+        <tr><td class="row-head">Notarized release statements</td><td class="dash">—</td><td>On request</td><td class="check">✓ included</td></tr>
+        <tr><td class="row-head">Estate liaison</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td></tr>
+        <tr><td class="row-head">Priority custodian</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="faq">
+  <div class="wrap">
+    <h2>Pricing questions</h2>
+    <div class="qa">
+      <details>
+        <summary>Can I change tier later?<span class="plus">+</span></summary>
+        <div class="qa-body"><p>Anytime. Upgrades take effect immediately and are pro-rated. Downgrades take effect at the next renewal so you keep the higher-tier features for the time you've paid for.</p></div>
+      </details>
+      <details>
+        <summary>What if I cancel?<span class="plus">+</span></summary>
+        <div class="qa-body"><p>The Stasis Clause kicks in: 90 days of grace where vaults remain encrypted and untouched. After 12 months without contact, fragments are securely wiped from every node. You can always re-subscribe within those 12 months and pick up where you left off.</p></div>
+      </details>
+      <details>
+        <summary>Do recipients pay anything?<span class="plus">+</span></summary>
+        <div class="qa-body"><p>Never. The tier you choose covers their experience entirely — including the courier for Sarcophagus deliveries. Recipients only ever see your message, never a paywall.</p></div>
+      </details>
+      <details>
+        <summary>Is there a free tier?<span class="plus">+</span></summary>
+        <div class="qa-body"><p>We offer a 14-day free trial on Sentinel — long enough to record your first messages and feel the experience. No credit card required to start.</p></div>
+      </details>
+      <details>
+        <summary>What about gift subscriptions?<span class="plus">+</span></summary>
+        <div class="qa-body"><p>You can pay for someone else's vault. They get full account control; you only see the bill. Common with adult children covering a parent's subscription.</p></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>© <span data-brand="company">Leaf Vault Co.</span> — <span data-brand="tagline">it's about what you leaf behind</span></p>
+    <p style="margin-top: 8px;">
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+      <a href="stasis.html">Stasis Clause</a>
+      <a href="security.html">Security</a>
+    </p>
+  </div>
+</footer>
+
+<div class="modal" id="modal" onclick="if(event.target===this) closeModal()">
+  <div class="modal-card">
+    <h3 id="m-title">Demo mode</h3>
+    <p id="m-body">Stripe isn't configured yet. Open <a href="config.html" style="color:var(--leaf); text-decoration: none; font-weight: 500;">setup</a> to add your publishable key and price IDs, then come back here.</p>
+    <button class="cta" onclick="closeModal()" style="background: var(--ink); color: var(--bg); border: 0; padding: 11px 22px; border-radius: 999px; font: inherit; font-weight: 500; cursor: pointer;">Close</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const cfg = LeafConfig.loadConfig();
+  const PLANS = cfg.services.payments.plans;
+  const HAS_STRIPE = cfg.services.payments.provider === 'stripe' && cfg.services.payments.publishableKey;
+
+  // Hydrate prices from config
+  document.querySelector('[data-price="ghost"]').textContent = PLANS.ghost;
+  document.querySelector('[data-price="sentinel"]').textContent = PLANS.sentinel;
+  document.querySelector('[data-price="sarcophagus"]').textContent = PLANS.sarcophagus;
+
+  // Show demo note if no Stripe
+  if (!HAS_STRIPE) {
+    document.querySelectorAll('.demo-note').forEach(n => n.classList.add('on'));
+  }
+
+  // Billing toggle (yearly = ~16% off)
+  const monthly = { ghost: PLANS.ghost, sentinel: PLANS.sentinel, sarcophagus: PLANS.sarcophagus };
+  document.querySelectorAll('.billing-toggle button').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.billing-toggle button').forEach(x => x.classList.toggle('on', x === b));
+      const yearly = b.dataset.billing === 'yearly';
+      const factor = yearly ? 10 : 1; // 12 months − ~16% ≈ 10x monthly
+      Object.entries(monthly).forEach(([k, v]) => {
+        document.querySelector('[data-price="' + k + '"]').textContent = (v * factor);
+      });
+      document.querySelectorAll('.per').forEach(p => p.textContent = yearly ? '/ year' : '/ month');
+    });
+  });
+
+  // Buy buttons
+  document.querySelectorAll('[data-buy]').forEach(b => {
+    b.addEventListener('click', () => buy(b.dataset.buy));
+  });
+
+  async function buy(tier) {
+    const session = JSON.parse(localStorage.getItem('leaf-session') || 'null');
+    if (!session) {
+      window.location.href = 'login.html?mode=signup&intent=' + tier;
+      return;
+    }
+    if (!HAS_STRIPE) {
+      document.getElementById('m-title').textContent = 'Stripe not configured';
+      document.getElementById('m-body').innerHTML = 'Add your Stripe publishable key in <a href="config.html" style="color:var(--leaf); text-decoration: none; font-weight: 500;">setup</a> to enable real checkout. For now we\'ll just record your selection locally.';
+      document.getElementById('modal').classList.add('on');
+      // Save selection so they can pick up after baking
+      localStorage.setItem('leaf-pending-plan', tier);
+      return;
+    }
+    const priceId = (PLANS[tier + 'PriceId']) || '';
+    if (!priceId) {
+      showToast('No Stripe price ID configured for ' + tier + '. Add one in setup.');
+      return;
+    }
+    // Real checkout: POST to your serverless function which creates a Checkout Session
+    try {
+      const r = await fetch('/api/stripe/checkout', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ priceId, customerEmail: session.email, tier }),
+      });
+      if (!r.ok) throw new Error('checkout-create failed');
+      const { url } = await r.json();
+      window.location.href = url;
+    } catch (e) {
+      showToast('Checkout unavailable — make sure /api/stripe/checkout is deployed.');
+    }
+  }
+
+  function closeModal() { document.getElementById('modal').classList.remove('on'); }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(window._tt);
+    window._tt = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+</script>
+
+</body>
+</html>

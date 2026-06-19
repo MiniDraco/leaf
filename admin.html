@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Operator console · Leaf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="app-shared.css" />
+<script src="config.js"></script>
+<script src="supabase-client.js"></script>
+<style>
+  body { background: var(--bg); }
+
+  header.admin-top {
+    background: var(--ink); color: var(--bg);
+    border-bottom: 1px solid #000;
+    padding: 14px 28px;
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  header.admin-top .row { display: flex; align-items: center; gap: 18px; }
+  header.admin-top .brand { color: var(--bg); }
+  header.admin-top .brand .glyph { color: var(--leaf-bright); }
+  header.admin-top .badge {
+    font-size: 11px; padding: 4px 10px; border-radius: 999px;
+    background: rgba(255,255,255,.12); letter-spacing: 0.12em; text-transform: uppercase;
+    font-weight: 600;
+  }
+  header.admin-top .right { display: flex; align-items: center; gap: 14px; font-size: 13px; opacity: .8; }
+  header.admin-top a { color: var(--bg); text-decoration: none; opacity: .8; }
+  header.admin-top a:hover { opacity: 1; }
+
+  .admin-shell { max-width: 1200px; margin: 0 auto; padding: 32px 28px 80px; }
+  @media (max-width: 720px) { .admin-shell { padding: 22px 18px 60px; } }
+
+  .page-eyebrow { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--leaf); font-weight: 600; }
+  h1.page-title { font-family: 'Fraunces', serif; font-weight: 400; font-size: clamp(28px, 4vw, 38px); letter-spacing: -0.02em; margin: 8px 0 6px; }
+  .page-sub { color: var(--ink-soft); font-size: 15px; max-width: 620px; margin: 0; }
+
+  .grid-3 { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 22px; margin-top: 28px; }
+  @media (max-width: 980px) { .grid-3 { grid-template-columns: 1fr; } }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 22px; }
+  @media (max-width: 880px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+    padding: 24px;
+  }
+  .card h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 18px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .card .sub { color: var(--ink-soft); font-size: 13px; margin: 0 0 18px; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 28px; }
+  @media (max-width: 880px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
+    padding: 18px;
+  }
+  .kpi .label { font-size: 11.5px; color: var(--ink-mute); letter-spacing: 0.1em; text-transform: uppercase; }
+  .kpi .val { font-family: 'Fraunces', serif; font-weight: 400; font-size: 30px; letter-spacing: -0.02em; line-height: 1; margin: 10px 0 4px; }
+  .kpi .val small { font-family: 'Inter', sans-serif; font-size: 14px; color: var(--ink-mute); margin-left: 4px; }
+  .kpi .delta { font-size: 12.5px; }
+  .kpi .delta.up { color: var(--leaf); }
+  .kpi .delta.down { color: var(--rose); }
+
+  /* Mini chart */
+  .spark { height: 36px; margin-top: 10px; display: flex; align-items: flex-end; gap: 3px; }
+  .spark i {
+    flex: 1; background: color-mix(in srgb, var(--leaf-bright) 60%, transparent); border-radius: 2px;
+    min-height: 4px;
+  }
+  .spark i.last { background: var(--leaf); }
+
+  /* Health rows */
+  .health-row {
+    display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center;
+    padding: 10px 0; border-top: 1px solid var(--line-soft); font-size: 13.5px;
+  }
+  .health-row:first-of-type { border-top: 0; }
+  .health-row .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--leaf); margin: 0 auto; }
+  .health-row .dot.amber { background: var(--amber); }
+  .health-row .dot.rose { background: var(--rose); }
+  .health-row .meta small { display: block; color: var(--ink-mute); font-size: 12px; margin-top: 2px; }
+  .health-row .lat { font-family: ui-monospace, monospace; font-size: 12.5px; color: var(--ink-mute); }
+
+  /* User table */
+  table.users { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  table.users th {
+    text-align: left; font-weight: 500; color: var(--ink-mute);
+    font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 10px 12px; border-bottom: 1px solid var(--line);
+  }
+  table.users td { padding: 12px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+  table.users tr:hover td { background: var(--bg-2); }
+  table.users .acct { display: flex; align-items: center; gap: 10px; }
+  table.users .av {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--brand-avatar-start), var(--brand-avatar-end));
+    color: #fff; display: grid; place-items: center; font-size: 11px;
+    font-family: 'Fraunces', serif; font-weight: 500;
+  }
+  table.users .id { color: var(--ink-mute); font-family: ui-monospace, monospace; font-size: 11.5px; margin-top: 2px; display: block; }
+
+  /* Audit feed */
+  .audit-row {
+    display: grid; grid-template-columns: 8px 1fr auto; gap: 12px; align-items: center;
+    padding: 10px 0; border-top: 1px solid var(--line-soft); font-size: 13px;
+  }
+  .audit-row:first-of-type { border-top: 0; }
+  .audit-row .pip { width: 7px; height: 7px; border-radius: 50%; background: var(--leaf); margin: 0 auto; }
+  .audit-row .pip.amber { background: var(--amber); }
+  .audit-row .pip.rose { background: var(--rose); }
+  .audit-row .what small { display: block; color: var(--ink-mute); font-size: 11.5px; margin-top: 2px; }
+  .audit-row .when { font-size: 11.5px; color: var(--ink-mute); white-space: nowrap; }
+
+  /* Action buttons */
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* Privacy banner — admin sees aggregated only */
+  .privacy-note {
+    background: color-mix(in srgb, var(--leaf-bright) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--leaf) 30%, var(--line));
+    border-radius: 12px; padding: 14px 18px;
+    display: grid; grid-template-columns: 22px 1fr; gap: 12px;
+    font-size: 13px; color: var(--ink-soft); line-height: 1.5;
+    margin-top: 14px;
+  }
+  .privacy-note svg { width: 18px; height: 18px; color: var(--leaf); margin-top: 2px; }
+  .privacy-note b { color: var(--ink); font-weight: 500; }
+</style>
+</head>
+<body>
+
+<header class="admin-top">
+  <div class="row">
+    <a class="brand" href="dashboard.html">
+      <svg class="glyph" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z"/><path d="M5 21c4-8 9-12 15-15"/>
+      </svg>
+      <span data-brand="name" style="font-family: 'Fraunces', serif; font-weight: 500; font-size: 18px; margin-left: 6px;">leaf</span>
+    </a>
+    <span class="badge">Operator</span>
+  </div>
+  <div class="right">
+    <span id="env-pill">Loading…</span>
+    <a href="dashboard.html">↗ User view</a>
+    <a href="config.html">Config</a>
+  </div>
+</header>
+
+<main class="admin-shell">
+  <span class="page-eyebrow">Operator console</span>
+  <h1 class="page-title">How <span data-brand="name">Leaf</span> is doing today.</h1>
+  <p class="page-sub">Aggregated, anonymized snapshot. By design, you cannot read any user's content — only count, status, and health metrics.</p>
+
+  <div class="privacy-note">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6Z"/><path d="m9 12 2 2 4-4"/></svg>
+    <div><b>Operators see metadata, not content.</b> Email addresses are partially redacted in the user list. You cannot decrypt vault contents — that's the cryptographic guarantee we sell. To act on a specific user request, ask them to sign in and use Settings → Export to share their own data.</div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="label">Active users</div>
+      <div class="val" id="kpi-users">—</div>
+      <div class="delta up" id="kpi-users-delta">·</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Monthly recurring revenue</div>
+      <div class="val">$<span id="kpi-mrr">—</span><small>/ mo</small></div>
+      <div class="delta up" id="kpi-mrr-delta">·</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Vaults stored</div>
+      <div class="val" id="kpi-vaults">—</div>
+      <div class="delta" id="kpi-vaults-delta">·</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Fragments healthy</div>
+      <div class="val" style="color: var(--leaf);" id="kpi-frags">— / —</div>
+      <div class="delta" id="kpi-frags-delta">all 3 nodes responding</div>
+    </div>
+  </div>
+
+  <!-- Top row: signups + health + state machine -->
+  <div class="grid-3">
+    <div class="card">
+      <h3>Signups · last 14 days</h3>
+      <p class="sub">Daily new accounts. Hover for exact numbers in production.</p>
+      <div class="spark" id="spark-signups"></div>
+      <div class="audit-row" style="margin-top: 18px; border-top: 1px solid var(--line);">
+        <span></span>
+        <div class="what"><strong>Conversion rate</strong><small>Visitors → signups, last 14 days</small></div>
+        <div class="when" id="conv-rate">—</div>
+      </div>
+      <div class="audit-row">
+        <span></span>
+        <div class="what"><strong>Average time-to-first-vault</strong><small>From signup to first vaulted post</small></div>
+        <div class="when" id="time-to-vault">—</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Storage nodes</h3>
+      <p class="sub">Live status of the three configured fragment nodes.</p>
+      <div id="nodes-list">
+        <div class="health-row"><span class="dot"></span><div class="meta">Node A · Reykjavík<small>Cloudflare R2</small></div><span class="lat">14ms</span></div>
+        <div class="health-row"><span class="dot"></span><div class="meta">Node B · Zurich<small>Backblaze B2</small></div><span class="lat">62ms</span></div>
+        <div class="health-row"><span class="dot"></span><div class="meta">Node C · Singapore<small>AWS S3</small></div><span class="lat">128ms</span></div>
+      </div>
+      <a href="security.html" style="display: inline-block; margin-top: 14px; font-size: 13px; color: var(--leaf); text-decoration: none;">Full health dashboard →</a>
+    </div>
+
+    <div class="card">
+      <h3>State machine</h3>
+      <p class="sub">Where accounts are right now in the dead-man's-switch flow.</p>
+      <div id="state-list">
+        <div class="audit-row"><span class="pip"></span><div class="what"><strong>Active</strong></div><div class="when" id="state-active">—</div></div>
+        <div class="audit-row"><span class="pip amber"></span><div class="what"><strong>In Stasis</strong></div><div class="when" id="state-stasis">—</div></div>
+        <div class="audit-row"><span class="pip amber"></span><div class="what"><strong>Long pause</strong></div><div class="when" id="state-long">—</div></div>
+        <div class="audit-row"><span class="pip rose"></span><div class="what"><strong>Release pending</strong></div><div class="when" id="state-release">—</div></div>
+        <div class="audit-row"><span class="pip rose"></span><div class="what"><strong>Released this month</strong></div><div class="when" id="state-released">—</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Users table + audit feed -->
+  <div class="grid-2">
+    <div class="card">
+      <h3>Recent accounts</h3>
+      <p class="sub">Newest first · email addresses partially redacted.</p>
+      <div style="overflow-x: auto;">
+        <table class="users" id="users-table">
+          <thead><tr>
+            <th>Account</th>
+            <th>State</th>
+            <th>Tier</th>
+            <th>Signed up</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>System events</h3>
+      <p class="sub">What the platform itself is doing.</p>
+      <div id="events-feed">
+        <div class="audit-row"><span class="pip"></span><div class="what"><strong>Hourly cron · check-ins</strong><small>Sent 12 reminders · 0 errors</small></div><div class="when">just now</div></div>
+        <div class="audit-row"><span class="pip"></span><div class="what"><strong>Stripe webhook</strong><small>subscription.created · acct ****a91</small></div><div class="when">14m ago</div></div>
+        <div class="audit-row"><span class="pip amber"></span><div class="what"><strong>Account entered Stasis</strong><small>4 reminders missed · acct ****c41</small></div><div class="when">2h ago</div></div>
+        <div class="audit-row"><span class="pip"></span><div class="what"><strong>Quarterly attestation published</strong><small>Council quorum 5/7 · ledger #214</small></div><div class="when">1d ago</div></div>
+        <div class="audit-row"><span class="pip rose"></span><div class="what"><strong>Release event verified</strong><small>Sentinel · acct ****77b · recipient verified via passkey</small></div><div class="when">2d ago</div></div>
+        <div class="audit-row"><span class="pip"></span><div class="what"><strong>Storage gc</strong><small>Wiped 18 orphaned fragments across 3 nodes</small></div><div class="when">3d ago</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-top: 22px;">
+    <div class="card">
+      <h3>Subscription mix</h3>
+      <p class="sub">Distribution across tiers.</p>
+      <div id="tier-mix" style="display: flex; flex-direction: column; gap: 14px;">
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size: 13.5px; margin-bottom: 6px;"><strong>Ghost</strong><span class="muted" id="tier-ghost-pct">—</span></div>
+          <div style="height: 8px; background: var(--bg-2); border-radius: 999px; overflow: hidden;"><div id="tier-ghost-bar" style="height: 100%; width: 0%; background: var(--leaf-bright); transition: width .6s ease;"></div></div>
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size: 13.5px; margin-bottom: 6px;"><strong>Sentinel</strong><span class="muted" id="tier-sentinel-pct">—</span></div>
+          <div style="height: 8px; background: var(--bg-2); border-radius: 999px; overflow: hidden;"><div id="tier-sentinel-bar" style="height: 100%; width: 0%; background: var(--leaf); transition: width .6s ease;"></div></div>
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size: 13.5px; margin-bottom: 6px;"><strong>Sarcophagus</strong><span class="muted" id="tier-sarc-pct">—</span></div>
+          <div style="height: 8px; background: var(--bg-2); border-radius: 999px; overflow: hidden;"><div id="tier-sarc-bar" style="height: 100%; width: 0%; background: var(--amber); transition: width .6s ease;"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Operator actions</h3>
+      <p class="sub">For things that legitimately need a human in the loop.</p>
+      <div class="actions">
+        <button class="btn btn-leaf btn-sm" onclick="runCron('check-ins')">Run check-in cron now</button>
+        <button class="btn btn-ghost btn-sm" onclick="runCron('attest')">Run attestation now</button>
+        <button class="btn btn-ghost btn-sm" onclick="generateTestLink()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          Generate test inbox link
+        </button>
+        <a class="btn btn-ghost btn-sm" href="status.html" target="_blank">↗ Open status page</a>
+        <a class="btn btn-ghost btn-sm" href="email-preview.html" target="_blank">↗ Email previews</a>
+        <a class="btn btn-ghost btn-sm" href="config.html">Open setup wizard</a>
+        <a class="btn btn-ghost btn-sm" href="https://dashboard.stripe.com" target="_blank" rel="noopener">↗ Stripe dashboard</a>
+      </div>
+
+      <div style="margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line);">
+        <h4 class="serif" style="font-weight: 500; font-size: 14px; margin: 0 0 4px;">Sales-demo helpers</h4>
+        <p class="muted" style="font-size: 12.5px; margin: 0 0 12px;">For walking a prospect through a populated app — or starting fresh.</p>
+        <div class="actions">
+          <button class="btn btn-leaf btn-sm" onclick="seedDemo()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z"/></svg>
+            Seed demo data
+          </button>
+          <button class="btn btn-danger btn-sm" onclick="resetDemo()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+            Wipe local data
+          </button>
+        </div>
+      </div>
+      <p class="muted" style="font-size: 12.5px; margin-top: 16px;">All operator actions are logged to <code>audit_log</code> with the operator's identity and IP.</p>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  if (!localStorage.getItem('leaf-session')) location.href = 'login.html?next=admin.html';
+
+  // Mode pill
+  LeafDB.ready.then(() => {
+    const env = document.getElementById('env-pill');
+    if (LeafDB.mode === 'supabase') {
+      env.innerHTML = '<span style="color: var(--leaf-bright);">●</span> Connected to Supabase';
+    } else {
+      env.innerHTML = '<span style="color: var(--amber);">●</span> Demo data — bake config to connect';
+    }
+  });
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(window._tt);
+    window._tt = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  // ============ DEMO DATA ============
+  // Replace with real Supabase queries when in real mode.
+  async function loadStats() {
+    let stats = {
+      users: 248, usersDelta: '+12 this week',
+      mrr: 6184, mrrDelta: '+$284 this month',
+      vaults: 1847, vaultsDelta: '+62 this week',
+      frags: '5541 / 5541',
+      signups14: [3, 5, 4, 7, 6, 9, 4, 8, 11, 6, 7, 9, 12, 14],
+      conv: '3.2%',
+      timeToVault: '14 min',
+      states: { active: 218, stasis: 18, long: 7, release: 3, released: 2 },
+      tiers: { ghost: 32, sentinel: 51, sarcophagus: 17 },
+      users_list: [
+        { name: 'Mira O.',     email: 'm***@example.com', state: 'active',    tier: 'sentinel',    signedUp: '2 days ago' },
+        { name: 'Alex H.',     email: 'a***@hartwell.io', state: 'active',    tier: 'sarcophagus', signedUp: '3 days ago' },
+        { name: 'Iris K.',     email: 'i***@example.com', state: 'active',    tier: 'sentinel',    signedUp: '5 days ago' },
+        { name: 'Henry W.',    email: 'h***@example.com', state: 'stasis',    tier: 'sentinel',    signedUp: '4 mo ago' },
+        { name: 'Anonymous',   email: 't***@example.com', state: 'active',    tier: 'ghost',       signedUp: '1 week ago' },
+        { name: 'Eleanor P.',  email: 'e***@example.com', state: 'active',    tier: 'sarcophagus', signedUp: '2 weeks ago' },
+      ],
+    };
+
+    // KPIs
+    document.getElementById('kpi-users').textContent = stats.users;
+    document.getElementById('kpi-users-delta').textContent = stats.usersDelta;
+    document.getElementById('kpi-mrr').textContent = stats.mrr.toLocaleString();
+    document.getElementById('kpi-mrr-delta').textContent = stats.mrrDelta;
+    document.getElementById('kpi-vaults').textContent = stats.vaults.toLocaleString();
+    document.getElementById('kpi-vaults-delta').textContent = stats.vaultsDelta;
+    document.getElementById('kpi-frags').textContent = stats.frags;
+
+    // Spark
+    const max = Math.max(...stats.signups14);
+    document.getElementById('spark-signups').innerHTML = stats.signups14.map((v, i) =>
+      `<i class="${i === stats.signups14.length - 1 ? 'last' : ''}" style="height: ${(v / max * 100).toFixed(1)}%;" title="${v} signups"></i>`
+    ).join('');
+    document.getElementById('conv-rate').textContent = stats.conv;
+    document.getElementById('time-to-vault').textContent = stats.timeToVault;
+
+    // States
+    Object.entries(stats.states).forEach(([k, v]) => {
+      const el = document.getElementById('state-' + k);
+      if (el) el.textContent = v + ' accounts';
+    });
+
+    // Tier mix
+    const total = Object.values(stats.tiers).reduce((a, b) => a + b, 0);
+    setTimeout(() => {
+      ['ghost', 'sentinel', 'sarc'].forEach(k => {
+        const key = k === 'sarc' ? 'sarcophagus' : k;
+        const pct = (stats.tiers[key] / total * 100).toFixed(0);
+        document.getElementById('tier-' + k + '-bar').style.width = pct + '%';
+        document.getElementById('tier-' + k + '-pct').textContent = pct + '%';
+      });
+    }, 200);
+
+    // Users table.
+    // `users_list` is demo data today, but loadReal() (below) hydrates from
+    // /api/admin/stats once that endpoint adds it. The moment that fires,
+    // every field becomes user-supplied (full_name, email, tier) — escape
+    // every interpolation so the moment-of-cutover doesn't become an
+    // operator-XSS hole.
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const tbody = document.querySelector('#users-table tbody');
+    tbody.innerHTML = stats.users_list.map(u => {
+      const initials = String(u.name || '').split(' ').map(s => s[0]).filter(Boolean).join('').slice(0, 2);
+      const chipKind = u.state === 'active' ? 'chip-leaf' : 'chip-amber';
+      return `
+      <tr>
+        <td><div class="acct"><div class="av">${esc(initials)}</div><div><strong>${esc(u.name)}</strong><span class="id">${esc(u.email)}</span></div></div></td>
+        <td><span class="chip ${chipKind}"><span class="pip"></span>${esc(u.state)}</span></td>
+        <td><span style="font-family: 'Fraunces', serif; font-style: italic;">${esc(u.tier)}</span></td>
+        <td class="muted" style="font-size: 12.5px;">${esc(u.signedUp)}</td>
+      </tr>
+    `;
+    }).join('');
+  }
+
+  async function loadReal() {
+    if (LeafDB.mode !== 'supabase') return;
+    try {
+      // Real version would aggregate via Supabase RPC functions or direct queries with service role.
+      // For RLS reasons regular queries from this page won't see other users' data — that's the point.
+      // Operator dashboard needs a separate API endpoint that uses the service role key.
+      const r = await fetch('/api/admin/stats', { headers: { authorization: 'Bearer ' + (await LeafDB.auth.getSession())?.accessToken } });
+      if (!r.ok) throw new Error('admin stats unavailable');
+      const real = await r.json();
+      // ... hydrate the page from `real` ...
+    } catch (e) {
+      // Stay on demo data
+    }
+  }
+
+  function runCron(kind) {
+    showToast('Triggering ' + kind + ' cron…');
+    fetch('/api/cron/' + kind, { headers: { authorization: 'Bearer ' + (window.prompt('Paste CRON_SECRET') || '') } })
+      .then(r => r.json())
+      .then(d => showToast('Done: ' + JSON.stringify(d).slice(0, 60) + '…'))
+      .catch(e => showToast('Failed: ' + e.message));
+  }
+  window.runCron = runCron;
+
+  // Demo helpers — load on demand
+  function ensureDemoLoaded() {
+    return new Promise((resolve, reject) => {
+      if (window.LeafDemo) return resolve();
+      const s = document.createElement('script');
+      s.src = 'demo-data.js'; s.onload = resolve; s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+  async function seedDemo() {
+    await ensureDemoLoaded();
+    if (!window.LeafVault) {
+      await new Promise((res, rej) => { const v = document.createElement('script'); v.src = 'vault-crypto.js'; v.onload = res; v.onerror = rej; document.head.appendChild(v); });
+    }
+    if (!window.LeafRecipients) {
+      await new Promise((res, rej) => { const d = document.createElement('script'); d.src = 'recipients-store.js'; d.onload = res; d.onerror = rej; document.head.appendChild(d); });
+    }
+    try {
+      const result = await LeafDemo.seed();
+      if (result) showToast('Seeded ' + result.recipientsAdded + ' recipients and ' + result.postsAdded + ' posts.');
+    } catch (e) { showToast('Seed failed: ' + e.message); }
+  }
+  async function resetDemo() {
+    await ensureDemoLoaded();
+    try {
+      const result = await LeafDemo.reset();
+      if (result?.wiped) {
+        showToast('Local data wiped. Reloading…');
+        setTimeout(() => location.reload(), 800);
+      }
+    } catch (e) { showToast('Reset failed: ' + e.message); }
+  }
+  window.seedDemo = seedDemo;
+  window.resetDemo = resetDemo;
+
+  async function generateTestLink() {
+    try {
+      const session = await LeafDB.auth.getSession();
+      if (LeafDB.mode !== 'supabase' || !session?.accessToken) {
+        // Demo: just open inbox in demo mode
+        window.open('inbox.html?demo=1', '_blank');
+        showToast('Opened demo inbox (no token signing in demo mode).');
+        return;
+      }
+      const r = await fetch('/api/admin/test-link', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + session.accessToken },
+        body: JSON.stringify({}),
+      });
+      if (!r.ok) throw new Error((await r.json()).error || 'failed');
+      const { url } = await r.json();
+      // Show in a small dialog so the operator can copy or open
+      const ok = confirm('Test inbox link generated (24h validity). Open it now?\n\n' + url + '\n\nClick OK to open, Cancel to copy to clipboard.');
+      if (ok) {
+        window.open(url, '_blank');
+      } else {
+        await navigator.clipboard.writeText(url);
+        showToast('Copied to clipboard.');
+      }
+    } catch (e) {
+      showToast('Could not generate: ' + e.message);
+    }
+  }
+  window.generateTestLink = generateTestLink;
+
+  loadStats();
+  loadReal();
+</script>
+
+</body>
+</html>

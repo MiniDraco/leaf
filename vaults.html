@@ -1,0 +1,945 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>My vaults · Leaf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="app-shared.css" />
+<script src="config.js"></script>
+<script src="supabase-client.js"></script>
+<style>
+  .vault-shell { display: grid; grid-template-columns: 1fr 280px; gap: 28px; }
+  @media (max-width: 1080px) { .vault-shell { grid-template-columns: 1fr; } }
+
+  .view-tabs {
+    display: inline-flex; gap: 4px; padding: 4px;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 999px;
+    margin-bottom: 18px;
+  }
+  .view-tabs button {
+    border: 0; background: transparent; cursor: pointer; font: inherit;
+    padding: 8px 18px; border-radius: 999px; font-size: 13.5px; font-weight: 500;
+    color: var(--ink-soft); transition: background .15s, color .15s;
+  }
+  .view-tabs button.on { background: var(--ink); color: var(--bg); }
+
+  .filters {
+    display: flex; gap: 8px; margin-bottom: 22px; flex-wrap: wrap;
+  }
+  .filter {
+    padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--paper); cursor: pointer; font-size: 13px; color: var(--ink-soft);
+    font-family: inherit;
+  }
+  .filter.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  /* POST CARDS (feed view) */
+  .post-card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
+    overflow: hidden; margin-bottom: 18px; transition: box-shadow .2s, border-color .15s;
+    position: relative;
+  }
+  .post-card:hover { box-shadow: var(--shadow); }
+  .post-card.selected {
+    border-color: var(--leaf);
+    box-shadow: 0 0 0 1px var(--leaf);
+  }
+  .post-check {
+    position: absolute; top: 22px; left: -36px; width: 24px; height: 24px;
+    background: var(--paper); border: 2px solid var(--line); border-radius: 6px;
+    cursor: pointer; opacity: 0; transition: opacity .15s, background .15s, border-color .15s;
+    display: grid; place-items: center; color: #fff;
+    font-family: 'Inter', sans-serif;
+  }
+  .post-card:hover .post-check,
+  .post-card.selected .post-check { opacity: 1; }
+  .post-check.on { background: var(--leaf); border-color: var(--leaf); }
+  .post-check.on::after { content: "✓"; font-size: 14px; line-height: 1; font-weight: 600; }
+  @media (max-width: 880px) {
+    .post-check { left: 12px; top: 12px; opacity: 1; }
+    .post-card.has-check .post-head { padding-left: 48px; }
+  }
+
+  /* Bulk action bar — slides up from the bottom when posts are selected.
+     Uses fixed dark colors so contrast is guaranteed in both light and dark modes. */
+  .bulk-bar {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(140%);
+    background: #1c2b22; color: #f6f4ee;
+    padding: 12px 18px; border-radius: 999px;
+    display: flex; align-items: center; gap: 14px;
+    box-shadow: 0 14px 40px -12px rgba(0,0,0,.4);
+    z-index: 50; font-size: 14px;
+    transition: transform .25s ease;
+    max-width: calc(100% - 32px);
+  }
+  .bulk-bar.on { transform: translateX(-50%) translateY(0); }
+  .bulk-bar .count {
+    font-family: 'Fraunces', serif; font-weight: 500; font-size: 15px;
+    color: #f6f4ee;
+    padding-right: 14px; border-right: 1px solid rgba(246,244,238,.25);
+  }
+  .bulk-bar .actions { display: flex; gap: 6px; align-items: center; }
+  .bulk-bar button {
+    background: transparent;
+    border: 1px solid rgba(246,244,238,.35);
+    color: #f6f4ee;
+    cursor: pointer; padding: 7px 14px; border-radius: 999px;
+    font: inherit; font-size: 13px; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: background .15s, border-color .15s;
+  }
+  .bulk-bar button:hover {
+    background: rgba(246,244,238,.15);
+    border-color: rgba(246,244,238,.6);
+  }
+  .bulk-bar button.danger {
+    color: #ffd4cc;
+    border-color: rgba(255,212,204,.45);
+  }
+  .bulk-bar button.danger:hover {
+    background: rgba(255,212,204,.18);
+    border-color: rgba(255,212,204,.7);
+    color: #fff;
+  }
+  .bulk-bar button svg { width: 13px; height: 13px; }
+  .bulk-bar .clear {
+    border-color: transparent; opacity: 0.7; padding: 7px 10px;
+  }
+  .bulk-bar .clear:hover { opacity: 1; border-color: rgba(246,244,238,.25); }
+  @media (max-width: 600px) {
+    .bulk-bar { left: 8px; right: 8px; transform: translateY(140%); }
+    .bulk-bar.on { transform: translateY(0); }
+    .bulk-bar .count { display: none; }
+    .bulk-bar button { padding: 8px 12px; font-size: 12.5px; }
+  }
+  .post-head {
+    padding: 20px 24px 12px;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .post-head .who { display: flex; align-items: center; gap: 12px; }
+  .post-head .av {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--brand-avatar-start), var(--brand-avatar-end));
+    color: #fff; display: grid; place-items: center;
+    font-family: 'Fraunces', serif; font-weight: 500; font-size: 14px;
+  }
+  .post-head .name { font-weight: 500; font-size: 14.5px; }
+  .post-head .meta { font-size: 12.5px; color: var(--ink-mute); margin-top: 2px; }
+  .post-head .actions { display: flex; gap: 4px; }
+
+  .post-title {
+    padding: 0 24px;
+    font-family: 'Fraunces', serif; font-weight: 500; font-size: 24px;
+    letter-spacing: -0.01em; line-height: 1.2;
+    margin: 4px 0;
+  }
+  .post-body { padding: 12px 24px 6px; }
+  .post-body p { margin: 0 0 12px; font-family: 'Fraunces', serif; font-size: 16px; line-height: 1.7; color: var(--ink); }
+  .post-body p:last-child { margin-bottom: 0; }
+  .post-body h2 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 20px; margin: 14px 0 6px; letter-spacing: -0.01em; }
+  .post-body blockquote { border-left: 3px solid var(--leaf); padding: 6px 0 6px 18px; margin: 14px 0; font-style: italic; color: var(--ink-soft); font-family: 'Fraunces', serif; font-size: 17px; }
+  .post-body hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
+  .post-body ul { font-family: 'Fraunces', serif; font-size: 16px; line-height: 1.7; padding-left: 22px; margin: 6px 0 14px; }
+
+  .post-body .post-media { margin: 12px -24px; }
+  .post-body .post-media.inline { margin: 14px 0; }
+  .post-body .post-media img,
+  .post-body .post-media video { display: block; width: 100%; max-height: 600px; object-fit: cover; }
+  .post-body .post-media .grid { display: grid; gap: 4px; grid-template-columns: repeat(2, 1fr); }
+  .post-body .post-media .grid img { aspect-ratio: 1; }
+  .post-body .post-media .grid:has(> :nth-child(5)) { grid-template-columns: repeat(3, 1fr); }
+  .post-body .post-media figcaption {
+    padding: 6px 24px 0;
+    font-family: 'Fraunces', serif; font-style: italic; color: var(--ink-mute); font-size: 13.5px;
+  }
+  .post-body .post-media.inline figcaption { padding-left: 0; padding-right: 0; }
+
+  .post-foot {
+    padding: 14px 24px 18px; border-top: 1px solid var(--line-soft);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-top: 8px; flex-wrap: wrap;
+  }
+  .post-foot .stats { display: flex; gap: 14px; font-size: 12.5px; color: var(--ink-mute); flex-wrap: wrap; }
+  .post-foot .stats span { display: inline-flex; align-items: center; gap: 5px; }
+  .post-foot .stats svg { width: 13px; height: 13px; }
+
+  .icon-btn {
+    width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--paper); cursor: pointer; display: grid; place-items: center;
+    color: var(--ink-soft);
+  }
+  .icon-btn:hover { background: var(--bg-2); color: var(--ink); }
+  .icon-btn svg { width: 13px; height: 13px; }
+
+  /* MEDIA GRID (alternate view) */
+  .vault-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px;
+  }
+  .v-card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
+    overflow: hidden; cursor: pointer; transition: transform .2s, box-shadow .2s;
+    display: flex; flex-direction: column;
+  }
+  .v-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .v-cover {
+    aspect-ratio: 16/10; position: relative; overflow: hidden;
+    background: linear-gradient(135deg, var(--brand-avatar-start), var(--brand-avatar-end));
+    display: grid; place-items: center;
+    color: rgba(255,255,255,.85); font-family: 'Fraunces', serif; font-style: italic;
+  }
+  .v-cover img, .v-cover video { width: 100%; height: 100%; object-fit: cover; }
+  .v-cover .badge {
+    position: absolute; top: 10px; left: 10px;
+    background: rgba(0,0,0,.55); color: #fff; font-size: 10.5px; padding: 3px 9px; border-radius: 999px;
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .v-cover .duration {
+    position: absolute; bottom: 10px; right: 10px;
+    background: rgba(0,0,0,.55); color: #fff; font-size: 11px; padding: 3px 9px; border-radius: 999px;
+    font-family: ui-monospace, monospace;
+  }
+  .v-body { padding: 14px 16px; flex: 1; }
+  .v-body h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 15px; margin: 0 0 4px; letter-spacing: -0.005em; }
+  .v-meta { font-size: 12px; color: var(--ink-mute); }
+
+  /* MODAL (post detail) */
+  .modal {
+    position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 1000;
+    display: none; place-items: center; padding: 20px;
+  }
+  .modal.on { display: grid; }
+  .modal-card {
+    background: var(--paper); border-radius: 22px; padding: 0;
+    max-width: 760px; width: 100%; max-height: 88vh; overflow: auto;
+    box-shadow: var(--shadow);
+  }
+  .modal-head {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    padding: 24px 28px 14px; border-bottom: 1px solid var(--line);
+  }
+  .modal-head h2 { font-family: 'Fraunces', serif; font-weight: 400; font-size: 26px; margin: 0; letter-spacing: -0.02em; }
+  .modal-close {
+    width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line);
+    background: var(--paper); cursor: pointer; display: grid; place-items: center;
+    color: var(--ink-soft);
+  }
+
+  .modal-meta { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 16px 28px; border-bottom: 1px solid var(--line-soft); }
+  .modal-meta .k { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-mute); margin-bottom: 2px; }
+  .modal-meta .v { font-family: 'Fraunces', serif; font-size: 15px; }
+
+  .modal-body { padding: 18px 28px; }
+
+  .frag-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 16px 28px; border-top: 1px solid var(--line-soft); }
+  .frag-row .frag {
+    text-align: center; padding: 10px; border: 1px dashed var(--line); border-radius: 8px;
+    background: color-mix(in srgb, var(--leaf-bright) 8%, transparent);
+    font-family: 'Fraunces', serif; font-style: italic; color: var(--leaf-deep);
+    font-size: 13px;
+  }
+  @media (prefers-color-scheme: dark) { .frag-row .frag { color: var(--leaf-bright); } }
+  .frag-row .frag small { display: block; font-family: 'Inter', sans-serif; color: var(--ink-mute); font-style: normal; font-size: 11px; margin-top: 2px; }
+
+  .modal-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 16px 28px; border-top: 1px solid var(--line);
+  }
+
+  /* Side rail */
+  .rail-card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+    padding: 20px; margin-bottom: 14px;
+  }
+  .rail-card h4 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 15px; margin: 0 0 10px; letter-spacing: -0.005em; }
+  .rail-stat {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13.5px; color: var(--ink-soft); padding: 6px 0;
+    border-top: 1px solid var(--line-soft);
+  }
+  .rail-stat:first-child { border-top: 0; }
+  .rail-stat strong { color: var(--ink); font-family: 'Fraunces', serif; font-weight: 500; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="main">
+    <div class="page-head">
+      <div>
+        <span class="page-eyebrow">My vaults</span>
+        <h1 class="page-title">Everything you've vaulted, in one quiet room.</h1>
+        <p class="page-sub">Posts read top-to-bottom like a journal. Each block lives as encrypted fragments across nodes A, B, and C.</p>
+      </div>
+      <a class="btn btn-leaf" href="recorder.html">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        New post
+      </a>
+    </div>
+
+    <div class="vault-shell">
+      <section>
+        <div class="view-tabs">
+          <button class="on" data-view="posts">Posts</button>
+          <button data-view="media">Media library</button>
+        </div>
+
+        <div id="posts-view">
+          <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;">
+            <div style="
+              flex: 1; min-width: 240px; max-width: 420px;
+              display: flex; align-items: center; gap: 10px;
+              background: var(--paper); border: 1px solid var(--line); border-radius: 999px;
+              padding: 9px 16px; transition: border .15s, box-shadow .15s;
+            " id="search-wrap">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color: var(--ink-mute);"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="search" id="post-search" aria-label="Search vault" placeholder="Search title, recipient, or content…" style="background: transparent; border: 0; outline: none; font: inherit; color: var(--ink); width: 100%; font-size: 14px;" />
+              <button id="search-clear" style="display: none; background: transparent; border: 0; cursor: pointer; color: var(--ink-mute); padding: 0;" title="Clear search" onclick="clearSearch()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>
+              </button>
+            </div>
+            <span class="muted" style="font-size: 12.5px;" id="search-count"></span>
+          </div>
+          <div class="filters" id="post-filters">
+            <button class="filter on" data-pf="all">All</button>
+            <button class="filter" data-pf="Maya Wells">For Maya</button>
+            <button class="filter" data-pf="Eleanor Pike">For Eleanor</button>
+            <button class="filter" data-pf="Henry Wells">For Henry</button>
+            <button class="filter" data-pf="unassigned">Unassigned</button>
+          </div>
+          <div id="feed"></div>
+          <div id="feed-empty" class="empty" style="display:none;">
+            <h3>No posts yet</h3>
+            <p>Vault your first post — write something, drop a video, mix in a photo. It'll appear here.</p>
+            <a class="btn btn-leaf" href="recorder.html">Compose →</a>
+          </div>
+        </div>
+
+        <div id="media-view" style="display:none;">
+          <div class="filters" id="media-filters">
+            <button class="filter on" data-mf="all">All</button>
+            <button class="filter" data-mf="video">Video</button>
+            <button class="filter" data-mf="photo">Photos</button>
+            <button class="filter" data-mf="audio">Audio</button>
+          </div>
+          <div id="media-grid" class="vault-grid"></div>
+          <div id="media-empty" class="empty" style="display:none;">
+            <h3>No media yet</h3>
+            <p>When you drop or record media into a post, the individual files will collect here.</p>
+          </div>
+        </div>
+      </section>
+
+      <aside>
+        <div class="rail-card">
+          <h4>Vault summary</h4>
+          <div class="rail-stat"><span>Posts</span><strong id="r-posts">0</strong></div>
+          <div class="rail-stat"><span>Media items</span><strong id="r-media">0</strong></div>
+          <div class="rail-stat"><span>Encrypted size</span><strong id="r-size">—</strong></div>
+          <div class="rail-stat"><span>Fragment health</span><strong style="color: var(--leaf);">3 / 3 nodes</strong></div>
+        </div>
+
+        <div class="rail-card">
+          <h4>Tips</h4>
+          <p style="font-size: 13px; color: var(--ink-soft); margin: 0 0 10px; line-height: 1.55;">
+            Drag-drop video files anywhere on the compose page to ingest. Press <kbd style="font-family: ui-monospace, monospace; font-size: 12px; padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px;">/</kbd> on a new line for the block menu.
+          </p>
+          <a href="recorder.html" class="btn btn-ghost btn-sm" style="width:100%; justify-content:center;">Open composer</a>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<!-- Bulk action bar -->
+<div class="bulk-bar" id="bulk-bar">
+  <span class="count" id="bulk-count">0 selected</span>
+  <div class="actions">
+    <button onclick="bulkReassign()" title="Change recipient for all selected">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>
+      Reassign
+    </button>
+    <button onclick="bulkExport()" title="Export selected as a JSON archive">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+      Export
+    </button>
+    <button class="danger" onclick="bulkDelete()" title="Wipe selected from all 3 nodes">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+      Delete
+    </button>
+    <button class="clear" onclick="clearSelection()" title="Deselect all">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- Post detail modal -->
+<div class="modal" id="modal" onclick="if(event.target===this) closeModal()">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <span class="page-eyebrow" id="m-rel">on-trigger</span>
+        <h2 id="m-title">Title</h2>
+      </div>
+      <button class="modal-close" onclick="closeModal()" aria-label="Close">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-meta">
+      <div><div class="k">Recipient</div><div class="v" id="m-rcpt">—</div></div>
+      <div><div class="k">Package</div><div class="v" id="m-pkg">—</div></div>
+      <div><div class="k">Created</div><div class="v" id="m-created">—</div></div>
+      <div><div class="k">Blocks</div><div class="v" id="m-blocks">—</div></div>
+    </div>
+    <div class="modal-body post-body" id="m-body"></div>
+    <div class="frag-row">
+      <div class="frag">F1<small>Node A · Reykjavík</small></div>
+      <div class="frag">F2<small>Node B · Zurich</small></div>
+      <div class="frag">F3<small>Node C · Singapore</small></div>
+    </div>
+    <div class="modal-foot">
+      <a class="btn btn-ghost btn-sm" id="m-edit" href="#">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5Z"/></svg>
+        Edit in composer
+      </a>
+      <button class="btn btn-danger btn-sm" onclick="deleteCurrent()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+        Wipe from all nodes
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app-nav.js"></script>
+<script src="vault-crypto.js"></script>
+<script src="html-sanitize.js"></script>
+<script src="unlock-prompt.js"></script>
+<script>
+  if (!localStorage.getItem('leaf-session')) location.href = 'login.html';
+  ensureUnlocked();
+
+  let CURRENT = null;
+  let URLS = [];
+  let POST_FILTER = 'all';
+  let MEDIA_FILTER = 'all';
+  let SEARCH_QUERY = '';
+  const SELECTED_IDS = new Set();
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(window._tt);
+    window._tt = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  document.querySelectorAll('.view-tabs button').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.view-tabs button').forEach(x => x.classList.toggle('on', x === b));
+      document.getElementById('posts-view').style.display = b.dataset.view === 'posts' ? 'block' : 'none';
+      document.getElementById('media-view').style.display = b.dataset.view === 'media' ? 'block' : 'none';
+    });
+  });
+
+  document.querySelectorAll('#post-filters .filter').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#post-filters .filter').forEach(x => x.classList.toggle('on', x === b));
+      POST_FILTER = b.dataset.pf;
+      renderPosts();
+    });
+  });
+
+  // Search wiring — debounced for responsiveness
+  let _searchTimer = null;
+  const searchInput = document.getElementById('post-search');
+  const searchClear = document.getElementById('search-clear');
+  const searchWrap = document.getElementById('search-wrap');
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+      const v = e.target.value.trim();
+      searchClear.style.display = v ? 'inline-flex' : 'none';
+      clearTimeout(_searchTimer);
+      _searchTimer = setTimeout(() => {
+        SEARCH_QUERY = v;
+        renderPosts();
+      }, 180);
+    });
+    searchInput.addEventListener('focus', () => {
+      searchWrap.style.borderColor = 'var(--leaf)';
+      searchWrap.style.boxShadow = '0 0 0 3px color-mix(in srgb, var(--leaf) 18%, transparent)';
+    });
+    searchInput.addEventListener('blur', () => {
+      searchWrap.style.borderColor = 'var(--line)';
+      searchWrap.style.boxShadow = 'none';
+    });
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { clearSearch(); }
+    });
+  }
+  function clearSearch() {
+    if (!searchInput) return;
+    searchInput.value = ''; SEARCH_QUERY = '';
+    searchClear.style.display = 'none';
+    renderPosts();
+    searchInput.focus();
+  }
+  window.clearSearch = clearSearch;
+
+  // Cmd/Ctrl+K focuses the search box from anywhere on the page
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      e.preventDefault();
+      searchInput?.focus();
+      searchInput?.select();
+    }
+  });
+  document.querySelectorAll('#media-filters .filter').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#media-filters .filter').forEach(x => x.classList.toggle('on', x === b));
+      MEDIA_FILTER = b.dataset.mf;
+      renderMedia();
+    });
+  });
+
+  function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function stripTags(s) { return String(s || '').replace(/<[^>]+>/g, ''); }
+  function shortRecipient(r) {
+    if (!r) return 'unassigned';
+    return escapeHtml(r.split('(')[0].trim());
+  }
+  function pkgName(p) { return ({ ghost: 'Ghost', sentinel: 'Sentinel', sarcophagus: 'Sarcophagus' })[p] || 'Sentinel'; }
+
+  function formatRel(iso) {
+    if (!iso) return 'just now';
+    const diff = Date.now() - new Date(iso).getTime();
+    const m = Math.floor(diff / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return m + 'm ago';
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + 'h ago';
+    const d = Math.floor(h / 24);
+    if (d < 7) return d + 'd ago';
+    return new Date(iso).toLocaleDateString();
+  }
+  function countMedia(p) {
+    return (p.blocks || []).reduce((n, b) => n + (b.mediaId ? 1 : (b.mediaIds ? b.mediaIds.length : 0)), 0);
+  }
+
+  async function renderPostBlock(b) {
+    // `b.html` is sender-authored content from composer.js (contentEditable
+    // innerHTML, which preserves arbitrary pasted markup). Even though
+    // this page only renders the author's own content, any hostile paste
+    // persists into IndexedDB / the encrypted envelope and would execute
+    // on every subsequent render. Sanitize at render time so the data is
+    // always inert before it reaches the DOM.
+    const safe = (s) => (window.LeafSanitize && window.LeafSanitize.html)
+      ? window.LeafSanitize.html(s)
+      : String(s || '').replace(/[<>]/g, '');
+    if (b.type === 'text') return `<p>${safe(b.html)}</p>`;
+    if (b.type === 'heading') return `<h2>${stripTags(b.html || '')}</h2>`;
+    if (b.type === 'quote') return `<blockquote>${safe(b.html)}</blockquote>`;
+    if (b.type === 'list') return `<ul>${safe(b.html)}</ul>`;
+    if (b.type === 'divider') return `<hr/>`;
+    if (b.type === 'photo' && b.mediaId) {
+      try {
+        const blob = await LeafVault.vaultRetrieve(b.mediaId);
+        const url = URL.createObjectURL(blob); URLS.push(url);
+        return `<figure class="post-media"><img src="${url}" alt="" />${b.caption ? `<figcaption>${escapeHtml(b.caption)}</figcaption>` : ''}</figure>`;
+      } catch { return ''; }
+    }
+    if (b.type === 'photo-grid' && b.mediaIds) {
+      const imgs = await Promise.all(b.mediaIds.map(async id => {
+        try { const bl = await LeafVault.vaultRetrieve(id); const u = URL.createObjectURL(bl); URLS.push(u); return `<img src="${u}" alt="" />`; }
+        catch { return ''; }
+      }));
+      return `<figure class="post-media"><div class="grid">${imgs.join('')}</div>${b.caption ? `<figcaption>${escapeHtml(b.caption)}</figcaption>` : ''}</figure>`;
+    }
+    if (b.type === 'video' && b.mediaId) {
+      try {
+        const blob = await LeafVault.vaultRetrieve(b.mediaId);
+        const url = URL.createObjectURL(blob); URLS.push(url);
+        return `<figure class="post-media"><video src="${url}" controls preload="metadata"></video>${b.caption ? `<figcaption>${escapeHtml(b.caption)}</figcaption>` : ''}</figure>`;
+      } catch { return ''; }
+    }
+    if (b.type === 'audio' && b.mediaId) {
+      try {
+        const blob = await LeafVault.vaultRetrieve(b.mediaId);
+        const url = URL.createObjectURL(blob); URLS.push(url);
+        return `<figure class="post-media inline" style="background:var(--brand-surface);color:var(--brand-surface-text);border-radius:14px;padding:18px;"><audio src="${url}" controls style="width:100%"></audio>${b.caption ? `<figcaption style="color:var(--brand-surface-text-soft);">${escapeHtml(b.caption)}</figcaption>` : ''}</figure>`;
+      } catch { return ''; }
+    }
+    return '';
+  }
+
+  async function renderPosts() {
+    URLS.forEach(u => URL.revokeObjectURL(u)); URLS = [];
+    const feed = document.getElementById('feed');
+    const empty = document.getElementById('feed-empty');
+
+    // Skeleton loader while fetching
+    feed.innerHTML = `
+      <article class="post-card">
+        <div class="post-head"><div class="who"><div class="skel skel-circle"></div><div style="flex:1;"><div class="skel skel-line w30"></div><div class="skel skel-line sm w50"></div></div></div></div>
+        <div class="post-body" style="padding: 0 24px 18px;"><div class="skel skel-line w70"></div><div class="skel skel-line"></div><div class="skel skel-block lg" style="margin: 14px -24px 0;"></div></div>
+      </article>
+      <article class="post-card">
+        <div class="post-head"><div class="who"><div class="skel skel-circle"></div><div style="flex:1;"><div class="skel skel-line w30"></div><div class="skel skel-line sm w50"></div></div></div></div>
+        <div class="post-body" style="padding: 0 24px 18px;"><div class="skel skel-line"></div><div class="skel skel-line w70"></div></div>
+      </article>
+    `;
+
+    let all;
+    try {
+      all = await LeafVault.postList();
+    } catch (e) {
+      feed.innerHTML = `
+        <div class="err-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+          <div><b>Couldn't load your posts.</b>${e.message || 'Network error.'}<button class="retry" onclick="renderPosts()">Try again</button></div>
+        </div>
+      `;
+      empty.style.display = 'none';
+      return;
+    }
+
+    let list = POST_FILTER === 'all'
+      ? all
+      : POST_FILTER === 'unassigned'
+        ? all.filter(p => !p.meta?.recipient)
+        : all.filter(p => (p.meta?.recipient || '').includes(POST_FILTER));
+
+    // Apply free-text search across title, recipient, note, and block content
+    if (SEARCH_QUERY) {
+      const q = SEARCH_QUERY.toLowerCase();
+      list = list.filter(p => {
+        if ((p.title || '').toLowerCase().includes(q)) return true;
+        if ((p.meta?.recipient || '').toLowerCase().includes(q)) return true;
+        if ((p.meta?.note || '').toLowerCase().includes(q)) return true;
+        if ((p.meta?.release || '').toLowerCase().includes(q)) return true;
+        if ((p.blocks || []).some(b => stripTags(b.html || '').toLowerCase().includes(q) || (b.caption || '').toLowerCase().includes(q))) return true;
+        return false;
+      });
+    }
+
+    // Update result count
+    const countEl = document.getElementById('search-count');
+    if (countEl) {
+      if (SEARCH_QUERY) {
+        countEl.textContent = list.length === 1 ? '1 match' : list.length + ' matches';
+        countEl.style.color = list.length ? 'var(--ink-mute)' : 'var(--rose, #b8584a)';
+      } else {
+        countEl.textContent = '';
+      }
+    }
+
+    if (!list.length) {
+      feed.innerHTML = ''; empty.style.display = 'block';
+      const emptyH3 = empty.querySelector('h3');
+      const emptyP = empty.querySelector('p');
+      if (SEARCH_QUERY) {
+        emptyH3.textContent = 'No matches';
+        emptyP.textContent = 'Nothing in your vaults matches "' + SEARCH_QUERY + '". Try fewer words or a different filter.';
+      } else {
+        emptyH3.textContent = 'No posts yet';
+        emptyP.textContent = "Vault your first post — write something, drop a video, mix in a photo. It'll appear here.";
+      }
+      return;
+    }
+    empty.style.display = 'none';
+
+    const session = JSON.parse(localStorage.getItem('leaf-session') || '{}');
+    const author = session.name || 'You';
+    const initial = author.split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase();
+
+    const cards = await Promise.all(list.map(async (p) => {
+      const blocksHtml = await Promise.all((p.blocks || []).map(b => renderPostBlock(b)));
+      const isOn = SELECTED_IDS.has(p.id);
+      return `
+        <article class="post-card${isOn ? ' selected' : ''}" data-pid="${p.id}">
+          <div class="post-check${isOn ? ' on' : ''}" onclick="event.stopPropagation(); toggleSelect('${p.id}')" title="Select"></div>
+          <div class="post-head">
+            <div class="who">
+              <div class="av">${escapeHtml(initial)}</div>
+              <div>
+                <div class="name">${escapeHtml(author)}</div>
+                <div class="meta">${formatRel(p.updatedAt)} · for <strong>${shortRecipient(p.meta?.recipient)}</strong> · ${pkgName(p.meta?.package)}</div>
+              </div>
+            </div>
+            <div class="actions">
+              <button class="icon-btn" title="Open" onclick="openPost('${p.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 3h6v6M14 10l7-7M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg></button>
+              <button class="icon-btn" title="Preview as recipient" onclick="previewAsRecipient('${p.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              <button class="icon-btn" title="Edit" onclick="editPost('${p.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5Z"/></svg></button>
+              <button class="icon-btn" title="Delete" onclick="quickDeletePost('${p.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>
+            </div>
+          </div>
+          ${p.title ? `<h3 class="post-title">${escapeHtml(p.title)}</h3>` : ''}
+          <div class="post-body">${blocksHtml.join('')}</div>
+          <div class="post-foot">
+            <div class="stats">
+              <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6Z"/></svg>3 fragments · A·B·C</span>
+              <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>${countMedia(p)} media</span>
+              <span>${(p.blocks || []).length} blocks</span>
+            </div>
+            <span class="muted" style="font-size: 12px;">Release: ${escapeHtml(p.meta?.release || 'on-trigger')}</span>
+          </div>
+        </article>
+      `;
+    }));
+    feed.innerHTML = cards.join('');
+    refreshSummary();
+  }
+
+  async function renderMedia() {
+    URLS.forEach(u => URL.revokeObjectURL(u)); URLS = [];
+    const all = await LeafVault.listManifests();
+    const list = MEDIA_FILTER === 'all' ? all : all.filter(m => m.type === MEDIA_FILTER);
+    const grid = document.getElementById('media-grid');
+    const empty = document.getElementById('media-empty');
+    if (!list.length) {
+      grid.innerHTML = ''; empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+
+    const cards = await Promise.all(list.map(async (m) => {
+      let coverHtml = `<span class="badge">${m.type}</span>`;
+      if (m.type === 'photo') {
+        try { const b = await LeafVault.vaultRetrieve(m.id); const u = URL.createObjectURL(b); URLS.push(u); coverHtml += `<img src="${u}" alt="" />`; } catch {}
+      } else if (m.type === 'video') {
+        coverHtml += `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>${m.duration ? `<span class="duration">${LeafVault.fmtDuration(m.duration)}</span>` : ''}`;
+      } else if (m.type === 'audio') {
+        coverHtml += `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>${m.duration ? `<span class="duration">${LeafVault.fmtDuration(m.duration)}</span>` : ''}`;
+      }
+      return `
+        <div class="v-card" onclick="playMedia('${m.id}')">
+          <div class="v-cover">${coverHtml}</div>
+          <div class="v-body">
+            <h3>${escapeHtml(m.title)}</h3>
+            <div class="v-meta">${m.type} · ${LeafVault.fmtSize(m.size)}${m.duration ? ' · ' + LeafVault.fmtDuration(m.duration) : ''}</div>
+          </div>
+        </div>
+      `;
+    }));
+    grid.innerHTML = cards.join('');
+  }
+
+  async function playMedia(id) {
+    const list = await LeafVault.listManifests();
+    const m = list.find(x => x.id === id);
+    if (!m) return;
+    const blob = await LeafVault.vaultRetrieve(id);
+    const url = URL.createObjectURL(blob); URLS.push(url);
+    const w = window.open('', '_blank');
+    w.document.write(`<title>${escapeHtml(m.title)}</title><body style="background:#11160f;color:#ebe7d8;font-family:Inter,system-ui;display:grid;place-items:center;min-height:100vh;margin:0;">`);
+    if (m.type === 'video') w.document.write(`<video src="${url}" controls autoplay style="max-width:90%;max-height:90vh;"></video>`);
+    else if (m.type === 'photo') w.document.write(`<img src="${url}" style="max-width:90%;max-height:90vh;" />`);
+    else if (m.type === 'audio') w.document.write(`<audio src="${url}" controls autoplay style="width:90%"></audio>`);
+    w.document.write(`</body>`);
+  }
+
+  async function openPost(id) {
+    const p = await LeafVault.postRetrieve(id);
+    if (!p) return;
+    CURRENT = p;
+    document.getElementById('m-title').textContent = p.title || 'Untitled post';
+    document.getElementById('m-rel').textContent = (p.meta?.release || 'on-trigger');
+    document.getElementById('m-rcpt').textContent = shortRecipient(p.meta?.recipient);
+    document.getElementById('m-pkg').textContent = pkgName(p.meta?.package);
+    document.getElementById('m-created').textContent = new Date(p.createdAt).toLocaleString();
+    document.getElementById('m-blocks').textContent = (p.blocks || []).length + ' blocks · ' + countMedia(p) + ' media';
+    const blocksHtml = await Promise.all((p.blocks || []).map(b => renderPostBlock(b)));
+    document.getElementById('m-body').innerHTML = blocksHtml.join('');
+    document.getElementById('m-edit').href = 'recorder.html?edit=' + encodeURIComponent(id);
+    document.getElementById('modal').classList.add('on');
+  }
+  function closeModal() {
+    document.getElementById('modal').classList.remove('on');
+    document.getElementById('m-body').innerHTML = '';
+    CURRENT = null;
+  }
+  async function deleteCurrent() {
+    if (!CURRENT) return;
+    if (!confirm('Wipe "' + (CURRENT.title || 'this post') + '" and its unique media from all 3 nodes?')) return;
+    await LeafVault.postDelete(CURRENT.id);
+    closeModal();
+    showToast('Wiped from all 3 nodes.');
+    renderPosts();
+  }
+  async function quickDeletePost(id) {
+    if (!confirm('Wipe this post from all 3 nodes?')) return;
+    await LeafVault.postDelete(id);
+    showToast('Wiped from all 3 nodes.');
+    renderPosts();
+  }
+  function editPost(id) { window.location.href = 'recorder.html?edit=' + encodeURIComponent(id); }
+
+  // Bulk-select handlers
+  function refreshBulkBar() {
+    const bar = document.getElementById('bulk-bar');
+    const n = SELECTED_IDS.size;
+    if (!bar) return;
+    if (n === 0) { bar.classList.remove('on'); return; }
+    bar.classList.add('on');
+    const lbl = document.getElementById('bulk-count');
+    if (lbl) lbl.textContent = n === 1 ? '1 post selected' : (n + ' posts selected');
+  }
+  function toggleSelect(id) {
+    if (SELECTED_IDS.has(id)) SELECTED_IDS.delete(id);
+    else SELECTED_IDS.add(id);
+    const card = document.querySelector(`.post-card[data-pid="${id}"]`);
+    const chk = card?.querySelector('.post-check');
+    if (card) card.classList.toggle('selected', SELECTED_IDS.has(id));
+    if (chk) chk.classList.toggle('on', SELECTED_IDS.has(id));
+    refreshBulkBar();
+  }
+  window.toggleSelect = toggleSelect;
+  function clearSelection() {
+    SELECTED_IDS.clear();
+    document.querySelectorAll('.post-card.selected').forEach(c => c.classList.remove('selected'));
+    document.querySelectorAll('.post-check.on').forEach(c => c.classList.remove('on'));
+    refreshBulkBar();
+  }
+  window.clearSelection = clearSelection;
+  async function bulkDelete() {
+    const n = SELECTED_IDS.size;
+    if (!n) return;
+    if (!confirm(`Wipe ${n} post${n === 1 ? '' : 's'} from all 3 nodes? This can't be undone.`)) return;
+    const ids = [...SELECTED_IDS];
+    let ok = 0, fail = 0;
+    for (const id of ids) {
+      try { await LeafVault.postDelete(id); ok++; } catch { fail++; }
+    }
+    SELECTED_IDS.clear();
+    refreshBulkBar();
+    showToast(fail ? `Wiped ${ok}, ${fail} failed.` : `Wiped ${ok} from all 3 nodes.`);
+    renderPosts();
+  }
+  window.bulkDelete = bulkDelete;
+  async function bulkReassign() {
+    const n = SELECTED_IDS.size;
+    if (!n) return;
+    let recipients = [];
+    try {
+      const raw = localStorage.getItem('leaf-recipients');
+      recipients = raw ? JSON.parse(raw) : [];
+    } catch {}
+    if (!recipients.length) { showToast('Add a recipient first.'); return; }
+    const list = recipients.map((r, i) => `${i + 1}. ${r.name || r.email}`).join('\n');
+    const pick = prompt(`Reassign ${n} post${n === 1 ? '' : 's'} to which recipient?\n\n${list}\n\nEnter number:`);
+    if (!pick) return;
+    const idx = parseInt(pick, 10) - 1;
+    const r = recipients[idx];
+    if (!r) { showToast('Invalid choice.'); return; }
+    const label = `${r.name || ''} (${r.email || ''})`.trim();
+    let ok = 0, fail = 0;
+    for (const id of [...SELECTED_IDS]) {
+      try {
+        const p = await LeafVault.postRetrieve(id);
+        if (!p) { fail++; continue; }
+        p.meta = p.meta || {}; p.meta.recipient = label;
+        await LeafVault.postSave(p);
+        ok++;
+      } catch { fail++; }
+    }
+    SELECTED_IDS.clear();
+    refreshBulkBar();
+    showToast(fail ? `Reassigned ${ok}, ${fail} failed.` : `Reassigned ${ok} to ${r.name || r.email}.`);
+    renderPosts();
+  }
+  window.bulkReassign = bulkReassign;
+  async function bulkExport() {
+    const n = SELECTED_IDS.size;
+    if (!n) return;
+    const out = [];
+    for (const id of [...SELECTED_IDS]) {
+      try {
+        const p = await LeafVault.postRetrieve(id);
+        if (p) out.push(p);
+      } catch {}
+    }
+    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), posts: out }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `leaf-export-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    showToast(`Exported ${out.length} post${out.length === 1 ? '' : 's'}.`);
+  }
+  window.bulkExport = bulkExport;
+
+  // Preview-as-recipient: open the inbox in a new tab populated with this
+  // specific post so the user sees exactly what their recipient will see.
+  // Uses sessionStorage to pass the rendered blocks (no decryption round-trip
+  // needed — we already have the plaintext in memory here).
+  async function previewAsRecipient(id) {
+    try {
+      const post = await LeafVault.postRetrieve(id);
+      if (!post) { showToast('Post not found.'); return; }
+      const session = JSON.parse(localStorage.getItem('leaf-session') || '{}');
+      const recipientName = (post.meta?.recipient || '').split('(')[0].trim() || 'You';
+      const senderName = session.name || session.email || 'Someone who loved you';
+
+      // Render every block to renderable HTML + decrypted media URLs
+      const items = [];
+      for (const b of post.blocks || []) {
+        if (b.mediaId) {
+          try {
+            const blob = await LeafVault.vaultRetrieve(b.mediaId);
+            const url = URL.createObjectURL(blob);
+            items.push({ kind: 'media', type: b.type, url, caption: b.caption || '' });
+          } catch {}
+        } else if (Array.isArray(b.mediaIds) && b.mediaIds.length) {
+          for (const mid of b.mediaIds) {
+            try {
+              const blob = await LeafVault.vaultRetrieve(mid);
+              const url = URL.createObjectURL(blob);
+              items.push({ kind: 'media', type: 'photo', url, caption: b.caption || '' });
+            } catch {}
+          }
+        } else if (b.type === 'text' || b.type === 'heading' || b.type === 'quote' || b.type === 'list') {
+          items.push({ kind: 'block', type: b.type, html: b.html || '' });
+        } else if (b.type === 'divider') {
+          items.push({ kind: 'block', type: 'divider' });
+        }
+      }
+
+      // Pass the rendered preview to inbox.html via sessionStorage
+      sessionStorage.setItem('leaf-preview-as-recipient', JSON.stringify({
+        title: post.title,
+        recipientName,
+        senderName,
+        items: items.map(({ url, ...rest }) => ({ ...rest, _objectUrl: url })),
+        createdAt: post.createdAt,
+        package: post.meta?.package || 'sentinel',
+      }));
+      // Also stash the URLs so inbox.html can revoke them on unload
+      window.open('inbox.html?preview=1', '_blank');
+      showToast('Preview opened. The recipient sees exactly this.');
+    } catch (e) {
+      showToast('Preview failed: ' + e.message);
+    }
+  }
+  window.previewAsRecipient = previewAsRecipient;
+
+  async function refreshSummary() {
+    const posts = await LeafVault.postList();
+    const media = await LeafVault.listManifests();
+    document.getElementById('r-posts').textContent = posts.length;
+    document.getElementById('r-media').textContent = media.length;
+    const total = media.reduce((n, m) => n + (m.size || 0), 0);
+    document.getElementById('r-size').textContent = LeafVault.fmtSize(total);
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  renderPosts();
+  renderMedia();
+</script>
+
+</body>
+</html>

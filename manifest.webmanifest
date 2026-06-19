@@ -1,0 +1,23 @@
+{
+  "name": "Leaf — it's about what you leaf behind",
+  "short_name": "Leaf",
+  "description": "A digital executor for the words, photos, and videos that shouldn't disappear with you.",
+  "start_url": "/dashboard.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6f4ee",
+  "theme_color": "#2f4632",
+  "categories": ["productivity", "utilities", "lifestyle"],
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ],
+  "screenshots": [
+    { "src": "og-image.svg", "sizes": "1200x630", "type": "image/svg+xml", "form_factor": "wide" }
+  ],
+  "shortcuts": [
+    { "name": "Compose", "short_name": "Compose", "url": "/recorder.html", "icons": [{ "src": "favicon.svg", "sizes": "any" }] },
+    { "name": "My vaults", "short_name": "Vaults", "url": "/vaults.html", "icons": [{ "src": "favicon.svg", "sizes": "any" }] },
+    { "name": "Settings", "short_name": "Settings", "url": "/settings.html", "icons": [{ "src": "favicon.svg", "sizes": "any" }] }
+  ]
+}

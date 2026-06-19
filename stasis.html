@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Stasis Clause · Leaf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="doc.css" />
+<script src="config.js"></script>
+<style>
+  .timeline { position: relative; padding-left: 28px; margin: 28px 0; }
+  .timeline::before { content: ""; position: absolute; left: 9px; top: 8px; bottom: 8px; width: 2px; background: linear-gradient(var(--leaf), var(--amber), color-mix(in srgb, var(--rose, #b8584a) 80%, transparent)); }
+  .t-stage { position: relative; padding-bottom: 28px; }
+  .t-stage::before { content: ""; position: absolute; left: -27px; top: 6px; width: 14px; height: 14px; border-radius: 50%; background: var(--paper); border: 2px solid var(--leaf); }
+  .t-stage.amber::before { border-color: var(--amber); }
+  .t-stage.rose::before { border-color: #b8584a; }
+  .t-stage h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 18px; margin: 0 0 4px; letter-spacing: -0.005em; }
+  .t-stage .when { font-size: 11.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--leaf); font-weight: 600; display: block; margin-bottom: 4px; }
+  .t-stage.amber .when { color: var(--amber); }
+  .t-stage.rose .when { color: #b8584a; }
+  .t-stage p { margin: 0 0 8px; font-size: 14.5px; color: var(--ink-soft); line-height: 1.55; }
+  .t-stage ul { font-size: 14px; color: var(--ink-soft); padding-left: 22px; margin: 6px 0 0; }
+  .t-stage ul li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="row">
+    <a class="brand" href="index.html">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z"/><path d="M5 21c4-8 9-12 15-15"/>
+      </svg>
+      leaf
+    </a>
+    <div class="links">
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+      <a href="security.html">Security</a>
+      <a href="login.html">Sign in</a>
+    </div>
+  </div>
+</nav>
+
+<main class="doc">
+  <span class="doc-eyebrow"><span class="dot"></span> Operating policy</span>
+  <h1 class="doc-title">The Stasis Clause</h1>
+  <p class="doc-meta">Last updated <b>2026-05-06</b> · in force for every account · <a href="#technical">technical details below</a></p>
+
+  <div class="doc-body">
+    <p>A <span data-brand="name">leaf</span> vault is a long-term promise. The Stasis Clause is the rule that protects your data from being released, deleted, or compromised when the world gets in the way of you checking in — illness, travel, a missed bill, a forgotten password.</p>
+    <p>It is the answer to the question: "What happens between something going quiet and something irreversible?" The answer is: <strong>nothing irreversible. Not for a long time.</strong></p>
+
+    <div class="doc-callout">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 6v6l4 2"/><circle cx="12" cy="12" r="10"/></svg>
+      <div>
+        <b>The promise in one sentence</b>
+        From a missed signal to data being destroyed is at minimum <strong>15 months</strong>, with at least 11 separate outreach attempts across every channel you've registered.
+      </div>
+    </div>
+
+    <h2 id="timeline">The timeline</h2>
+    <div class="timeline">
+      <div class="t-stage">
+        <span class="when">Day 0</span>
+        <h3>Signal received</h3>
+        <p>One of the configured signals fires: a missed manual check-in, a billing failure, a public In Memoriam marker, or a verifier-initiated escalation. <strong>Nothing happens yet.</strong> The signal is logged and a watch begins.</p>
+      </div>
+
+      <div class="t-stage">
+        <span class="when">Day 0 → 30</span>
+        <h3>Quiet outreach</h3>
+        <p>We attempt to reach you four times across the channels you've registered: email, SMS (if enabled), and any backup contacts. The messages are deliberately calm — no alarm language. A single tap from any device resets the timer to zero.</p>
+      </div>
+
+      <div class="t-stage amber">
+        <span class="when">Day 30 → 90 · Stasis begins</span>
+        <h3>Stasis</h3>
+        <p>If we still haven't heard from you, the Stasis Clause activates. During Stasis:</p>
+        <ul>
+          <li>Vaults remain encrypted and intact on every node.</li>
+          <li>No releases fire, regardless of release rules.</li>
+          <li>We escalate to your named verifiers — they're asked to independently confirm your status.</li>
+          <li>If billing failed, the subscription is paused, not cancelled.</li>
+          <li>Your account is preserved exactly as you left it.</li>
+        </ul>
+        <p>You can exit Stasis with any authenticated check-in. Verifiers can also pull you out of Stasis if they confirm you're alive and well but unable to check in (medical emergency, etc.).</p>
+      </div>
+
+      <div class="t-stage amber">
+        <span class="when">Day 90 → 180 · Quorum check</span>
+        <h3>Council review</h3>
+        <p>The <a href="security.html">independent custodian council</a> reviews the case at the Day 90 mark. They look at the signal pattern, verifier responses, and any external corroboration. The council decides one of three things:</p>
+        <ul>
+          <li><strong>Resume normal state</strong> — evidence suggests you're well; we contact you again and unwind.</li>
+          <li><strong>Extend Stasis</strong> — evidence is ambiguous; another 90 days of pause.</li>
+          <li><strong>Initiate release</strong> — quorum (5 of 7) agrees the conditions for release are met. Even then, releases respect your configured rules: scheduled messages stay scheduled, on-trigger messages dispatch.</li>
+        </ul>
+      </div>
+
+      <div class="t-stage rose">
+        <span class="when">Day 180 → 365 · Long pause</span>
+        <h3>Long pause</h3>
+        <p>If neither you nor your verifiers respond and the council has not initiated release, the account enters a long pause. Vaults remain encrypted but releases are suspended. We continue to attempt monthly contact across every registered channel.</p>
+        <p>You can resume the account at any time within this window. Bringing it back from a long pause requires you to set a new master passphrase and re-enroll one verifier.</p>
+      </div>
+
+      <div class="t-stage rose">
+        <span class="when">Day 365 → Day 450 · Final notice</span>
+        <h3>Notice of pending purge</h3>
+        <p>At the one-year mark, we send a final 90-day notice across every channel. The notice includes a single-link recovery flow — one click, anywhere, restores the account. Your verifiers receive the same notice and can postpone the purge by signing a request together.</p>
+      </div>
+
+      <div class="t-stage rose">
+        <span class="when">Day 450 · Purge</span>
+        <h3>Permanent destruction</h3>
+        <p>If no signal arrives by the end of the final notice period, every fragment is securely wiped from every node. The cold key is destroyed. The destruction is logged in our public ledger with a cryptographic proof of completion. <strong>This is irreversible.</strong> After this point, recovery is not possible by any means.</p>
+      </div>
+    </div>
+
+    <h2 id="technical">Technical details</h2>
+    <p>For the engineers and the curious. The full state machine is implemented as an append-only log; transitions are signed by the council and committed to the public ledger. Every signal, every outreach attempt, every verifier response is recorded. The destruction step at Day 450 is a <strong>cryptographic erasure</strong> — the cold key is destroyed first; even if a fragment leaked, it would be useless.</p>
+    <p>The state machine, the council's signing keys, and the audit log are open-source. Audit them at <a href="https://github.com/example/leaf-stasis" rel="noopener">github.com/example/leaf-stasis</a>.</p>
+
+    <h2 id="why">Why so long?</h2>
+    <p>Because the cost of a wrongful release is much higher than the cost of waiting. We've talked to people who were misdiagnosed, hospitalized for months, off-grid by choice, or simply checked out of digital life for a year. None of them wanted their messages to land while they were still alive. None of them wanted to lose their archive because they missed a renewal email.</p>
+    <p>Fifteen months is long enough that almost everyone returns. Long enough that families and verifiers have time to find one another. Long enough that we, with you, can be sure.</p>
+
+    <h2 id="overrides">Overrides</h2>
+    <p>You can configure the Stasis sequence to your situation:</p>
+    <ul>
+      <li><strong>Faster release</strong> for terminal diagnoses: enable "Confirmed terminal" mode, which compresses the timeline to 30 days post-Stasis with notarized doctor confirmation.</li>
+      <li><strong>Slower release</strong> for those who travel off-grid: extend Stasis to 180 days and the long pause to 24 months.</li>
+      <li><strong>Hard pause</strong> for sabbaticals: pre-schedule a Stasis window of up to 24 months. We won't escalate until it ends.</li>
+      <li><strong>Trusted Other</strong>: name one person who can pause or extend Stasis on your behalf without a quorum. Their authority is logged.</li>
+    </ul>
+
+    <p style="color: var(--ink-mute); font-size: 13.5px; margin-top: 36px;">All Stasis settings live at <a href="settings.html#checkin">Settings → Dead Man's Switch</a>. Changes take effect immediately and are confirmed by email.</p>
+  </div>
+</main>
+
+<footer>
+  © <span data-brand="company">Leaf Vault Co.</span> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="stasis.html">Stasis Clause</a> · <a href="security.html">Security</a>
+</footer>
+
+</body>
+</html>

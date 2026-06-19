@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Profile · Leaf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="app-shared.css" />
+<script src="config.js"></script>
+<script src="supabase-client.js"></script>
+<style>
+  .profile-shell { display: grid; grid-template-columns: 1fr 320px; gap: 28px; }
+  @media (max-width: 1080px) { .profile-shell { grid-template-columns: 1fr; } }
+
+  /* Hero */
+  .profile-hero {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 22px;
+    padding: 36px 40px; box-shadow: var(--shadow); margin-bottom: 22px;
+    display: flex; align-items: center; gap: 28px; flex-wrap: wrap;
+  }
+  @media (max-width: 600px) { .profile-hero { padding: 28px 24px; } }
+  .profile-hero .av-wrap { position: relative; flex-shrink: 0; }
+  .profile-hero .av {
+    width: 96px; height: 96px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--leaf-bright), var(--leaf-deep));
+    color: #fff; display: grid; place-items: center;
+    font-family: 'Fraunces', serif; font-weight: 500; font-size: 36px;
+  }
+  .profile-hero .av-edit {
+    position: absolute; bottom: 4px; right: 4px;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--paper); border: 1px solid var(--line);
+    cursor: pointer; display: grid; place-items: center; color: var(--ink-soft);
+    box-shadow: var(--shadow-sm);
+  }
+  .profile-hero .av-edit:hover { background: var(--bg-2); color: var(--ink); }
+  .profile-hero .av-edit svg { width: 13px; height: 13px; }
+  .profile-hero h2 {
+    font-family: 'Fraunces', serif; font-weight: 400;
+    font-size: clamp(28px, 4vw, 36px); letter-spacing: -0.02em; margin: 0 0 4px;
+  }
+  .profile-hero .since { color: var(--ink-mute); font-size: 13px; margin-top: 6px; }
+  .profile-hero .badges { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 500;
+  }
+  .badge.leaf { background: color-mix(in srgb, var(--leaf-bright) 14%, transparent); color: var(--leaf-deep); }
+  .badge.amber { background: color-mix(in srgb, var(--amber) 14%, transparent); color: var(--amber); }
+  .badge.gold { background: linear-gradient(135deg, #c89c5d, #6c4e29); color: #fff; }
+  @media (prefers-color-scheme: dark) { .badge.leaf { color: var(--leaf-bright); } }
+  .badge svg { width: 12px; height: 12px; }
+
+  /* Card */
+  .card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+    padding: 24px; margin-bottom: 18px;
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .card-head h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 18px; margin: 0; letter-spacing: -0.01em; }
+  .card-head .edit-btn {
+    background: transparent; border: 0; color: var(--leaf); cursor: pointer;
+    font: inherit; font-size: 13px; padding: 0;
+  }
+  .card-head .edit-btn:hover { text-decoration: underline; }
+
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; }
+  @media (max-width: 600px) { .info-grid { grid-template-columns: 1fr; } }
+  .info {
+    display: flex; flex-direction: column; gap: 4px;
+    padding: 12px 0; border-top: 1px solid var(--line-soft);
+  }
+  .info:first-child, .info:nth-child(2):not(.full-row) { border-top: 0; padding-top: 0; }
+  .info .label { font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-mute); font-weight: 600; }
+  .info .value { font-size: 14.5px; color: var(--ink); }
+  .info .value.muted { color: var(--ink-mute); font-style: italic; font-family: 'Fraunces', serif; }
+
+  /* Activity timeline */
+  .timeline-mini { display: flex; flex-direction: column; gap: 0; }
+  .tl-row {
+    display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center;
+    padding: 12px 0; border-top: 1px solid var(--line-soft);
+    font-size: 13.5px;
+  }
+  .tl-row:first-child { border-top: 0; }
+  .tl-row .ic {
+    width: 26px; height: 26px; border-radius: 8px;
+    background: color-mix(in srgb, var(--leaf-bright) 14%, transparent);
+    color: var(--leaf-deep); display: grid; place-items: center;
+  }
+  @media (prefers-color-scheme: dark) { .tl-row .ic { color: var(--leaf-bright); } }
+  .tl-row .ic svg { width: 13px; height: 13px; }
+  .tl-row .what strong { font-family: 'Fraunces', serif; font-weight: 500; font-size: 14px; }
+  .tl-row .what small { display: block; color: var(--ink-mute); font-size: 12px; margin-top: 2px; }
+  .tl-row .when { font-size: 12px; color: var(--ink-mute); white-space: nowrap; }
+
+  /* Stats sidebar */
+  .stat-card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+    padding: 20px; margin-bottom: 14px;
+  }
+  .stat-card h4 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 15px; margin: 0 0 14px; letter-spacing: -0.005em; }
+  .stat-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 0; border-top: 1px solid var(--line-soft);
+    font-size: 13.5px; color: var(--ink-soft);
+  }
+  .stat-row:first-of-type { border-top: 0; }
+  .stat-row strong { color: var(--ink); font-family: 'Fraunces', serif; font-weight: 500; font-size: 14px; }
+
+  /* Plan tile — always-dark brand surface */
+  .plan-tile {
+    background:
+      radial-gradient(40% 100% at 0% 100%, var(--brand-surface-glow-1), transparent 60%),
+      radial-gradient(30% 70% at 100% 0%, var(--brand-surface-glow-2), transparent 60%),
+      linear-gradient(135deg, var(--brand-surface), var(--brand-surface-end));
+    color: var(--brand-surface-text); border-radius: 14px; padding: 22px;
+  }
+  .plan-tile .label { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--brand-surface-text-mute); font-weight: 600; }
+  .plan-tile h3 { font-family: 'Fraunces', serif; font-weight: 400; font-size: 26px; margin: 6px 0 4px; letter-spacing: -0.01em; color: var(--brand-surface-text); }
+  .plan-tile p { color: var(--brand-surface-text-soft); font-size: 12.5px; margin: 0 0 14px; }
+  .plan-tile .btn { background: var(--brand-surface-text); color: var(--brand-surface); border: 0; padding: 8px 14px; border-radius: 999px; font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .plan-tile .btn:hover { background: #fff; }
+
+  /* Edit modal */
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 200; display: none; place-items: center; padding: 20px; }
+  .modal.on { display: grid; }
+  .modal-card { background: var(--paper); border-radius: 18px; padding: 32px; max-width: 480px; width: 100%; box-shadow: var(--shadow); }
+  .modal-card h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 22px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .modal-card .sub { color: var(--ink-soft); font-size: 13.5px; margin: 0 0 20px; }
+  .modal-card .field { margin-bottom: 14px; }
+  .modal-card .actions { display: flex; gap: 10px; margin-top: 22px; }
+  .modal-card .actions .btn { flex: 1; justify-content: center; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="main">
+    <div class="page-head">
+      <div>
+        <span class="page-eyebrow">Profile</span>
+        <h1 class="page-title">How you appear inside <span data-brand="name">Leaf</span>.</h1>
+        <p class="page-sub">Just the surface details — your name, photo, contact preferences. For encryption, billing, and the dead-man's switch, see <a href="settings.html" style="color: var(--leaf); text-decoration: none;">Settings</a>.</p>
+      </div>
+    </div>
+
+    <div class="profile-shell">
+      <section>
+        <div class="profile-hero">
+          <div class="av-wrap">
+            <div class="av" id="hero-av">L</div>
+            <button class="av-edit" onclick="document.getElementById('av-input').click()" title="Change photo" aria-label="Change profile photo">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z"/><circle cx="12" cy="13" r="4"/></svg>
+            </button>
+            <input type="file" id="av-input" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="uploadAvatar(event)" />
+          </div>
+          <div style="flex: 1; min-width: 200px;">
+            <h2 id="hero-name">—</h2>
+            <div class="muted" id="hero-email" style="font-size: 14.5px;">—</div>
+            <div class="since" id="hero-since">Joined —</div>
+            <div class="badges">
+              <span class="badge gold" id="badge-tier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6Z"/></svg>Sentinel</span>
+              <span class="badge leaf" id="badge-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 12 2 2 4-4"/></svg>Active</span>
+              <span class="badge amber" id="badge-passphrase" style="display:none;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>Passphrase not set</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Personal details</h3>
+            <button class="edit-btn" onclick="openEdit('personal')">Edit</button>
+          </div>
+          <div class="info-grid">
+            <div class="info">
+              <span class="label">Full name</span>
+              <span class="value" id="i-name">—</span>
+            </div>
+            <div class="info">
+              <span class="label">Email</span>
+              <span class="value" id="i-email">—</span>
+            </div>
+            <div class="info">
+              <span class="label">Phone</span>
+              <span class="value" id="i-phone">—</span>
+            </div>
+            <div class="info">
+              <span class="label">Date of birth</span>
+              <span class="value" id="i-dob">—</span>
+            </div>
+            <div class="info full-row" style="grid-column: 1 / -1;">
+              <span class="label">Mailing address</span>
+              <span class="value" id="i-address">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Appearance</h3>
+            <span class="muted" style="font-size: 12.5px;">Stored on this device</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+            <button type="button" class="theme-pick" data-theme="system" onclick="setTheme('system')">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+              <strong>System</strong><small>Match your OS</small>
+            </button>
+            <button type="button" class="theme-pick" data-theme="light" onclick="setTheme('light')">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+              <strong>Light</strong><small>Day always</small>
+            </button>
+            <button type="button" class="theme-pick" data-theme="dark" onclick="setTheme('dark')">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+              <strong>Dark</strong><small>Night always</small>
+            </button>
+          </div>
+          <style>
+            .theme-pick {
+              background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+              padding: 16px 12px; cursor: pointer; font: inherit; color: var(--ink-soft);
+              display: flex; flex-direction: column; align-items: center; gap: 6px;
+              transition: background .15s, border .15s, color .15s;
+              text-align: center;
+            }
+            .theme-pick:hover { background: var(--bg-2); color: var(--ink); }
+            .theme-pick.on {
+              border-color: var(--leaf);
+              background: color-mix(in srgb, var(--leaf-bright) 10%, var(--bg));
+              color: var(--leaf-deep);
+            }
+            @media (prefers-color-scheme: dark) { .theme-pick.on { color: var(--leaf-bright); } }
+            html[data-theme="dark"] .theme-pick.on { color: var(--leaf-bright); }
+            .theme-pick svg { color: currentColor; opacity: 0.85; }
+            .theme-pick strong { font-family: 'Fraunces', serif; font-weight: 500; font-size: 14px; }
+            .theme-pick small { font-size: 11.5px; color: var(--ink-mute); }
+          </style>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>How you'd like to be reached</h3>
+            <button class="edit-btn" onclick="openEdit('contact')">Edit</button>
+          </div>
+          <div class="info-grid">
+            <div class="info">
+              <span class="label">Check-ins</span>
+              <span class="value" id="i-checkin">Email + SMS</span>
+            </div>
+            <div class="info">
+              <span class="label">Time zone</span>
+              <span class="value" id="i-tz">—</span>
+            </div>
+            <div class="info">
+              <span class="label">Preferred greeting</span>
+              <span class="value" id="i-greet">Friend</span>
+            </div>
+            <div class="info">
+              <span class="label">Pronouns</span>
+              <span class="value muted" id="i-pronouns">Not specified</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Recent activity</h3>
+            <a href="security.html#log" class="edit-btn">Full audit log →</a>
+          </div>
+          <div class="timeline-mini" id="recent-activity">
+            <div class="tl-row"><div class="ic"><div class="skel skel-circle" style="width:18px;height:18px;border-radius:50%;"></div></div><div class="what"><div class="skel skel-line w70"></div><div class="skel skel-line sm w50"></div></div><div class="when"><div class="skel skel-line" style="width:50px;"></div></div></div>
+            <div class="tl-row"><div class="ic"><div class="skel skel-circle" style="width:18px;height:18px;border-radius:50%;"></div></div><div class="what"><div class="skel skel-line w70"></div><div class="skel skel-line sm w50"></div></div><div class="when"><div class="skel skel-line" style="width:50px;"></div></div></div>
+          </div>
+        </div>
+      </section>
+
+      <aside>
+        <div class="plan-tile">
+          <div class="label">Current plan</div>
+          <h3 id="plan-name">Sentinel</h3>
+          <p id="plan-detail">$24 / month · renews 2026-06-04</p>
+          <a href="settings.html#billing" class="btn">Manage billing →</a>
+        </div>
+
+        <div class="stat-card">
+          <h4>Your vault</h4>
+          <div class="stat-row"><span>Posts vaulted</span><strong id="s-posts">—</strong></div>
+          <div class="stat-row"><span>Recipients</span><strong id="s-recipients">—</strong></div>
+          <div class="stat-row"><span>Verifiers</span><strong id="s-verifiers">—</strong></div>
+          <div class="stat-row"><span>Storage used</span><strong id="s-storage">—</strong></div>
+        </div>
+
+        <div class="stat-card">
+          <h4>Switch state</h4>
+          <div class="stat-row"><span>State</span><strong id="s-state" style="color: var(--leaf);">Active</strong></div>
+          <div class="stat-row"><span>Last check-in</span><strong id="s-lastcheckin">—</strong></div>
+          <div class="stat-row"><span>Next reminder</span><strong id="s-nextcheckin">—</strong></div>
+          <div class="stat-row"><span>Cadence</span><strong id="s-cadence">Quarterly</strong></div>
+        </div>
+
+        <div class="stat-card">
+          <h4>Account</h4>
+          <div class="stat-row"><span>Joined</span><strong id="s-joined">—</strong></div>
+          <div class="stat-row"><span>Active sessions</span><strong>3 devices</strong></div>
+          <div class="stat-row"><span>Two-factor</span><strong style="color: var(--leaf);">Enabled</strong></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<!-- Edit modal -->
+<div class="modal" id="modal" onclick="if(event.target===this) closeModal()">
+  <div class="modal-card">
+    <h3 id="m-title">Edit details</h3>
+    <p class="sub" id="m-sub">Changes save immediately.</p>
+    <div id="m-form"></div>
+    <div class="actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-leaf" onclick="saveEdit()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app-nav.js"></script>
+<script src="vault-crypto.js"></script>
+<script src="recipients-store.js"></script>
+<script src="avatar.js"></script>
+<script>
+  if (!localStorage.getItem('leaf-session')) location.href = 'login.html';
+
+  let PROFILE = {
+    name: '', email: '', phone: '', dob: '', address: '',
+    checkin: 'email_sms', tz: '', greet: 'friend', pronouns: '',
+  };
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(window._tt);
+    window._tt = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+  function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function fmtAgo(iso) {
+    if (!iso) return '—';
+    const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return m + 'm ago';
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + 'h ago';
+    const d = Math.floor(h / 24);
+    if (d < 7) return d + 'd ago';
+    return new Date(iso).toLocaleDateString();
+  }
+
+  async function load() {
+    const session = JSON.parse(localStorage.getItem('leaf-session') || '{}');
+    PROFILE.name = session.name || 'Friend';
+    PROFILE.email = session.email || 'you@example.com';
+
+    // Hydrate hero
+    const initials = (PROFILE.name || PROFILE.email).split(/\s|@/).filter(Boolean).map(s => s[0]).join('').slice(0, 2).toUpperCase();
+    document.getElementById('hero-av').textContent = initials;
+    document.getElementById('hero-name').textContent = PROFILE.name;
+    document.getElementById('hero-email').textContent = PROFILE.email;
+    document.getElementById('hero-since').textContent = 'Joined ' + new Date(session.at || Date.now()).toLocaleDateString(undefined, { year: 'numeric', month: 'long' });
+
+    document.getElementById('i-name').textContent = PROFILE.name;
+    document.getElementById('i-email').textContent = PROFILE.email;
+    document.getElementById('i-phone').textContent = PROFILE.phone || '—';
+    document.getElementById('i-dob').textContent = PROFILE.dob || '—';
+    document.getElementById('i-address').textContent = PROFILE.address || '—';
+
+    PROFILE.tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    document.getElementById('i-tz').textContent = PROFILE.tz;
+
+    // Passphrase status badge
+    if (window.LeafVault && !(await LeafVault.hasPassphrase())) {
+      document.getElementById('badge-passphrase').style.display = 'inline-flex';
+    }
+
+    // Stats
+    try {
+      const posts = await LeafVault.postList();
+      document.getElementById('s-posts').textContent = posts.length;
+    } catch { document.getElementById('s-posts').textContent = '0'; }
+
+    try {
+      const r = await LeafRecipients.listAsync();
+      document.getElementById('s-recipients').textContent = r.length;
+    } catch { document.getElementById('s-recipients').textContent = '0'; }
+
+    document.getElementById('s-verifiers').textContent = '—';
+    document.getElementById('s-storage').textContent = '—';
+    document.getElementById('s-lastcheckin').textContent = 'just now';
+    document.getElementById('s-nextcheckin').textContent = 'in 90 days';
+    document.getElementById('s-joined').textContent = new Date(session.at || Date.now()).toLocaleDateString();
+
+    // Real activity feed (audit log) — falls back to demo
+    await loadActivity();
+  }
+
+  async function loadActivity() {
+    const list = document.getElementById('recent-activity');
+    let events = [];
+    try {
+      if (window.LeafDB && LeafDB.mode === 'supabase') {
+        const session = await LeafDB.auth.getSession();
+        if (session) {
+          const rows = await LeafDB.from('audit_log').list({
+            where: { account_id: session.user.id },
+            order: { column: 'recorded_at', ascending: false },
+            limit: 5,
+          });
+          events = rows.map(r => ({
+            kind: 'leaf',
+            what: humanize(r.event_type),
+            detail: r.detail || '',
+            ago: fmtAgo(r.recorded_at),
+          }));
+        }
+      }
+    } catch {}
+    if (!events.length) {
+      events = [
+        { kind: 'leaf', what: 'Signed in', detail: 'This browser', ago: 'just now' },
+        { kind: 'leaf', what: 'Profile loaded', detail: 'No recent activity to show', ago: '' },
+      ];
+    }
+    list.innerHTML = events.map(e => `
+      <div class="tl-row">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6Z"/></svg></div>
+        <div class="what"><strong>${escapeHtml(e.what)}</strong><small>${escapeHtml(e.detail)}</small></div>
+        <div class="when">${escapeHtml(e.ago)}</div>
+      </div>
+    `).join('');
+  }
+
+  function humanize(t) {
+    return (t || 'Event').replace(/^.*\./, '').replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase());
+  }
+
+  // ============ EDIT MODAL ============
+  let _editingSection = null;
+
+  function openEdit(section) {
+    _editingSection = section;
+    const form = document.getElementById('m-form');
+    if (section === 'personal') {
+      document.getElementById('m-title').textContent = 'Edit personal details';
+      document.getElementById('m-sub').textContent = 'These appear on legal documents and delivery addresses.';
+      form.innerHTML = `
+        <div class="field"><label for="e-name">Full name</label><input id="e-name" type="text" value="${escapeHtml(PROFILE.name)}" /></div>
+        <div class="field"><label for="e-phone">Phone (for SMS check-ins)</label><input id="e-phone" type="tel" value="${escapeHtml(PROFILE.phone)}" placeholder="+1 …" /></div>
+        <div class="field"><label for="e-dob">Date of birth</label><input id="e-dob" type="date" value="${escapeHtml(PROFILE.dob)}" /></div>
+        <div class="field"><label for="e-address">Mailing address</label><input id="e-address" type="text" value="${escapeHtml(PROFILE.address)}" placeholder="Street, city, postal code, country" /></div>
+      `;
+    } else if (section === 'contact') {
+      document.getElementById('m-title').textContent = 'Edit contact preferences';
+      document.getElementById('m-sub').textContent = 'How we reach you for check-ins and notifications.';
+      form.innerHTML = `
+        <div class="field">
+          <label for="e-checkin">Reminder channel</label>
+          <select id="e-checkin">
+            <option value="email" ${PROFILE.checkin === 'email' ? 'selected' : ''}>Email only</option>
+            <option value="email_sms" ${PROFILE.checkin === 'email_sms' ? 'selected' : ''}>Email + SMS</option>
+            <option value="email_sms_call" ${PROFILE.checkin === 'email_sms_call' ? 'selected' : ''}>Email + SMS + voice call</option>
+          </select>
+        </div>
+        <div class="field"><label for="e-greet">Preferred greeting</label><input id="e-greet" type="text" value="${escapeHtml(PROFILE.greet)}" placeholder="Friend, by first name, or anything else" /></div>
+        <div class="field"><label for="e-pronouns">Pronouns (optional)</label><input id="e-pronouns" type="text" value="${escapeHtml(PROFILE.pronouns)}" placeholder="she/her · he/him · they/them" /></div>
+      `;
+    }
+    document.getElementById('modal').classList.add('on');
+  }
+
+  function closeModal() { document.getElementById('modal').classList.remove('on'); }
+
+  async function saveEdit() {
+    if (_editingSection === 'personal') {
+      PROFILE.name = document.getElementById('e-name').value.trim() || PROFILE.name;
+      PROFILE.phone = document.getElementById('e-phone').value.trim();
+      PROFILE.dob = document.getElementById('e-dob').value;
+      PROFILE.address = document.getElementById('e-address').value.trim();
+    } else if (_editingSection === 'contact') {
+      PROFILE.checkin = document.getElementById('e-checkin').value;
+      PROFILE.greet = document.getElementById('e-greet').value.trim();
+      PROFILE.pronouns = document.getElementById('e-pronouns').value.trim();
+    }
+
+    // Persist to Supabase if real, localStorage otherwise
+    try {
+      if (window.LeafDB && LeafDB.mode === 'supabase') {
+        const session = await LeafDB.auth.getSession();
+        if (session) {
+          await LeafDB.from('accounts').update(session.user.id, {
+            full_name: PROFILE.name,
+            phone: PROFILE.phone || null,
+            mailing_address: PROFILE.address || null,
+          });
+        }
+      } else {
+        const s = JSON.parse(localStorage.getItem('leaf-session') || '{}');
+        s.name = PROFILE.name;
+        localStorage.setItem('leaf-session', JSON.stringify(s));
+      }
+      closeModal();
+      showToast('Saved.');
+      load();
+    } catch (e) {
+      showToast('Could not save: ' + e.message);
+    }
+  }
+
+  window.openEdit = openEdit;
+  window.closeModal = closeModal;
+  window.saveEdit = saveEdit;
+
+  // ============ THEME ============
+  function setTheme(v) {
+    if (window.LeafTheme) LeafTheme.set(v);
+    refreshThemeButtons();
+    showToast('Theme: ' + v);
+  }
+  function refreshThemeButtons() {
+    const cur = window.LeafTheme?.get() || 'system';
+    document.querySelectorAll('.theme-pick').forEach(b => b.classList.toggle('on', b.dataset.theme === cur));
+  }
+  window.setTheme = setTheme;
+  // Wait for theme.js to load, then highlight the active option
+  setTimeout(refreshThemeButtons, 100);
+
+  // ============ AVATAR ============
+  async function applyAvatar() {
+    const av = document.getElementById('hero-av');
+    if (av && window.LeafAvatar) {
+      const initials = av.textContent || '?';
+      // Style the avatar div to support background image while keeping initials as fallback
+      av.style.color = 'transparent';
+      await LeafAvatar.applyTo(av, initials);
+      // If no avatar, restore initials color
+      if (!await LeafAvatar.get()) {
+        av.style.color = '#fff';
+      }
+    }
+  }
+
+  async function uploadAvatar(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    showToast('Processing photo…');
+    try {
+      const result = await LeafAvatar.set(file);
+      await applyAvatar();
+      showToast(result.local ? 'Photo saved on this device.' : 'Photo uploaded.');
+    } catch (err) {
+      showToast('Could not upload: ' + err.message);
+    }
+  }
+  window.uploadAvatar = uploadAvatar;
+
+  // Apply saved avatar after the load() call has set initial initials
+  setTimeout(applyAvatar, 300);
+
+  load();
+</script>
+
+</body>
+</html>

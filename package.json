@@ -1,0 +1,43 @@
+{
+  "name": "leaf-vault",
+  "version": "0.1.0",
+  "description": "A digital executor and dead-man's-switch for messages, photos, and video — encrypted on device, fragmented across three nodes, delivered when it matters.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx serve . -l 3000",
+    "deploy:vercel": "npx vercel --prod",
+    "deploy:netlify": "npx netlify deploy --prod --dir=.",
+    "test": "npx playwright test",
+    "test:ui": "npx playwright test --ui",
+    "test:install": "npx playwright install --with-deps",
+    "supabase:start": "npx supabase start",
+    "supabase:stop": "npx supabase stop",
+    "supabase:reset": "npx supabase db reset",
+    "supabase:push": "npx supabase db push",
+    "format": "echo 'no formatter configured — pages are hand-edited'"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@simplewebauthn/server": "^10.0.0",
+    "@supabase/supabase-js": "^2.45.0",
+    "secrets.js-grempe": "^2.0.0",
+    "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.45.0",
+    "serve": "^14.2.0",
+    "supabase": "^1.200.0"
+  },
+  "keywords": [
+    "digital-legacy",
+    "dead-mans-switch",
+    "encryption",
+    "vault",
+    "estate",
+    "static-site"
+  ],
+  "license": "UNLICENSED"
+}

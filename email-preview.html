@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Email previews · Leaf</title>
+<meta name="description" content="Preview every transactional email Leaf sends — with your brand, fonts, and copy already applied. Catch issues before users see them." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="app-shared.css" />
+<script src="config.js"></script>
+<style>
+  body { background: var(--bg); }
+
+  header.preview-top {
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 80%, transparent);
+    backdrop-filter: blur(14px);
+    padding: 16px 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .top-pill {
+    font-size: 11.5px; padding: 5px 11px; border-radius: 999px;
+    background: color-mix(in srgb, var(--leaf-bright) 14%, transparent);
+    color: var(--leaf-deep); font-weight: 500;
+  }
+  @media (prefers-color-scheme: dark) { .top-pill { color: var(--leaf-bright); } }
+
+  .preview-shell {
+    max-width: 1200px; margin: 0 auto; padding: 32px 28px 80px;
+    display: grid; grid-template-columns: 260px 1fr; gap: 32px;
+  }
+  @media (max-width: 880px) { .preview-shell { grid-template-columns: 1fr; gap: 18px; } }
+
+  .preview-nav {
+    position: sticky; top: 80px; align-self: start;
+  }
+  @media (max-width: 880px) { .preview-nav { position: relative; top: 0; } }
+  .preview-nav h4 {
+    font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--ink-mute); font-weight: 600; margin: 0 0 10px;
+  }
+  .preview-nav ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 2px; }
+  @media (max-width: 880px) { .preview-nav ul { flex-direction: row; flex-wrap: wrap; gap: 6px; overflow-x: auto; padding-bottom: 8px; } }
+  .preview-nav a {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; border-radius: 10px; text-decoration: none;
+    color: var(--ink-soft); font-size: 14px;
+    transition: background .15s, color .15s;
+  }
+  .preview-nav a:hover { background: var(--bg-2); color: var(--ink); }
+  .preview-nav a.on { background: color-mix(in srgb, var(--leaf-bright) 14%, transparent); color: var(--leaf-deep); }
+  @media (prefers-color-scheme: dark) { .preview-nav a.on { color: var(--leaf-bright); } }
+  .preview-nav .pip {
+    width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.5; flex-shrink: 0;
+  }
+
+  /* Mode tabs (light / dark / mobile) */
+  .mode-tabs {
+    display: inline-flex; gap: 4px; padding: 4px;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 999px;
+    margin-bottom: 18px;
+  }
+  .mode-tabs button {
+    border: 0; background: transparent; cursor: pointer; font: inherit;
+    padding: 7px 16px; border-radius: 999px; font-size: 13px; font-weight: 500;
+    color: var(--ink-soft);
+  }
+  .mode-tabs button.on { background: var(--ink); color: var(--bg); }
+
+  .preview-meta {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 14px 18px; background: var(--paper); border: 1px solid var(--line);
+    border-radius: 12px; margin-bottom: 18px; font-size: 13px;
+  }
+  .preview-meta .field { display: flex; align-items: center; gap: 8px; color: var(--ink-soft); }
+  .preview-meta .field strong { color: var(--ink); font-family: 'Fraunces', serif; font-weight: 500; font-size: 14px; }
+  .preview-meta .actions { margin-left: auto; display: flex; gap: 8px; }
+
+  .frame-wrap {
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 18px;
+    padding: 24px; min-height: 480px;
+    transition: max-width .25s ease, padding .25s ease;
+    max-width: 100%;
+    margin: 0 auto;
+  }
+  .frame-wrap.mobile { max-width: 380px; padding: 14px; }
+
+  iframe.preview {
+    width: 100%; min-height: 600px; border: 0; border-radius: 12px;
+    background: #f6f4ee;
+    box-shadow: 0 12px 32px -16px rgba(28,43,34,.25);
+  }
+
+  .empty {
+    padding: 64px 24px; text-align: center; color: var(--ink-soft);
+  }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: var(--bg); padding: 12px 20px; border-radius: 999px;
+    font-size: 14px; box-shadow: var(--shadow); z-index: 1000;
+    opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+</style>
+</head>
+<body>
+
+<header class="preview-top">
+  <a class="brand" href="dashboard.html">
+    <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z"/><path d="M5 21c4-8 9-12 15-15"/>
+    </svg>
+    leaf
+    <span style="font-size:12px;color:var(--ink-mute);font-family:'Inter',sans-serif;font-weight:400;letter-spacing:0.1em;text-transform:uppercase;margin-left:6px;">Email previews</span>
+  </a>
+  <div style="display:flex;align-items:center;gap:14px;">
+    <span class="top-pill">Operator only</span>
+    <a href="config.html" style="font-size:13px;color:var(--ink-soft);text-decoration:none;">Configure brand →</a>
+  </div>
+</header>
+
+<div class="preview-shell">
+  <nav class="preview-nav" id="preview-nav"></nav>
+
+  <main>
+    <div class="mode-tabs" role="tablist">
+      <button class="on" data-mode="desktop">Desktop</button>
+      <button data-mode="mobile">Mobile</button>
+    </div>
+
+    <div class="preview-meta">
+      <div class="field"><span>To:</span><strong id="meta-to">—</strong></div>
+      <div class="field"><span>From:</span><strong id="meta-from">—</strong></div>
+      <div class="field"><span>Subject:</span><strong id="meta-subject">—</strong></div>
+      <div class="actions">
+        <button class="btn btn-ghost btn-sm" onclick="copyHtml()">Copy HTML</button>
+        <button class="btn btn-leaf btn-sm" onclick="sendTest()">Send test to me</button>
+      </div>
+    </div>
+
+    <div class="frame-wrap" id="frame-wrap">
+      <iframe id="preview-frame" class="preview" sandbox="allow-same-origin" srcdoc=""></iframe>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app-nav.js"></script>
+<script>
+  if (!localStorage.getItem('leaf-session')) location.href = 'login.html?next=email-preview.html';
+
+  // ============ TEMPLATE CATALOG ============
+  // Each template + the sample variables that fill it. Subjects pulled from
+  // api/_lib/email.js's SUBJECTS map (kept in sync manually).
+  const TEMPLATES = [
+    { id: 'check-in-1',         name: 'Check-in · gentle',         category: 'switch',     subject: 'A gentle check-in from {{brandName}}' },
+    { id: 'check-in-2',         name: 'Check-in · second',         category: 'switch',     subject: 'Just confirming you\'re here' },
+    { id: 'check-in-3',         name: 'Check-in · third',          category: 'switch',     subject: 'It\'s been a while — please tap below' },
+    { id: 'check-in-4',         name: 'Check-in · final',          category: 'switch',     subject: 'Final reminder before Stasis begins' },
+    { id: 'stasis-began',       name: 'Stasis began',              category: 'switch',     subject: 'Your account has entered Stasis' },
+    { id: 'recipient-invite',   name: 'Recipient invite',          category: 'recipients', subject: '{{senderName}} added you on {{brandName}}' },
+    { id: 'release-ghost',      name: 'Release · Ghost',           category: 'releases',   subject: '{{senderName}} left something for you' },
+    { id: 'release-sentinel',   name: 'Release · Sentinel',        category: 'releases',   subject: 'A letter from {{senderName}} is on its way' },
+    { id: 'release-sarcophagus', name: 'Release · Sarcophagus',    category: 'releases',   subject: '{{senderName}}\'s archive is being prepared' },
+  ];
+
+  // Sample data substituted into every template
+  const SAMPLE_VARS = {
+    brandName:           'Leaf',
+    companyLegalName:    'Leaf Vault Co.',
+    headquartersCity:    'Lisbon, Portugal',
+    supportUrl:          'mailto:hello@example.com',
+    settingsUrl:         'https://yourdomain.com/settings.html',
+    stasisUrl:           'https://yourdomain.com/stasis.html',
+    checkinUrl:          'https://yourdomain.com/dashboard.html?checkin=1&t=demo',
+    verifierContactUrl:  'https://yourdomain.com/settings.html#verifiers',
+    inviteUrl:           'https://yourdomain.com/invite.html?token=demo',
+    inboxUrl:            'https://yourdomain.com/inbox.html?token=demo',
+    firstName:           'Maya',
+    senderName:          'Henry Wells',
+    recipientFirstName:  'Maya',
+    deliveryDays:        '3-5',
+    previewQuote:        '"Take your time, kiddo. There\'s no rush."',
+  };
+
+  let SELECTED = 'check-in-1';
+  let MODE = 'desktop';
+  let _baseHtml = '';
+  let _currentHtml = '';
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(window._tt);
+    window._tt = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  // Replace {{vars}} in a string
+  function fill(template, vars) {
+    return template.replace(/{{\s*(\w+)\s*}}/g, (_, k) => vars[k] != null ? String(vars[k]) : '');
+  }
+
+  // Render the chosen template by fetching the base + the inner snippet
+  async function render() {
+    if (!_baseHtml) {
+      try {
+        _baseHtml = await fetch('email-templates/_base.html').then(r => r.text());
+      } catch {
+        showInline('<p style="padding: 40px; text-align: center; color: #b8584a;">Could not load email-templates/_base.html. Run from a web server (npm run dev) — file:// blocks fetch.</p>');
+        return;
+      }
+    }
+
+    const tpl = TEMPLATES.find(t => t.id === SELECTED);
+    if (!tpl) return;
+
+    // Hydrate vars from current config
+    const cfg = LeafConfig.loadConfig();
+    const vars = {
+      ...SAMPLE_VARS,
+      brandName: cfg.brand?.name || SAMPLE_VARS.brandName,
+      companyLegalName: cfg.meta?.companyLegalName || SAMPLE_VARS.companyLegalName,
+      headquartersCity: cfg.meta?.headquartersCity || SAMPLE_VARS.headquartersCity,
+      supportUrl: cfg.meta?.supportEmail ? 'mailto:' + cfg.meta.supportEmail : SAMPLE_VARS.supportUrl,
+      settingsUrl: 'https://' + (cfg.meta?.domain || 'yourdomain.com') + '/settings.html',
+      stasisUrl: 'https://' + (cfg.meta?.domain || 'yourdomain.com') + '/stasis.html',
+    };
+
+    let inner;
+    try {
+      inner = await fetch('email-templates/' + tpl.id + '.html').then(r => r.text());
+    } catch {
+      showInline('<p style="padding: 40px; text-align: center; color: #b8584a;">Could not load email-templates/' + tpl.id + '.html.</p>');
+      return;
+    }
+
+    const subject = fill(tpl.subject, vars);
+    const filledInner = fill(inner, vars);
+    const finalHtml = fill(_baseHtml, { ...vars, subject, content: filledInner });
+    _currentHtml = finalHtml;
+
+    document.getElementById('preview-frame').srcdoc = finalHtml;
+    document.getElementById('meta-to').textContent = (vars.recipientFirstName || vars.firstName) + ' <to@example.com>';
+    document.getElementById('meta-from').textContent = vars.brandName + ' <hello@' + (cfg.meta?.domain || 'yourdomain.com') + '>';
+    document.getElementById('meta-subject').textContent = subject;
+  }
+
+  function showInline(html) {
+    document.getElementById('preview-frame').srcdoc = '<html><body style="font-family:sans-serif;">' + html + '</body></html>';
+  }
+
+  // ============ NAV ============
+  function renderNav() {
+    const grouped = TEMPLATES.reduce((acc, t) => {
+      (acc[t.category] = acc[t.category] || []).push(t);
+      return acc;
+    }, {});
+    const labels = { switch: 'Dead Man\'s Switch', recipients: 'Recipients', releases: 'Releases' };
+    let html = '';
+    for (const [cat, items] of Object.entries(grouped)) {
+      html += `<h4>${labels[cat] || cat}</h4><ul>`;
+      for (const t of items) {
+        html += `<li><a href="#" data-id="${t.id}" class="${SELECTED === t.id ? 'on' : ''}"><span class="pip"></span>${t.name}</a></li>`;
+      }
+      html += '</ul>';
+    }
+    const nav = document.getElementById('preview-nav');
+    nav.innerHTML = html;
+    nav.querySelectorAll('a').forEach(a => {
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        SELECTED = a.dataset.id;
+        renderNav();
+        render();
+      });
+    });
+  }
+
+  // ============ MODE TABS ============
+  document.querySelectorAll('.mode-tabs button').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.mode-tabs button').forEach(x => x.classList.toggle('on', x === b));
+      MODE = b.dataset.mode;
+      document.getElementById('frame-wrap').classList.toggle('mobile', MODE === 'mobile');
+    });
+  });
+
+  // ============ ACTIONS ============
+  function copyHtml() {
+    if (!_currentHtml) return showToast('Nothing rendered yet.');
+    navigator.clipboard.writeText(_currentHtml).then(
+      () => showToast('HTML copied to clipboard.'),
+      () => showToast('Could not copy.')
+    );
+  }
+  window.copyHtml = copyHtml;
+
+  async function sendTest() {
+    const session = JSON.parse(localStorage.getItem('leaf-session') || '{}');
+    const to = session.email;
+    if (!to) return showToast('No email on file. Sign in first.');
+    if (!confirm('Send a test of "' + SELECTED + '" to ' + to + '?')) return;
+    try {
+      if (window.LeafDB && LeafDB.mode === 'supabase') {
+        const sess = await LeafDB.auth.getSession();
+        const r = await fetch('/api/email/send', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + sess.accessToken },
+          body: JSON.stringify({
+            to,
+            subject: '[Test] ' + document.getElementById('meta-subject').textContent,
+            html: _currentHtml,
+          }),
+        });
+        if (!r.ok) throw new Error((await r.json()).error || 'send failed');
+        showToast('Test email sent to ' + to);
+      } else {
+        showToast('Demo mode — would send to ' + to);
+      }
+    } catch (e) { showToast('Send failed: ' + e.message); }
+  }
+  window.sendTest = sendTest;
+
+  // Boot
+  renderNav();
+  render();
+</script>
+
+</body>
+</html>

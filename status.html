@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Status · Leaf</title>
+<meta name="description" content="Live system status for every Leaf service. Updated every 30 seconds." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="doc.css" />
+<script src="config.js"></script>
+<style>
+  .status-hero {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 22px;
+    padding: 36px 40px; margin: 0 0 28px; box-shadow: var(--shadow);
+    display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
+  }
+  @media (max-width: 600px) { .status-hero { padding: 28px 24px; flex-direction: column; align-items: flex-start; } }
+  .status-orb {
+    width: 72px; height: 72px; border-radius: 50%; flex-shrink: 0;
+    display: grid; place-items: center; position: relative;
+    background: color-mix(in srgb, var(--leaf-bright) 16%, transparent);
+  }
+  .status-orb::before {
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+    border: 2px solid color-mix(in srgb, var(--leaf) 50%, transparent);
+    animation: pulseRing 2.4s ease-out infinite;
+  }
+  @keyframes pulseRing {
+    0% { transform: scale(.95); opacity: .9; }
+    100% { transform: scale(1.4); opacity: 0; }
+  }
+  .status-orb svg { width: 28px; height: 28px; color: var(--leaf-deep); position: relative; z-index: 1; }
+  @media (prefers-color-scheme: dark) { .status-orb svg { color: var(--leaf-bright); } }
+  .status-orb.degraded { background: color-mix(in srgb, var(--amber) 18%, transparent); }
+  .status-orb.degraded::before { border-color: color-mix(in srgb, var(--amber) 50%, transparent); }
+  .status-orb.degraded svg { color: var(--amber); }
+  .status-orb.down { background: color-mix(in srgb, #b8584a 18%, transparent); }
+  .status-orb.down::before { border-color: color-mix(in srgb, #b8584a 50%, transparent); animation: none; }
+  .status-orb.down svg { color: #b8584a; }
+
+  .status-hero h1 {
+    font-family: 'Fraunces', serif; font-weight: 400;
+    font-size: clamp(26px, 4vw, 32px); letter-spacing: -0.02em;
+    margin: 0 0 6px;
+  }
+  .status-hero .checked { color: var(--ink-mute); font-size: 13px; margin: 0; }
+
+  .services { display: grid; gap: 12px; }
+  .svc {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
+    padding: 18px 22px;
+    display: grid; grid-template-columns: 38px 1fr auto auto; gap: 14px; align-items: center;
+  }
+  @media (max-width: 600px) { .svc { grid-template-columns: 32px 1fr; padding: 16px 18px; gap: 12px; }
+                              .svc .latency, .svc .uptime { grid-column: 2; font-size: 12px; color: var(--ink-mute); margin-top: 4px; } }
+  .svc .dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--leaf); margin: 0 auto;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--leaf) 22%, transparent);
+  }
+  .svc .dot.degraded { background: var(--amber); box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber) 22%, transparent); }
+  .svc .dot.down { background: #b8584a; box-shadow: 0 0 0 4px color-mix(in srgb, #b8584a 22%, transparent); }
+  .svc .name { font-family: 'Fraunces', serif; font-weight: 500; font-size: 16px; }
+  .svc .name small { display: block; font-family: 'Inter', sans-serif; font-weight: 400; color: var(--ink-mute); font-size: 12px; margin-top: 2px; }
+  .svc .latency { font-family: ui-monospace, monospace; font-size: 12.5px; color: var(--ink-soft); }
+  .svc .uptime {
+    padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+    background: color-mix(in srgb, var(--leaf-bright) 14%, transparent);
+    color: var(--leaf-deep); letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  @media (prefers-color-scheme: dark) { .svc .uptime { color: var(--leaf-bright); } }
+  .svc .uptime.degraded { background: color-mix(in srgb, var(--amber) 14%, transparent); color: var(--amber); }
+  .svc .uptime.down { background: color-mix(in srgb, #b8584a 14%, transparent); color: #b8584a; }
+
+  /* Uptime sparkline (90-day visual) */
+  .uptime-bar { display: flex; gap: 1px; height: 26px; margin-top: 12px; }
+  .uptime-bar i {
+    flex: 1; background: var(--leaf); border-radius: 1px;
+    min-width: 1px;
+  }
+  .uptime-bar i.degraded { background: var(--amber); }
+  .uptime-bar i.down { background: #b8584a; }
+  .uptime-summary { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-mute); margin-top: 6px; }
+
+  .legend { display: flex; gap: 18px; font-size: 12.5px; color: var(--ink-mute); margin-top: 28px; flex-wrap: wrap; justify-content: center; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 10px; height: 10px; border-radius: 50%; }
+
+  .incidents {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+    padding: 24px 28px; margin-top: 28px;
+  }
+  .incidents h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 18px; margin: 0 0 4px; }
+  .incidents p.empty { color: var(--ink-soft); font-size: 14px; margin: 6px 0 0; }
+  .incidents .past { padding: 14px 0; border-top: 1px solid var(--line-soft); font-size: 13.5px; }
+  .incidents .past:first-child { border-top: 0; }
+  .incidents .past h4 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 14.5px; margin: 0 0 4px; }
+  .incidents .past time { font-size: 12px; color: var(--ink-mute); }
+  .incidents .past p { margin: 4px 0 0; color: var(--ink-soft); }
+
+  .err-state {
+    background: color-mix(in srgb, #b8584a 8%, var(--paper));
+    border: 1px solid color-mix(in srgb, #b8584a 30%, var(--line));
+    border-radius: 14px; padding: 18px 22px; margin: 18px 0;
+    color: var(--ink-soft); font-size: 14px;
+  }
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="row">
+    <a class="brand" href="index.html">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z"/><path d="M5 21c4-8 9-12 15-15"/>
+      </svg>
+      leaf
+    </a>
+    <div class="links">
+      <a href="security.html">Security</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="https://github.com/example/leaf-incidents" rel="noopener">Incident history</a>
+    </div>
+  </div>
+</nav>
+
+<main class="doc">
+  <span class="doc-eyebrow"><span class="dot"></span> System status</span>
+
+  <div class="status-hero" id="hero">
+    <div class="status-orb" id="orb">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+    </div>
+    <div>
+      <h1 id="overall">Checking…</h1>
+      <p class="checked" id="checked-at">Probing services…</p>
+    </div>
+  </div>
+
+  <div class="services" id="services"></div>
+
+  <div class="legend">
+    <span><span class="sw" style="background: var(--leaf);"></span> Operational</span>
+    <span><span class="sw" style="background: var(--amber);"></span> Degraded</span>
+    <span><span class="sw" style="background: #b8584a;"></span> Outage</span>
+    <span style="margin-left: 12px;">Updated every 30s · <a href="api/health" style="color:var(--leaf);">JSON feed</a></span>
+  </div>
+
+  <div class="incidents">
+    <h3>Recent incidents</h3>
+    <p class="empty" id="incidents-empty">No incidents in the last 90 days. We'll keep it that way.</p>
+    <div id="incidents-list" style="display:none;"></div>
+  </div>
+</main>
+
+<footer>
+  © <span data-brand="company">Leaf Vault Co.</span> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="security.html">Security</a>
+</footer>
+
+<script>
+  const PRETTY_NAMES = {
+    'supabase-auth': { name: 'Authentication', sub: 'Sign-in, signup, session refresh' },
+    'supabase-db':   { name: 'Database',       sub: 'Account &amp; vault metadata storage' },
+    'storage-A':     { name: 'Fragment Node A', sub: 'First of three independent storage nodes' },
+    'storage-B':     { name: 'Fragment Node B', sub: 'Second of three independent storage nodes' },
+    'storage-C':     { name: 'Fragment Node C', sub: 'Third of three independent storage nodes' },
+    'email-resend':  { name: 'Email delivery', sub: 'Reminders, releases, transactional mail' },
+    'payments-stripe': { name: 'Payments',     sub: 'Subscription billing &amp; checkout' },
+  };
+
+  async function load() {
+    try {
+      const r = await fetch('/api/health', { cache: 'no-store' });
+      const data = await r.json();
+      render(data);
+    } catch (e) {
+      const el = document.getElementById('services');
+      el.innerHTML = `<div class="err-state">Couldn't reach the health endpoint. The marketing site might be running, but the serverless API is offline. <a href="mailto:hello@example.com" data-brand="support">Email support</a> if this persists.</div>`;
+      document.getElementById('overall').textContent = 'Unable to check';
+      document.getElementById('orb').classList.add('down');
+      document.getElementById('checked-at').textContent = 'Last attempted ' + new Date().toLocaleTimeString();
+    }
+  }
+
+  function render(data) {
+    const orb = document.getElementById('orb');
+    const overall = document.getElementById('overall');
+    orb.classList.remove('degraded', 'down');
+    if (data.status === 'demo') {
+      overall.textContent = 'Demo mode — no backend configured';
+      orb.classList.add('degraded');
+    } else if (data.ok) {
+      overall.textContent = 'All systems operational';
+    } else {
+      overall.textContent = 'Some systems are degraded';
+      orb.classList.add('degraded');
+    }
+    document.getElementById('checked-at').textContent = 'Checked ' + new Date(data.checkedAt).toLocaleString();
+
+    const list = document.getElementById('services');
+    if (!data.services?.length) {
+      list.innerHTML = `<div class="err-state">No services configured to probe yet. Open <a href="config.html" style="color: var(--leaf);">Setup</a> and bake your config to enable health checks.</div>`;
+      return;
+    }
+    list.innerHTML = data.services.map(s => {
+      const meta = PRETTY_NAMES[s.name] || { name: s.name, sub: '' };
+      const cls = !s.ok ? 'down' : (s.latencyMs > 1000 ? 'degraded' : '');
+      const status = !s.ok ? 'Outage' : (s.latencyMs > 1000 ? 'Degraded' : 'Operational');
+      return `
+        <div class="svc">
+          <span class="dot ${cls}"></span>
+          <div class="name">${meta.name}<small>${meta.sub}</small></div>
+          <div class="latency">${s.latencyMs}ms</div>
+          <span class="uptime ${cls}">${status}</span>
+          ${s.error ? `<div style="grid-column: 2 / -1; font-size: 12px; color: #b8584a; margin-top: 6px;">${s.error}</div>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  load();
+  setInterval(load, 30000);
+</script>
+
+</body>
+</html>

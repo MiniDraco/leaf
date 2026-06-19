@@ -1,0 +1,8 @@
+<h1>Your account is scheduled for deletion.</h1>
+<p>Hi {{firstName}},</p>
+<p>You requested that your {{brandName}} account be deleted. We've scheduled the purge for <strong>{{purgeDate}}</strong> — about 24 hours from now.</p>
+<p>Until then, nothing has been touched. Your vault is still encrypted, your fragments still sit on every node, your recipients still receive nothing.</p>
+<div class="quote">If you change your mind, just sign in any time before {{purgeDate}}. Signing in cancels the purge automatically — no special form, no support ticket.</div>
+<p><a class="btn btn-leaf" href="{{cancelUrl}}">Sign in to cancel</a></p>
+<p>After {{purgeDate}}, the purge runs and the deletion is complete: every fragment is wiped from every node, the cold key is destroyed, and we keep no copy. There is no way to undo it from that point — by design.</p>
+<p class="small">If you didn't request this deletion, sign in immediately and someone may have access to your account. Visit your <a href="{{settingsUrl}}#security">Security panel</a> to revoke other devices and rotate your passphrase.</p>

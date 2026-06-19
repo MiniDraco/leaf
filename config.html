@@ -1,0 +1,1244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Setup · Leaf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="app-shared.css" />
+<style>
+  body { background: var(--bg); }
+  .topbar-config {
+    border-bottom: 1px solid var(--line); background: var(--paper);
+    padding: 14px 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .topbar-config .status {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12.5px; color: var(--ink-mute);
+  }
+  .topbar-config .status .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
+  .topbar-config .status.baked .dot { background: var(--leaf); }
+
+  .config-shell {
+    max-width: 1080px; margin: 0 auto; padding: 36px 28px 80px;
+    display: grid; grid-template-columns: 220px 1fr; gap: 36px;
+  }
+  @media (max-width: 880px) { .config-shell { grid-template-columns: 1fr; gap: 18px; padding: 24px 18px 60px; } }
+
+  .toc {
+    position: sticky; top: 80px; align-self: start;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  @media (max-width: 880px) { .toc { position: relative; top: 0; flex-direction: row; flex-wrap: wrap; gap: 6px; overflow-x: auto; } }
+  .toc a {
+    padding: 9px 14px; border-radius: 10px; text-decoration: none;
+    font-size: 14px; color: var(--ink-soft); font-weight: 500;
+    display: flex; align-items: center; gap: 10px;
+    transition: background .15s, color .15s;
+  }
+  .toc a:hover { background: var(--bg-2); color: var(--ink); }
+  .toc a.on { background: color-mix(in srgb, var(--leaf-bright) 16%, transparent); color: var(--leaf-deep); }
+  @media (prefers-color-scheme: dark) { .toc a.on { color: var(--leaf-bright); } }
+  .toc a .check {
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 1.5px solid var(--line); display: grid; place-items: center;
+    color: var(--leaf); font-size: 10px; flex-shrink: 0;
+  }
+  .toc a.complete .check { background: var(--leaf); border-color: var(--leaf); color: #fff; }
+
+  .intro {
+    background:
+      radial-gradient(40% 100% at 0% 100%, var(--brand-surface-glow-1), transparent 60%),
+      radial-gradient(40% 100% at 100% 0%, var(--brand-surface-glow-2), transparent 60%),
+      linear-gradient(135deg, var(--brand-surface), var(--brand-surface-end));
+    color: var(--brand-surface-text); border-radius: 22px; padding: 40px 44px;
+    margin-bottom: 32px;
+  }
+  .intro h1 {
+    font-family: 'Fraunces', serif; font-weight: 400;
+    font-size: clamp(28px, 4vw, 38px); letter-spacing: -0.02em;
+    margin: 0 0 10px;
+  }
+  .intro p { color: var(--brand-surface-text-soft); margin: 0; max-width: 620px; line-height: 1.55; }
+  .intro .steps {
+    display: flex; gap: 22px; margin-top: 24px; flex-wrap: wrap;
+    color: var(--brand-surface-text-soft); font-size: 13.5px;
+  }
+  .intro .steps span { display: inline-flex; align-items: center; gap: 8px; }
+  .intro .steps b { color: var(--brand-surface-text); font-weight: 500; }
+  .intro .steps .num {
+    width: 24px; height: 24px; border-radius: 50%; background: rgba(241,239,227,.15);
+    display: grid; place-items: center; color: var(--brand-surface-text); font-family: 'Fraunces', serif; font-size: 13px;
+  }
+
+  section.cfg {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
+    padding: 32px; margin-bottom: 22px; scroll-margin-top: 84px;
+  }
+  section.cfg > .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 6px; }
+  section.cfg h2 {
+    font-family: 'Fraunces', serif; font-weight: 500;
+    font-size: 22px; margin: 0; letter-spacing: -0.01em;
+  }
+  section.cfg .sub { color: var(--ink-soft); font-size: 14px; margin: 0 0 22px; max-width: 680px; line-height: 1.55; }
+
+  .step-list {
+    list-style: none; padding: 0; margin: 0 0 18px;
+    display: grid; gap: 8px;
+  }
+  .step-list li {
+    display: grid; grid-template-columns: 24px 1fr; gap: 12px;
+    font-size: 13.5px; color: var(--ink-soft); padding: 6px 0;
+  }
+  .step-list .num {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: color-mix(in srgb, var(--leaf-bright) 16%, transparent);
+    color: var(--leaf-deep); display: grid; place-items: center;
+    font-family: 'Fraunces', serif; font-style: italic; font-size: 12px;
+  }
+  @media (prefers-color-scheme: dark) { .step-list .num { color: var(--leaf-bright); } }
+  .step-list a { color: var(--leaf); text-decoration: none; font-weight: 500; }
+  .step-list a:hover { text-decoration: underline; }
+
+  .field-card {
+    border: 1px solid var(--line-soft); border-radius: 12px;
+    padding: 18px; background: var(--bg);
+    display: grid; gap: 14px; margin-bottom: 12px;
+  }
+  .field-card.danger { border-color: color-mix(in srgb, var(--rose) 40%, var(--line)); background: color-mix(in srgb, var(--rose) 6%, var(--bg)); }
+  .field-card .head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .field-card .head-row h4 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 15px; margin: 0; }
+
+  .test-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding-top: 8px; border-top: 1px dashed var(--line);
+  }
+  .test-row .result { font-size: 12.5px; color: var(--ink-mute); }
+  .test-row .result.ok { color: var(--leaf); }
+  .test-row .result.err { color: var(--rose); }
+
+  .secret-warn {
+    background: color-mix(in srgb, var(--amber) 15%, transparent);
+    border: 1px solid color-mix(in srgb, var(--amber) 40%, var(--line));
+    border-radius: 12px; padding: 14px 18px;
+    display: grid; grid-template-columns: 22px 1fr; gap: 12px;
+    color: var(--ink); font-size: 13px; margin-bottom: 18px;
+  }
+  .secret-warn svg { width: 18px; height: 18px; color: var(--amber); margin-top: 2px; }
+  .secret-warn b { font-family: 'Fraunces', serif; font-weight: 500; font-size: 14px; display: block; margin-bottom: 2px; }
+
+  .swatch-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .swatch {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 12px 6px 6px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--paper);
+  }
+  .swatch input[type="color"] {
+    width: 28px; height: 28px; border: 0; padding: 0; background: transparent; cursor: pointer;
+    border-radius: 50%; overflow: hidden;
+  }
+  .swatch input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+  .swatch input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 50%; }
+  .swatch label { font-size: 13px; color: var(--ink-soft); cursor: pointer; }
+
+  /* Brand preview */
+  .preview {
+    border: 1px dashed var(--line); border-radius: 14px;
+    padding: 20px 24px; margin-top: 16px; background: var(--bg);
+  }
+  .preview .preview-label { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-mute); }
+  .preview .pv-brand {
+    display: inline-flex; align-items: center; gap: 10px; margin-top: 8px;
+    font-family: 'Fraunces', serif; font-weight: 500; font-size: 22px;
+  }
+  .preview .pv-brand svg { width: 26px; height: 26px; }
+  .preview .pv-tagline { font-style: italic; color: var(--ink-soft); margin: 4px 0 0; font-family: 'Fraunces', serif; }
+
+  /* Bake panel */
+  .bake-panel {
+    background: var(--ink); color: var(--bg); border-radius: 22px;
+    padding: 40px 44px;
+    background-image:
+      radial-gradient(40% 100% at 0% 100%, rgba(127,160,122,.25), transparent 60%),
+      radial-gradient(30% 70% at 100% 0%, rgba(184,133,74,.2), transparent 60%);
+  }
+  .bake-panel h2 { font-family: 'Fraunces', serif; font-weight: 400; font-size: 28px; margin: 0 0 10px; letter-spacing: -0.02em; color: #f1efe3; }
+  .bake-panel p { color: rgba(246,244,238,.75); margin: 0 0 18px; max-width: 580px; }
+  .bake-panel .summary {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    margin: 24px 0 28px;
+  }
+  @media (max-width: 720px) { .bake-panel .summary { grid-template-columns: repeat(2, 1fr); } }
+  .bake-panel .sm-card {
+    background: rgba(246,244,238,.07); border-radius: 12px; padding: 14px;
+    font-size: 13px;
+  }
+  .bake-panel .sm-card b { display: block; font-family: 'Fraunces', serif; font-size: 16px; color: #f1efe3; margin-bottom: 2px; }
+  .bake-panel .sm-card span { color: rgba(246,244,238,.6); font-size: 12px; }
+  .bake-panel .sm-card.ok b::after { content: " ✓"; color: var(--leaf-bright); }
+  .bake-panel .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  .bake-panel .btn-primary { background: #f1efe3; color: var(--ink); }
+  .bake-panel .btn-primary:hover { background: #fff; }
+  .bake-panel .btn-ghost { color: #f1efe3; border-color: rgba(246,244,238,.25); }
+  .bake-panel .btn-ghost:hover { background: rgba(246,244,238,.08); }
+
+  /* After bake */
+  .post-bake {
+    display: none; margin-top: 22px;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 28px;
+  }
+  .post-bake.on { display: block; }
+  .post-bake h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 20px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .post-bake p { color: var(--ink-soft); font-size: 14px; margin: 0 0 18px; }
+  .deploy-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 720px) { .deploy-grid { grid-template-columns: 1fr; } }
+  .deploy-card {
+    border: 1px solid var(--line); border-radius: 14px; padding: 18px;
+    text-decoration: none; color: inherit; transition: background .15s, transform .15s;
+  }
+  .deploy-card:hover { background: var(--bg-2); transform: translateY(-2px); }
+  .deploy-card h4 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 16px; margin: 0 0 4px; }
+  .deploy-card p { font-size: 12.5px; color: var(--ink-mute); margin: 0; }
+
+  /* Plan inputs */
+  .plan-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 600px) { .plan-grid { grid-template-columns: 1fr; } }
+  .plan-tile {
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--bg);
+  }
+  .plan-tile label { display: block; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-mute); margin-bottom: 4px; }
+  .plan-tile h5 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 14px; margin: 0 0 8px; }
+  .plan-tile input { width: 100%; }
+  .plan-tile .price { display: grid; grid-template-columns: 32px 1fr; gap: 6px; align-items: center; }
+  .plan-tile .price span { font-family: 'Fraunces', serif; color: var(--ink-mute); text-align: center; }
+
+  .swap {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 0; border-top: 1px solid var(--line-soft);
+  }
+  .swap:first-of-type { border-top: 0; padding-top: 4px; }
+  .swap h5 { margin: 0 0 2px; font-family: 'Fraunces', serif; font-size: 14.5px; font-weight: 500; }
+  .swap p { margin: 0; font-size: 12.5px; color: var(--ink-mute); }
+  .switch {
+    position: relative; width: 42px; height: 24px; background: var(--bg-2);
+    border-radius: 999px; border: 1px solid var(--line); cursor: pointer; flex-shrink: 0;
+    transition: background .2s;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px;
+    width: 18px; height: 18px; border-radius: 50%; background: var(--paper);
+    box-shadow: var(--shadow-sm); transition: transform .2s;
+  }
+  .switch.on { background: var(--leaf); border-color: var(--leaf); }
+  .switch.on::after { transform: translateX(18px); background: #fff; }
+
+  .reset-link { color: var(--rose); text-decoration: none; font-size: 13px; margin-top: 10px; display: inline-block; }
+  .reset-link:hover { text-decoration: underline; }
+
+  /* Code block */
+  pre.code {
+    background: var(--ink); color: #f1efe3; padding: 18px 22px; border-radius: 12px;
+    font-family: ui-monospace, monospace; font-size: 12.5px; line-height: 1.6;
+    overflow-x: auto; margin: 14px 0;
+  }
+  pre.code .k { color: #c8dabc; }
+  pre.code .c { color: rgba(241,239,227,.5); }
+</style>
+</head>
+<body>
+
+<div class="topbar-config">
+  <a class="brand" href="index.html">
+    <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z" />
+      <path d="M5 21c4-8 9-12 15-15" />
+    </svg>
+    <span>leaf</span>
+    <span style="font-size:12px;color:var(--ink-mute);font-family:'Inter',sans-serif;font-weight:400;letter-spacing:0.1em;text-transform:uppercase;margin-left:6px;">Setup</span>
+  </a>
+  <div class="status" id="bake-status">
+    <span class="dot"></span>
+    <span id="bake-status-text">Unbaked — finish setup and click Bake</span>
+  </div>
+</div>
+
+<div class="config-shell">
+  <nav class="toc" id="toc">
+    <a href="#brand" class="on"><span class="check">✓</span> Brand</a>
+    <a href="#auth"><span class="check">✓</span> Auth</a>
+    <a href="#storage"><span class="check">✓</span> Storage nodes</a>
+    <a href="#email"><span class="check">✓</span> Email</a>
+    <a href="#sms"><span class="check">✓</span> SMS</a>
+    <a href="#payments"><span class="check">✓</span> Payments</a>
+    <a href="#features"><span class="check">✓</span> Features</a>
+    <a href="#legal"><span class="check">✓</span> Legal</a>
+    <a href="#bake"><span class="check">✓</span> Bake</a>
+  </nav>
+
+  <main>
+    <div class="intro">
+      <h1>Bake your own copy.</h1>
+      <p>Five minutes of typing turns this template into your service. No code edits — sign up for a few accounts, paste the keys here, name your brand, and click Bake. We'll generate the config files and a deploy guide for you.</p>
+      <div class="steps">
+        <span><span class="num">1</span> <b>Brand</b> · name &amp; colors</span>
+        <span><span class="num">2</span> <b>Connect</b> · accounts &amp; keys</span>
+        <span><span class="num">3</span> <b>Bake</b> · download &amp; deploy</span>
+      </div>
+    </div>
+
+    <!-- ========== BRAND ========== -->
+    <section class="cfg" id="brand">
+      <div class="head"><h2>1. Brand</h2></div>
+      <p class="sub">What people see at the top of every page. Pick a name that you'd want them to remember on the day it matters.</p>
+
+      <div class="field-row">
+        <div class="field"><label for="b-name">Brand name</label><input id="b-name" type="text" placeholder="leaf" /></div>
+        <div class="field"><label for="b-tagline">Tagline</label><input id="b-tagline" type="text" placeholder="it's about what you leaf behind" /></div>
+      </div>
+
+      <div class="field" style="margin-top: 14px;">
+        <label>Colors</label>
+        <div class="swatch-row">
+          <div class="swatch"><input type="color" id="b-glyph" value="#4f6b4f" /><label for="b-glyph">Glyph</label></div>
+          <div class="swatch"><input type="color" id="b-accent" value="#7fa07a" /><label for="b-accent">Accent</label></div>
+          <div class="swatch"><input type="color" id="b-deep" value="#2f4632" /><label for="b-deep">Deep</label></div>
+        </div>
+      </div>
+
+      <div class="preview">
+        <div class="preview-label">Live preview</div>
+        <div class="pv-brand" id="pv-brand">
+          <svg id="pv-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z"/><path d="M5 21c4-8 9-12 15-15"/></svg>
+          <span id="pv-name">leaf</span>
+        </div>
+        <p class="pv-tagline" id="pv-tagline">it's about what you leaf behind</p>
+      </div>
+    </section>
+
+    <!-- ========== AUTH ========== -->
+    <section class="cfg" id="auth">
+      <div class="head">
+        <h2>2. Authentication &amp; database</h2>
+        <span class="chip" id="auth-chip">Demo mode</span>
+      </div>
+      <p class="sub">Where user accounts and data live. Pick <strong>Local development</strong> to run everything on your laptop (free, no internet), or <strong>Hosted Supabase</strong> for the real public service. You can switch later.</p>
+
+      <div class="auth-mode-tabs" role="tablist" style="display:inline-flex; gap:4px; padding:4px; background:var(--bg-2); border:1px solid var(--line); border-radius:999px; margin-bottom:18px;">
+        <button class="amt-btn on" data-amode="local" type="button" style="border:0; background:transparent; cursor:pointer; font:inherit; padding:8px 18px; border-radius:999px; font-size:13.5px; font-weight:500; color:var(--ink-soft); transition:background .15s,color .15s;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="margin-right:4px;vertical-align:-1px;"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          Local development
+        </button>
+        <button class="amt-btn" data-amode="hosted" type="button" style="border:0; background:transparent; cursor:pointer; font:inherit; padding:8px 18px; border-radius:999px; font-size:13.5px; font-weight:500; color:var(--ink-soft); transition:background .15s,color .15s;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="margin-right:4px;vertical-align:-1px;"><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="6"/></svg>
+          Hosted Supabase
+        </button>
+      </div>
+
+      <!-- LOCAL TAB -->
+      <div id="auth-local-pane">
+        <div class="step-list-card" style="background: color-mix(in srgb, var(--leaf-bright) 8%, var(--paper)); border: 1px solid color-mix(in srgb, var(--leaf) 30%, var(--line)); border-radius: 14px; padding: 22px; margin-bottom: 18px;">
+          <h4 style="font-family: 'Fraunces', serif; font-weight: 500; font-size: 16px; margin: 0 0 4px;">Run Supabase on your laptop, free forever.</h4>
+          <p class="muted" style="font-size: 13.5px; margin: 0 0 14px;">The Supabase CLI spins up Postgres + Auth + Storage + Studio inside Docker. Everything stays on your machine.</p>
+
+          <ol class="step-list" style="margin: 0;">
+            <li><span class="num">1</span> Install <a href="https://docs.docker.com/get-docker/" target="_blank" rel="noopener">Docker Desktop</a> if you don't have it.</li>
+            <li><span class="num">2</span> Install the Supabase CLI: <code style="background: var(--bg); padding: 2px 6px; border-radius: 4px; font-family: ui-monospace, monospace; font-size: 12.5px;">npm install -g supabase</code></li>
+            <li><span class="num">3</span> From the project folder, run: <code style="background: var(--bg); padding: 2px 6px; border-radius: 4px; font-family: ui-monospace, monospace; font-size: 12.5px;">supabase start</code></li>
+            <li><span class="num">4</span> First run pulls Docker images (~2 min). When done it prints the URLs and keys.</li>
+            <li><span class="num">5</span> Click <strong>Quick-fill local dev</strong> below — the well-known local values are pre-filled.</li>
+          </ol>
+
+          <div class="hstack" style="margin-top: 16px; flex-wrap: wrap; gap: 8px;">
+            <button class="btn btn-leaf btn-sm" onclick="quickFillLocal()" type="button">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 12l2 2 4-4M21 12c0 5-4 9-9 9s-9-4-9-9 4-9 9-9 9 4 9 9Z"/></svg>
+              Quick-fill local dev
+            </button>
+            <button class="btn btn-ghost btn-sm" onclick="downloadLocalConfig()" type="button">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              Download supabase/ folder
+            </button>
+            <a class="btn btn-ghost btn-sm" href="SUPABASE.md" target="_blank">Full local-dev guide →</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- HOSTED TAB -->
+      <div id="auth-hosted-pane" style="display:none;">
+        <div class="step-list-card" style="background: var(--bg-2); border: 1px solid var(--line); border-radius: 14px; padding: 22px; margin-bottom: 18px;">
+          <h4 style="font-family: 'Fraunces', serif; font-weight: 500; font-size: 16px; margin: 0 0 4px;">Use Supabase's free hosted tier.</h4>
+          <p class="muted" style="font-size: 13.5px; margin: 0 0 14px;">No credit card required. Free up to 50,000 monthly users, 500MB database, 1GB storage. Real public URL.</p>
+
+          <ol class="step-list" style="margin: 0;">
+            <li><span class="num">1</span> Sign up at <a href="https://supabase.com" target="_blank" rel="noopener">supabase.com</a> and click <strong>New project</strong>. Save the database password somewhere safe.</li>
+            <li><span class="num">2</span> Wait ~2 minutes for it to provision. Open <strong>SQL Editor → New query</strong>.</li>
+            <li><span class="num">3</span> Click <strong>Download schema.sql</strong> below, paste the contents into the SQL editor, click <strong>Run</strong>. Confirms 9 tables + triggers + RLS policies.</li>
+            <li><span class="num">4</span> Open <strong>Project Settings → API</strong>. Copy the four values into the boxes below.</li>
+            <li><span class="num">5</span> Open <strong>Authentication → URL Configuration</strong>. Add your domain to Site URL and Redirect URLs.</li>
+          </ol>
+
+          <div class="hstack" style="margin-top: 16px; flex-wrap: wrap; gap: 8px;">
+            <button class="btn btn-leaf btn-sm" onclick="downloadSchema()" type="button">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              Download schema.sql
+            </button>
+            <a class="btn btn-ghost btn-sm" href="https://supabase.com/dashboard" target="_blank" rel="noopener">Open Supabase dashboard →</a>
+            <a class="btn btn-ghost btn-sm" href="SUPABASE.md" target="_blank">Full hosted guide →</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- VARIABLE CAPTURE -->
+      <div class="field-card">
+        <div class="head-row">
+          <h4>Public values <span class="muted" style="font-weight:400; font-size:12px; margin-left:6px;">ship in your site</span></h4>
+          <span id="sb-mode-chip" class="chip">Local mode</span>
+        </div>
+
+        <div class="field">
+          <label for="sb-url">Project URL</label>
+          <input id="sb-url" type="url" placeholder="http://127.0.0.1:54321" />
+          <span class="help">Hosted: <code>Project Settings → API → Project URL</code>. Local: prints when you run <code>supabase start</code>.</span>
+        </div>
+
+        <div class="field">
+          <label for="sb-key">Anon / public key</label>
+          <input id="sb-key" type="text" placeholder="eyJhbGciOiJIUzI1NiI…" />
+          <span class="help">Hosted: <code>Project Settings → API → Project API keys → anon</code>. Local: <code>supabase status</code> prints it.</span>
+        </div>
+
+        <div class="test-row">
+          <span class="result" id="sb-result">Not tested</span>
+          <button class="btn btn-ghost btn-sm" onclick="testAuth()" type="button">Test connection</button>
+        </div>
+      </div>
+
+      <div class="field-card">
+        <div class="head-row">
+          <h4>Server-side secrets <span class="muted" style="font-weight:400; font-size:12px; margin-left:6px;">never ship — go in .env</span></h4>
+        </div>
+
+        <div class="field">
+          <label for="sb-service">Service role key</label>
+          <input id="sb-service" type="password" placeholder="eyJhbGciOiJIUzI1NiI…" autocomplete="off" />
+          <span class="help">Hosted: <code>Project Settings → API → service_role</code> (click eye to reveal). Local: <code>supabase status</code>. Bypasses row-level security — used by webhooks and cron jobs only.</span>
+        </div>
+
+        <div class="field">
+          <label for="sb-jwt">JWT secret</label>
+          <input id="sb-jwt" type="password" placeholder="super-secret-jwt-token-…" autocomplete="off" />
+          <span class="help">Hosted: <code>Project Settings → API → JWT Settings → JWT Secret</code>. Local: always <code>super-secret-jwt-token-with-at-least-32-characters-long</code>. Used to verify session tokens server-side.</span>
+        </div>
+
+        <div class="field" id="sb-db-pwd-wrap">
+          <label for="sb-db-pwd">Database password</label>
+          <input id="sb-db-pwd" type="password" placeholder="The password you set when creating the project" autocomplete="off" />
+          <span class="help">Hosted only: <code>Project Settings → Database → Database password</code>. Used by the migration CLI and any server-side direct DB access. (You did save it, right?)</span>
+        </div>
+      </div>
+
+      <div class="secret-warn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+        <div>
+          <b>Public vs server-side</b>
+          The first box (URL + anon key) ships in your <code>leaf-config.json</code> — that's safe and required. Everything in the second box (service role, JWT secret, DB password) is written to <code>.env.example</code> when you bake. Copy those into your hosting provider's environment variables panel — never commit them to git.
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== STORAGE ========== -->
+    <section class="cfg" id="storage">
+      <div class="head">
+        <h2>3. Storage nodes</h2>
+        <span class="chip" id="storage-chip">Demo mode</span>
+      </div>
+      <p class="sub">The three independent buckets where encrypted fragments live. Pick three different providers (or three regions of the same provider) so no single outage takes everything down.</p>
+
+      <ol class="step-list">
+        <li><span class="num">1</span> Sign up at <a href="https://www.cloudflare.com/products/r2/" target="_blank" rel="noopener">Cloudflare R2</a> — cheapest S3-compatible, free egress.</li>
+        <li><span class="num">2</span> Create three buckets in three regions: e.g. <code>leaf-frag-a</code>, <code>leaf-frag-b</code>, <code>leaf-frag-c</code>.</li>
+        <li><span class="num">3</span> For each bucket, create an API token scoped to it. Paste below.</li>
+        <li><span class="num">4</span> For maximum redundancy, replace one or two with <a href="https://www.backblaze.com/cloud-storage" target="_blank" rel="noopener">Backblaze B2</a> or <a href="https://aws.amazon.com/s3/" target="_blank" rel="noopener">AWS S3</a> in different jurisdictions.</li>
+      </ol>
+
+      <div id="nodes-wrap"></div>
+    </section>
+
+    <!-- ========== EMAIL ========== -->
+    <section class="cfg" id="email">
+      <div class="head"><h2>4. Email delivery</h2><span class="chip" id="email-chip">Demo mode</span></div>
+      <p class="sub">For check-in reminders, verification links, and the digital "Ghost" delivery package. <strong>Resend</strong> is the easiest — 3,000 free emails/month, simple API.</p>
+
+      <ol class="step-list">
+        <li><span class="num">1</span> Sign up at <a href="https://resend.com" target="_blank" rel="noopener">resend.com</a>.</li>
+        <li><span class="num">2</span> Add and verify your sending domain (or use their test domain to start).</li>
+        <li><span class="num">3</span> Create an API key. Paste it below — it stays in your <code>.env</code>, not in the public site.</li>
+      </ol>
+
+      <div class="field-card">
+        <div class="head-row"><h4>Resend</h4></div>
+        <div class="field-row">
+          <div class="field"><label for="em-from">From address</label><input id="em-from" type="email" placeholder="hello@yourdomain.com" /></div>
+          <div class="field"><label for="em-key">API key (server-side)</label><input id="em-key" type="password" placeholder="re_xxxxxxxxxxxx" /></div>
+        </div>
+        <div class="test-row">
+          <span class="result" id="em-result">Not tested</span>
+          <button class="btn btn-ghost btn-sm" onclick="testEmail()">Test format</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== SMS ========== -->
+    <section class="cfg" id="sms">
+      <div class="head"><h2>5. SMS &amp; voice (optional)</h2><span class="chip" id="sms-chip">Off</span></div>
+      <p class="sub">Used for two-factor auth and check-in reminders. Skip if email-only is fine.</p>
+
+      <ol class="step-list">
+        <li><span class="num">1</span> Sign up at <a href="https://www.twilio.com" target="_blank" rel="noopener">twilio.com</a>.</li>
+        <li><span class="num">2</span> Buy a phone number ($1/mo).</li>
+        <li><span class="num">3</span> Find your Account SID and Auth Token in the dashboard.</li>
+      </ol>
+
+      <div class="field-card">
+        <div class="head-row"><h4>Twilio</h4></div>
+        <div class="field-row">
+          <div class="field"><label for="sm-sid">Account SID</label><input id="sm-sid" type="text" placeholder="ACxxxxxxxxxxxxxxxxxxxx" /></div>
+          <div class="field"><label for="sm-from">From number</label><input id="sm-from" type="tel" placeholder="+15551234567" /></div>
+        </div>
+        <div class="field"><label for="sm-token">Auth token (server-side)</label><input id="sm-token" type="password" placeholder="••••••••••••••••" /></div>
+        <div class="test-row">
+          <span class="result" id="sm-result">Not tested</span>
+          <button class="btn btn-ghost btn-sm" onclick="testSms()">Test SID format</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== PAYMENTS ========== -->
+    <section class="cfg" id="payments">
+      <div class="head"><h2>6. Payments</h2><span class="chip" id="pay-chip">Demo mode</span></div>
+      <p class="sub">Subscription billing for the three packages. <strong>Stripe</strong> is universal and handles taxes, dunning, and renewals.</p>
+
+      <ol class="step-list">
+        <li><span class="num">1</span> Create a <a href="https://stripe.com" target="_blank" rel="noopener">Stripe</a> account.</li>
+        <li><span class="num">2</span> In Stripe → <em>Products</em>, create three recurring products: Ghost, Sentinel, Sarcophagus.</li>
+        <li><span class="num">3</span> Copy each product's price ID (starts with <code>price_</code>) below.</li>
+        <li><span class="num">4</span> Get your <strong>publishable key</strong> from <em>Developers → API keys</em>.</li>
+      </ol>
+
+      <div class="field-card">
+        <div class="head-row"><h4>Stripe</h4></div>
+        <div class="field"><label for="pay-pk">Publishable key</label><input id="pay-pk" type="text" placeholder="pk_test_… or pk_live_…" /></div>
+        <div class="test-row">
+          <span class="result" id="pay-result">Not tested</span>
+          <button class="btn btn-ghost btn-sm" onclick="testPay()">Test key format</button>
+        </div>
+      </div>
+
+      <h4 class="serif" style="font-weight: 500; font-size: 15px; margin: 18px 0 10px;">Plans &amp; pricing</h4>
+      <div class="plan-grid">
+        <div class="plan-tile">
+          <h5>Ghost</h5>
+          <label for="plan-ghost-price">Monthly price (USD)</label>
+          <div class="price"><span>$</span><input id="plan-ghost-price" type="number" min="0" step="1" value="9" /></div>
+          <label style="margin-top:8px;" for="plan-ghost-id">Stripe price ID</label>
+          <input id="plan-ghost-id" type="text" placeholder="price_…" />
+        </div>
+        <div class="plan-tile">
+          <h5>Sentinel</h5>
+          <label for="plan-sentinel-price">Monthly price (USD)</label>
+          <div class="price"><span>$</span><input id="plan-sentinel-price" type="number" min="0" step="1" value="24" /></div>
+          <label style="margin-top:8px;" for="plan-sentinel-id">Stripe price ID</label>
+          <input id="plan-sentinel-id" type="text" placeholder="price_…" />
+        </div>
+        <div class="plan-tile">
+          <h5>Sarcophagus</h5>
+          <label for="plan-sarcophagus-price">Monthly price (USD)</label>
+          <div class="price"><span>$</span><input id="plan-sarcophagus-price" type="number" min="0" step="1" value="79" /></div>
+          <label style="margin-top:8px;" for="plan-sarcophagus-id">Stripe price ID</label>
+          <input id="plan-sarcophagus-id" type="text" placeholder="price_…" />
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== FEATURES ========== -->
+    <section class="cfg" id="features">
+      <div class="head"><h2>7. Features</h2></div>
+      <p class="sub">Toggle which parts of the product are live. Off-by-default features stay hidden in the UI.</p>
+
+      <div class="swap">
+        <div><h5>Public signup</h5><p>Anyone can create a vault. Turn off if you want invite-only.</p></div>
+        <div class="switch on" data-feat="allowSignup" onclick="this.classList.toggle('on'); updatePreview();"></div>
+      </div>
+      <div class="swap">
+        <div><h5>Email verification</h5><p>Require users to click a verification link before vaulting anything.</p></div>
+        <div class="switch" data-feat="requireEmailVerify" onclick="this.classList.toggle('on'); updatePreview();"></div>
+      </div>
+      <div class="swap">
+        <div><h5>SMS check-ins</h5><p>Send check-in reminders by SMS in addition to email.</p></div>
+        <div class="switch on" data-feat="enableSmsCheckins" onclick="this.classList.toggle('on'); updatePreview();"></div>
+      </div>
+      <div class="swap">
+        <div><h5>Social-signal scraper</h5><p>Watch public In Memoriam markers as a Dead Man's Switch input.</p></div>
+        <div class="switch on" data-feat="enableSocialSignals" onclick="this.classList.toggle('on'); updatePreview();"></div>
+      </div>
+      <div class="swap">
+        <div><h5>Recipient inbox preview</h5><p>Show the public /inbox preview page on your marketing site.</p></div>
+        <div class="switch on" data-feat="showRecipientInbox" onclick="this.classList.toggle('on'); updatePreview();"></div>
+      </div>
+
+      <div class="field-card" style="margin-top: 18px;">
+        <div class="head-row">
+          <h4>Browser push notifications <span class="muted" style="font-weight:400; font-size:12px; margin-left:6px;">optional</span></h4>
+        </div>
+        <p class="muted" style="font-size: 13px; margin: 0 0 14px;">Lets users get a quiet tap on their phone or laptop for check-ins and Stasis events. Generate a VAPID keypair once and paste both halves below. Free to use.</p>
+        <ol class="step-list" style="margin: 0 0 14px;">
+          <li><span class="num">1</span> In your terminal: <code style="background: var(--bg); padding: 2px 6px; border-radius: 4px; font-family: ui-monospace, monospace; font-size: 12.5px;">npx web-push generate-vapid-keys</code></li>
+          <li><span class="num">2</span> Paste the public key here. The private key goes in your server env as <code>VAPID_PRIVATE_KEY</code>.</li>
+        </ol>
+        <div class="field"><label for="vapid-pub">VAPID public key</label><input id="vapid-pub" type="text" placeholder="BFh3o…" /></div>
+        <div class="field"><label for="vapid-contact">Contact email (for push providers)</label><input id="vapid-contact" type="email" placeholder="hello@yourdomain.com" /></div>
+      </div>
+    </section>
+
+    <!-- ========== LEGAL ========== -->
+    <section class="cfg" id="legal">
+      <div class="head"><h2>8. Legal &amp; contact</h2></div>
+      <p class="sub">Goes in the footer and on legally-required pages.</p>
+
+      <div class="field-row">
+        <div class="field"><label for="lg-company">Company legal name</label><input id="lg-company" type="text" placeholder="Leaf Vault Co. LLC" /></div>
+        <div class="field"><label for="lg-domain">Domain</label><input id="lg-domain" type="text" placeholder="yourdomain.com" /></div>
+      </div>
+      <div class="field-row" style="margin-top: 12px;">
+        <div class="field"><label for="lg-support">Support email</label><input id="lg-support" type="email" placeholder="hello@yourdomain.com" /></div>
+        <div class="field"><label for="lg-city">Headquarters city</label><input id="lg-city" type="text" placeholder="Lisbon, Portugal" /></div>
+      </div>
+    </section>
+
+    <!-- ========== BAKE ========== -->
+    <section class="bake-panel" id="bake">
+      <h2>Ready to bake?</h2>
+      <p>This will save your config and generate three files for you to download. None of your secrets touch our servers — everything happens in your browser.</p>
+
+      <div class="summary">
+        <div class="sm-card" id="sum-brand"><b>Brand</b><span>Not set</span></div>
+        <div class="sm-card" id="sum-auth"><b>Auth</b><span>Demo mode</span></div>
+        <div class="sm-card" id="sum-storage"><b>Storage</b><span>0 of 3 nodes</span></div>
+        <div class="sm-card" id="sum-pay"><b>Payments</b><span>Demo</span></div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary btn-lg" onclick="bake()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg>
+          Bake my site
+        </button>
+        <button class="btn btn-ghost btn-lg" onclick="exportConfig()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          Just save config
+        </button>
+        <button class="btn btn-ghost btn-lg" onclick="importConfig()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+          Load existing config
+        </button>
+        <input type="file" id="import-file" accept=".json" style="display:none" />
+      </div>
+    </section>
+
+    <div class="post-bake" id="post-bake">
+      <h3>Baked. Now deploy it.</h3>
+      <p>Three files just downloaded. Drop the whole project folder onto one of these hosts and you're live.</p>
+      <div class="deploy-grid">
+        <a class="deploy-card" href="https://app.netlify.com/drop" target="_blank" rel="noopener">
+          <h4>Netlify Drop →</h4>
+          <p>Drag the folder onto netlify.com/drop. Done. No account needed for the first deploy.</p>
+        </a>
+        <a class="deploy-card" href="https://vercel.com/new" target="_blank" rel="noopener">
+          <h4>Vercel →</h4>
+          <p>Push to GitHub then connect. Adds preview deploys per branch automatically.</p>
+        </a>
+        <a class="deploy-card" href="https://pages.cloudflare.com/" target="_blank" rel="noopener">
+          <h4>Cloudflare Pages →</h4>
+          <p>Cheapest for high traffic. Same drop-the-folder model with unlimited bandwidth.</p>
+        </a>
+      </div>
+      <p style="margin-top: 18px; font-size: 13px;">After upload, copy the values from <code>.env.example</code> into your host's environment variables panel — those are your <strong>secret</strong> keys that should never live in the static files.</p>
+    </div>
+
+    <a class="reset-link" href="#" onclick="resetAll(event)">Reset everything to defaults</a>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script>
+  const NODES = ['nodeA', 'nodeB', 'nodeC'];
+  const NODE_LABELS = {
+    nodeA: { name: 'Node A', city: 'Reykjavík', defaultProvider: 'cloudflare-r2' },
+    nodeB: { name: 'Node B', city: 'Zurich',    defaultProvider: 'backblaze-b2' },
+    nodeC: { name: 'Node C', city: 'Singapore', defaultProvider: 'aws-s3' },
+  };
+
+  function buildNodeCards() {
+    const wrap = document.getElementById('nodes-wrap');
+    wrap.innerHTML = NODES.map(n => `
+      <div class="field-card">
+        <div class="head-row"><h4>${NODE_LABELS[n].name} · ${NODE_LABELS[n].city}</h4>
+          <select id="${n}-provider" onchange="updatePreview()">
+            <option value="cloudflare-r2">Cloudflare R2</option>
+            <option value="aws-s3">AWS S3</option>
+            <option value="backblaze-b2">Backblaze B2</option>
+            <option value="custom">Custom S3-compatible</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="${n}-bucket">Bucket name</label><input id="${n}-bucket" placeholder="leaf-fragments-${n.slice(-1).toLowerCase()}" /></div>
+          <div class="field"><label for="${n}-endpoint">Endpoint URL</label><input id="${n}-endpoint" placeholder="https://….r2.cloudflarestorage.com" /></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="${n}-access">Access key ID</label><input id="${n}-access" placeholder="public — paste here" /></div>
+          <div class="field"><label for="${n}-secret">Secret access key (server-side)</label><input id="${n}-secret" type="password" placeholder="••••••••••••" /></div>
+        </div>
+        <div class="test-row">
+          <span class="result" id="${n}-result">Not tested</span>
+          <button class="btn btn-ghost btn-sm" onclick="testNode('${n}')">Test endpoint</button>
+        </div>
+      </div>
+    `).join('');
+  }
+  buildNodeCards();
+
+  // ============ AUTH MODE TABS ============
+  const LOCAL_DEFAULTS = {
+    url: 'http://127.0.0.1:54321',
+    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0',
+    serviceKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU',
+    jwtSecret: 'super-secret-jwt-token-with-at-least-32-characters-long',
+  };
+
+  function setAuthMode(mode) {
+    document.querySelectorAll('.amt-btn').forEach(b => {
+      const on = b.dataset.amode === mode;
+      b.classList.toggle('on', on);
+      b.style.background = on ? 'var(--ink)' : 'transparent';
+      b.style.color = on ? 'var(--bg)' : 'var(--ink-soft)';
+    });
+    document.getElementById('auth-local-pane').style.display = mode === 'local' ? 'block' : 'none';
+    document.getElementById('auth-hosted-pane').style.display = mode === 'hosted' ? 'block' : 'none';
+    document.getElementById('sb-db-pwd-wrap').style.display = mode === 'hosted' ? 'flex' : 'none';
+    const chip = document.getElementById('sb-mode-chip');
+    chip.textContent = mode === 'local' ? 'Local mode' : 'Hosted mode';
+    chip.className = 'chip ' + (mode === 'local' ? 'chip-amber' : 'chip-leaf');
+    localStorage.setItem('leaf-auth-mode', mode);
+  }
+  document.querySelectorAll('.amt-btn').forEach(b => b.addEventListener('click', () => setAuthMode(b.dataset.amode)));
+
+  function quickFillLocal() {
+    document.getElementById('sb-url').value = LOCAL_DEFAULTS.url;
+    document.getElementById('sb-key').value = LOCAL_DEFAULTS.anonKey;
+    document.getElementById('sb-service').value = LOCAL_DEFAULTS.serviceKey;
+    document.getElementById('sb-jwt').value = LOCAL_DEFAULTS.jwtSecret;
+    document.getElementById('sb-db-pwd').value = 'postgres';
+    setAuthMode('local');
+    showToast('Local-dev values pre-filled. Click "Test connection" once `supabase start` is running.');
+    updatePreview();
+  }
+  window.quickFillLocal = quickFillLocal;
+
+  // Download the schema.sql for hosted setup
+  async function downloadSchema() {
+    try {
+      const r = await fetch('supabase/schema.sql');
+      const text = await r.text();
+      download('schema.sql', text, 'application/sql');
+      showToast('schema.sql downloaded — paste into Supabase SQL Editor.');
+    } catch {
+      showToast('Could not load schema.sql. Run from a web server (npm run dev), not file://.');
+    }
+  }
+  window.downloadSchema = downloadSchema;
+
+  // Bundle the supabase/ folder for local-dev users
+  async function downloadLocalConfig() {
+    try {
+      const [schemaR, tomlR, seedR] = await Promise.all([
+        fetch('supabase/schema.sql'),
+        fetch('supabase/config.toml'),
+        fetch('supabase/seed.sql'),
+      ]);
+      const schema = await schemaR.text();
+      const toml = await tomlR.text();
+      const seed = await seedR.text();
+      // Download three files individually since we don't bundle a zip lib here
+      download('schema.sql', schema, 'application/sql');
+      download('config.toml', toml, 'application/toml');
+      download('seed.sql', seed, 'application/sql');
+      showToast('Three files downloaded — drop them into a `supabase/` folder.');
+    } catch {
+      showToast('Could not load files. Run from a web server (npm run dev), not file://.');
+    }
+  }
+  window.downloadLocalConfig = downloadLocalConfig;
+
+  // Auto-detect mode based on URL
+  function detectMode(url) {
+    return /^https?:\/\/(127\.0\.0\.1|localhost)/.test(url || '') ? 'local' : 'hosted';
+  }
+  document.getElementById('sb-url').addEventListener('input', () => {
+    const m = detectMode(document.getElementById('sb-url').value);
+    setAuthMode(m);
+  });
+
+  // ============ HYDRATE FROM SAVED CONFIG ============
+  function hydrate() {
+    const cfg = LeafConfig.loadConfig();
+    document.getElementById('b-name').value = cfg.brand.name;
+    document.getElementById('b-tagline').value = cfg.brand.tagline;
+    document.getElementById('b-glyph').value = cfg.brand.glyphColor;
+    document.getElementById('b-accent').value = cfg.brand.accent;
+    document.getElementById('b-deep').value = cfg.brand.deep;
+
+    if (cfg.services.auth?.provider === 'supabase') {
+      document.getElementById('sb-url').value = cfg.services.auth.supabaseUrl || '';
+      document.getElementById('sb-key').value = cfg.services.auth.supabaseAnonKey || '';
+      // Don't repopulate secrets from disk — leave blank to require re-entry
+    }
+    const savedMode = localStorage.getItem('leaf-auth-mode') || detectMode(cfg.services.auth?.supabaseUrl) || 'local';
+    setAuthMode(savedMode);
+    NODES.forEach(n => {
+      const s = cfg.services.storage?.[n] || {};
+      if (s.provider) document.getElementById(n + '-provider').value = s.provider;
+      document.getElementById(n + '-bucket').value = s.bucket || '';
+      document.getElementById(n + '-endpoint').value = s.endpoint || '';
+      document.getElementById(n + '-access').value = s.accessKeyId || '';
+      // Never repopulate secrets from storage for safety; leave blank to require re-entry
+    });
+    if (cfg.services.email?.provider === 'resend') {
+      document.getElementById('em-from').value = cfg.services.email.fromAddress || '';
+    }
+    if (cfg.services.sms?.provider === 'twilio') {
+      document.getElementById('sm-sid').value = cfg.services.sms.accountSid || '';
+      document.getElementById('sm-from').value = cfg.services.sms.fromNumber || '';
+    }
+    if (cfg.services.payments?.provider === 'stripe') {
+      document.getElementById('pay-pk').value = cfg.services.payments.publishableKey || '';
+    }
+    if (cfg.services.push?.provider === 'web-push') {
+      const v = document.getElementById('vapid-pub'); if (v) v.value = cfg.services.push.vapidPublicKey || '';
+      const c = document.getElementById('vapid-contact'); if (c) c.value = cfg.services.push.contact || '';
+    }
+    const plans = cfg.services.payments?.plans || {};
+    if (plans.ghost) document.getElementById('plan-ghost-price').value = plans.ghost;
+    if (plans.sentinel) document.getElementById('plan-sentinel-price').value = plans.sentinel;
+    if (plans.sarcophagus) document.getElementById('plan-sarcophagus-price').value = plans.sarcophagus;
+    document.getElementById('plan-ghost-id').value = cfg.services.payments?.plans?.ghostPriceId || '';
+    document.getElementById('plan-sentinel-id').value = cfg.services.payments?.plans?.sentinelPriceId || '';
+    document.getElementById('plan-sarcophagus-id').value = cfg.services.payments?.plans?.sarcophagusPriceId || '';
+
+    // Features
+    document.querySelectorAll('[data-feat]').forEach(el => {
+      el.classList.toggle('on', !!cfg.features[el.dataset.feat]);
+    });
+
+    // Legal
+    document.getElementById('lg-company').value = cfg.meta.companyLegalName || '';
+    document.getElementById('lg-domain').value = cfg.meta.domain || '';
+    document.getElementById('lg-support').value = cfg.meta.supportEmail || '';
+    document.getElementById('lg-city').value = cfg.meta.headquartersCity || '';
+
+    if (cfg.baked) {
+      document.getElementById('bake-status').classList.add('baked');
+      document.getElementById('bake-status-text').textContent = 'Baked ' + new Date(cfg.baked).toLocaleDateString();
+    }
+
+    updatePreview();
+  }
+
+  // ============ SCRAPE INPUTS ============
+  function gatherConfig() {
+    const features = {};
+    document.querySelectorAll('[data-feat]').forEach(el => { features[el.dataset.feat] = el.classList.contains('on'); });
+
+    const storage = {};
+    NODES.forEach(n => {
+      storage[n] = {
+        provider: document.getElementById(n + '-provider').value,
+        bucket: document.getElementById(n + '-bucket').value.trim(),
+        endpoint: document.getElementById(n + '-endpoint').value.trim(),
+        accessKeyId: document.getElementById(n + '-access').value.trim(),
+        // secret never persisted client-side
+        secretKeyEnv: 'LEAF_' + n.toUpperCase() + '_SECRET',
+      };
+    });
+
+    const sbUrl = document.getElementById('sb-url').value.trim();
+    const sbKey = document.getElementById('sb-key').value.trim();
+    const sbService = document.getElementById('sb-service').value.trim();
+    const sbJwt = document.getElementById('sb-jwt').value.trim();
+    const sbDbPwd = document.getElementById('sb-db-pwd').value.trim();
+    const isLocal = /^https?:\/\/(127\.0\.0\.1|localhost)/.test(sbUrl);
+    const auth = sbUrl && sbKey
+      ? {
+          provider: 'supabase',
+          mode: isLocal ? 'local' : 'hosted',
+          supabaseUrl: sbUrl,
+          supabaseAnonKey: sbKey,
+          serviceRoleEnv: 'SUPABASE_SERVICE_ROLE',
+          jwtSecretEnv: 'SUPABASE_JWT_SECRET',
+          dbPasswordEnv: 'SUPABASE_DB_PASSWORD',
+          _hasService: !!sbService,
+          _hasJwt: !!sbJwt,
+          _hasDbPwd: !!sbDbPwd,
+        }
+      : { provider: 'demo' };
+
+    const emFrom = document.getElementById('em-from').value.trim();
+    const emKey = document.getElementById('em-key').value.trim();
+    const email = emFrom
+      ? { provider: 'resend', fromAddress: emFrom, apiKeyEnv: 'RESEND_API_KEY', _hasKey: !!emKey }
+      : { provider: 'demo' };
+
+    const smSid = document.getElementById('sm-sid').value.trim();
+    const smFrom = document.getElementById('sm-from').value.trim();
+    const smTok = document.getElementById('sm-token').value.trim();
+    const sms = smSid
+      ? { provider: 'twilio', accountSid: smSid, fromNumber: smFrom, authTokenEnv: 'TWILIO_AUTH_TOKEN', _hasToken: !!smTok }
+      : { provider: 'demo' };
+
+    const pk = document.getElementById('pay-pk').value.trim();
+    const payments = {
+      provider: pk ? 'stripe' : 'demo',
+      publishableKey: pk,
+      secretKeyEnv: 'STRIPE_SECRET_KEY',
+      webhookSecretEnv: 'STRIPE_WEBHOOK_SECRET',
+      plans: {
+        ghost: parseFloat(document.getElementById('plan-ghost-price').value) || 9,
+        sentinel: parseFloat(document.getElementById('plan-sentinel-price').value) || 24,
+        sarcophagus: parseFloat(document.getElementById('plan-sarcophagus-price').value) || 79,
+        ghostPriceId: document.getElementById('plan-ghost-id').value.trim(),
+        sentinelPriceId: document.getElementById('plan-sentinel-id').value.trim(),
+        sarcophagusPriceId: document.getElementById('plan-sarcophagus-id').value.trim(),
+      },
+    };
+
+    const vapidPub = document.getElementById('vapid-pub')?.value.trim();
+    const vapidContact = document.getElementById('vapid-contact')?.value.trim();
+    const push = vapidPub
+      ? { provider: 'web-push', vapidPublicKey: vapidPub, contact: vapidContact, privateKeyEnv: 'VAPID_PRIVATE_KEY' }
+      : { provider: 'off' };
+
+    return {
+      brand: {
+        name: document.getElementById('b-name').value.trim() || 'leaf',
+        tagline: document.getElementById('b-tagline').value.trim() || "it's about what you leaf behind",
+        glyphColor: document.getElementById('b-glyph').value,
+        accent: document.getElementById('b-accent').value,
+        deep: document.getElementById('b-deep').value,
+        primary: '#1c2b22',
+        paper: '#fdfcf7',
+        bg: '#f6f4ee',
+      },
+      meta: {
+        companyLegalName: document.getElementById('lg-company').value.trim(),
+        domain: document.getElementById('lg-domain').value.trim(),
+        supportEmail: document.getElementById('lg-support').value.trim(),
+        headquartersCity: document.getElementById('lg-city').value.trim(),
+      },
+      services: { auth, storage, email, sms, payments, push, analytics: { provider: 'none' } },
+      features,
+      baked: null,
+    };
+  }
+
+  // ============ LIVE PREVIEW + COMPLETION ============
+  function updatePreview() {
+    const cfg = gatherConfig();
+    document.getElementById('pv-name').textContent = cfg.brand.name;
+    document.getElementById('pv-tagline').textContent = cfg.brand.tagline;
+    document.getElementById('pv-glyph').style.color = cfg.brand.glyphColor;
+
+    // Apply theme live to preview only by setting CSS vars on root for the swatch row
+    document.documentElement.style.setProperty('--leaf', cfg.brand.glyphColor);
+    document.documentElement.style.setProperty('--leaf-bright', cfg.brand.accent);
+    document.documentElement.style.setProperty('--leaf-deep', cfg.brand.deep);
+
+    // Section completion checks
+    const checks = {
+      brand: !!(cfg.brand.name && cfg.brand.tagline),
+      auth: cfg.services.auth.provider !== 'demo',
+      storage: NODES.every(n => cfg.services.storage[n].bucket && cfg.services.storage[n].endpoint),
+      email: cfg.services.email.provider !== 'demo',
+      sms: cfg.services.sms.provider !== 'demo',
+      payments: cfg.services.payments.provider !== 'demo',
+      features: true, // always true (toggles)
+      legal: !!(cfg.meta.companyLegalName && cfg.meta.supportEmail),
+    };
+    document.querySelectorAll('.toc a').forEach(a => {
+      const id = a.getAttribute('href').slice(1);
+      a.classList.toggle('complete', !!checks[id]);
+    });
+
+    // Chips
+    document.getElementById('auth-chip').textContent = cfg.services.auth.provider === 'supabase' ? 'Supabase · ready' : 'Demo mode';
+    document.getElementById('auth-chip').className = 'chip ' + (cfg.services.auth.provider === 'supabase' ? 'chip-leaf' : '');
+    const nodesReady = NODES.filter(n => cfg.services.storage[n].bucket && cfg.services.storage[n].endpoint).length;
+    document.getElementById('storage-chip').textContent = nodesReady + ' of 3 nodes';
+    document.getElementById('storage-chip').className = 'chip ' + (nodesReady === 3 ? 'chip-leaf' : nodesReady > 0 ? 'chip-amber' : '');
+    document.getElementById('email-chip').textContent = cfg.services.email.provider === 'resend' ? 'Resend · ready' : 'Demo mode';
+    document.getElementById('email-chip').className = 'chip ' + (cfg.services.email.provider === 'resend' ? 'chip-leaf' : '');
+    document.getElementById('sms-chip').textContent = cfg.services.sms.provider === 'twilio' ? 'Twilio · ready' : 'Off';
+    document.getElementById('sms-chip').className = 'chip ' + (cfg.services.sms.provider === 'twilio' ? 'chip-leaf' : '');
+    document.getElementById('pay-chip').textContent = cfg.services.payments.provider === 'stripe' ? 'Stripe · ready' : 'Demo mode';
+    document.getElementById('pay-chip').className = 'chip ' + (cfg.services.payments.provider === 'stripe' ? 'chip-leaf' : '');
+
+    // Bake summary
+    document.querySelector('#sum-brand span').textContent = cfg.brand.name + ' — ' + cfg.brand.tagline.slice(0, 32) + (cfg.brand.tagline.length > 32 ? '…' : '');
+    document.getElementById('sum-brand').classList.toggle('ok', checks.brand);
+    document.querySelector('#sum-auth span').textContent = cfg.services.auth.provider === 'supabase' ? 'Supabase' : 'Demo';
+    document.getElementById('sum-auth').classList.toggle('ok', checks.auth);
+    document.querySelector('#sum-storage span').textContent = nodesReady + ' of 3 nodes';
+    document.getElementById('sum-storage').classList.toggle('ok', nodesReady === 3);
+    document.querySelector('#sum-pay span').textContent = cfg.services.payments.provider === 'stripe' ? 'Stripe' : 'Demo';
+    document.getElementById('sum-pay').classList.toggle('ok', checks.payments);
+  }
+
+  // ============ TEST BUTTONS ============
+  async function testAuth() {
+    const r = await LeafConfig.testSupabase(document.getElementById('sb-url').value, document.getElementById('sb-key').value);
+    setResult('sb-result', r);
+  }
+  async function testNode(n) {
+    const r = await LeafConfig.testS3Like(document.getElementById(n + '-endpoint').value, document.getElementById(n + '-access').value);
+    setResult(n + '-result', r);
+  }
+  async function testEmail() {
+    const r = await LeafConfig.testResend(document.getElementById('em-key').value);
+    setResult('em-result', r);
+  }
+  async function testSms() {
+    const r = await LeafConfig.testTwilio(document.getElementById('sm-sid').value);
+    setResult('sm-result', r);
+  }
+  async function testPay() {
+    const r = await LeafConfig.testStripe(document.getElementById('pay-pk').value);
+    setResult('pay-result', r);
+  }
+  function setResult(id, r) {
+    const el = document.getElementById(id);
+    el.textContent = r.msg;
+    el.className = 'result ' + (r.ok ? 'ok' : 'err');
+  }
+
+  // ============ BAKE ============
+  function bake() {
+    const cfg = gatherConfig();
+    cfg.baked = new Date().toISOString();
+    LeafConfig.saveConfig(cfg);
+    document.getElementById('bake-status').classList.add('baked');
+    document.getElementById('bake-status-text').textContent = 'Baked just now';
+
+    // Build artifacts
+    const publicCfg = JSON.parse(JSON.stringify(cfg));
+    // Strip any sensitive fields that shouldn't be in the shipped config
+    delete publicCfg.services.email._hasKey;
+    delete publicCfg.services.sms._hasToken;
+
+    // Strip secrets list — only env var refs remain
+    const envExample = buildEnvExample(cfg);
+    const readme = buildReadme(cfg);
+
+    download('leaf-config.json', JSON.stringify(publicCfg, null, 2), 'application/json');
+    download('.env.example', envExample, 'text/plain');
+    download('DEPLOY.md', readme, 'text/markdown');
+
+    document.getElementById('post-bake').classList.add('on');
+    document.getElementById('post-bake').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showToast('Baked. Three files downloaded.');
+  }
+
+  function exportConfig() {
+    const cfg = gatherConfig();
+    download('leaf-config.json', JSON.stringify(cfg, null, 2), 'application/json');
+    showToast('Config exported.');
+  }
+
+  function importConfig() {
+    document.getElementById('import-file').click();
+  }
+  document.getElementById('import-file').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const cfg = JSON.parse(await f.text());
+      LeafConfig.saveConfig(cfg);
+      showToast('Config imported.');
+      hydrate();
+    } catch { showToast('Invalid config file.'); }
+  });
+
+  function resetAll(e) {
+    e && e.preventDefault();
+    if (!confirm('Wipe all setup and start over?')) return;
+    LeafConfig.clearConfig();
+    location.reload();
+  }
+
+  function download(name, content, type) {
+    const blob = new Blob([content], { type });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  function buildEnvExample(cfg) {
+    const lines = [
+      '# ============================================================',
+      '# ' + cfg.brand.name + ' — server environment variables',
+      '# ============================================================',
+      '# Add these to your hosting provider (Netlify, Vercel, Cloudflare).',
+      '# These are SECRETS — never commit this file to git with real values.',
+      '',
+    ];
+    if (cfg.services.auth.provider === 'supabase') {
+      lines.push('# Supabase — used by serverless functions (api/) for auth verification,');
+      lines.push('# admin DB access bypassing row-level security, and migrations.');
+      lines.push('SUPABASE_URL=' + cfg.services.auth.supabaseUrl);
+      lines.push('SUPABASE_ANON_KEY=' + cfg.services.auth.supabaseAnonKey);
+      lines.push('SUPABASE_SERVICE_ROLE=');
+      lines.push('SUPABASE_JWT_SECRET=');
+      lines.push('SUPABASE_DB_PASSWORD=');
+      lines.push('');
+      lines.push('# Internal — protect cron endpoints and internal-only API calls');
+      lines.push('CRON_SECRET=' + crypto.randomUUID().replace(/-/g, ''));
+      lines.push('LEAF_INTERNAL_SECRET=' + crypto.randomUUID().replace(/-/g, ''));
+      lines.push('');
+    }
+    NODES.forEach(n => {
+      const s = cfg.services.storage[n];
+      lines.push(`# ${NODE_LABELS[n].name} (${NODE_LABELS[n].city}) — ${s.provider}`);
+      lines.push(`LEAF_${n.toUpperCase()}_ENDPOINT=${s.endpoint || ''}`);
+      lines.push(`LEAF_${n.toUpperCase()}_BUCKET=${s.bucket || ''}`);
+      lines.push(`LEAF_${n.toUpperCase()}_ACCESS=${s.accessKeyId || ''}`);
+      lines.push(`LEAF_${n.toUpperCase()}_SECRET=`);
+      lines.push('');
+    });
+    if (cfg.services.email.provider === 'resend') {
+      lines.push('# Resend — transactional email');
+      lines.push('RESEND_FROM=' + cfg.services.email.fromAddress);
+      lines.push('RESEND_API_KEY=');
+      lines.push('');
+    }
+    if (cfg.services.sms.provider === 'twilio') {
+      lines.push('# Twilio — SMS check-ins and 2FA');
+      lines.push('TWILIO_ACCOUNT_SID=' + cfg.services.sms.accountSid);
+      lines.push('TWILIO_FROM=' + cfg.services.sms.fromNumber);
+      lines.push('TWILIO_AUTH_TOKEN=');
+      lines.push('');
+    }
+    if (cfg.services.payments.provider === 'stripe') {
+      lines.push('# Stripe — billing');
+      lines.push('STRIPE_PUBLISHABLE_KEY=' + cfg.services.payments.publishableKey);
+      lines.push('STRIPE_SECRET_KEY=');
+      lines.push('STRIPE_WEBHOOK_SECRET=');
+      lines.push('STRIPE_PRICE_GHOST=' + (cfg.services.payments.plans.ghostPriceId || ''));
+      lines.push('STRIPE_PRICE_SENTINEL=' + (cfg.services.payments.plans.sentinelPriceId || ''));
+      lines.push('STRIPE_PRICE_SARCOPHAGUS=' + (cfg.services.payments.plans.sarcophagusPriceId || ''));
+      lines.push('');
+    }
+    if (cfg.services.push?.provider === 'web-push') {
+      lines.push('# Web Push (VAPID) — browser push notifications');
+      lines.push('VAPID_PUBLIC_KEY=' + cfg.services.push.vapidPublicKey);
+      lines.push('VAPID_PRIVATE_KEY=');
+      lines.push('VAPID_CONTACT=' + (cfg.services.push.contact || ''));
+      lines.push('');
+    }
+    // Issuer secrets used by signed magic-link tokens (release, verifier, invite)
+    lines.push('# Token signing secrets — generated for you, copy as-is');
+    lines.push('LEAF_RELEASE_SECRET=' + crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, ''));
+    lines.push('LEAF_INVITE_SECRET=' + crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, ''));
+    lines.push('LEAF_VERIFIER_SECRET=' + crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, ''));
+    lines.push('');
+    return lines.join('\n');
+  }
+
+  function buildReadme(cfg) {
+    const name = cfg.brand.name;
+    return `# ${name} — deploy guide
+
+Generated by the setup wizard on ${new Date().toLocaleString()}.
+
+## What you have
+
+- \`leaf-config.json\` — public config (brand, plans, public API keys). Safe to ship in your static site.
+- \`.env.example\` — list of secret values your host needs as environment variables.
+- \`DEPLOY.md\` — this file.
+
+## 1. Drop the project on a host
+
+Pick one:
+
+- **Netlify**: visit https://app.netlify.com/drop and drag the entire project folder onto the page.
+- **Vercel**: \`npm i -g vercel && vercel\` from the project folder.
+- **Cloudflare Pages**: connect a Git repo at https://pages.cloudflare.com.
+
+## 2. Add your environment variables
+
+In your host's dashboard, find "Environment variables" (Netlify: Site settings → Environment, Vercel: Project Settings → Environment Variables). Copy each line from \`.env.example\` and paste in the matching real value:
+
+${cfg.services.auth.provider === 'supabase' ? '- **Supabase**: get the service role key from your Supabase project → Settings → API.\n' : ''}${cfg.services.email.provider === 'resend' ? '- **Resend**: get the API key from https://resend.com/api-keys.\n' : ''}${cfg.services.sms.provider === 'twilio' ? '- **Twilio**: get the auth token from your Twilio console.\n' : ''}${cfg.services.payments.provider === 'stripe' ? '- **Stripe**: get the secret key from https://dashboard.stripe.com/apikeys (use test keys to start). For the webhook secret, set up an endpoint pointing at \`/api/stripe/webhook\` and copy the signing secret it gives you.\n' : ''}
+
+## 3. Domain (optional)
+
+Point your domain (${cfg.meta.domain || 'yourdomain.com'}) at the host. Most hosts walk you through DNS in their dashboard.
+
+## 4. Verify
+
+- Open your site. The brand name should say "**${name}**" in the header.
+- Try /login.html — sign up with a real email. ${cfg.services.auth.provider === 'supabase' ? 'You should see the user appear in your Supabase Auth dashboard.' : 'Demo auth — accepts anything.'}
+- Try /recorder.html — record a 5-second video. ${NODE_LABELS.nodeA.city ? 'Confirm fragments land in your three buckets.' : ''}
+- Check Stripe dashboard for a test subscription if you've configured plans.
+
+## 5. Re-baking
+
+When anything changes (price changes, new sender email, brand color), open \`/config.html\`, edit, and Bake again. Replace \`leaf-config.json\` in your repo and redeploy.
+
+## Honest caveats
+
+- **The encryption key currently lives in the user's browser IndexedDB.** For real production use, derive it from the user's password with PBKDF2/Argon2 and never persist it raw. The current setup is good for personal use; not suitable for high-stakes data of users you don't know.
+- **The fragmentation is a simple thirds split.** For real cryptographic 3-of-3, swap in Shamir's Secret Sharing or erasure coding.
+- **The dead-man's switch** needs a server-side cron job to actually fire reminders. Schedule one with your host's scheduled functions feature, or use a service like cron-job.org.
+- **Ship-stoppers**: legal review of your Terms, Privacy Policy, and Stasis Clause language before taking real money.
+
+— ${cfg.meta.companyLegalName || name}
+`;
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(window._tt);
+    window._tt = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  // ============ TOC scrollspy + live updates ============
+  document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', updatePreview));
+  const targets = [...document.querySelectorAll('.toc a')].map(a => document.querySelector(a.getAttribute('href')));
+  const io = new IntersectionObserver(es => {
+    es.forEach(e => {
+      if (e.isIntersecting) {
+        document.querySelectorAll('.toc a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id));
+      }
+    });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  targets.forEach(t => t && io.observe(t));
+
+  hydrate();
+</script>
+
+</body>
+</html>

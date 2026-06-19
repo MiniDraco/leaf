@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Terms of Service · Leaf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="doc.css" />
+<script src="config.js"></script>
+</head>
+<body>
+
+<nav class="top">
+  <div class="row">
+    <a class="brand" href="index.html">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z"/><path d="M5 21c4-8 9-12 15-15"/>
+      </svg>
+      leaf
+    </a>
+    <div class="links">
+      <a href="privacy.html">Privacy</a>
+      <a href="stasis.html">Stasis Clause</a>
+      <a href="security.html">Security</a>
+      <a href="login.html">Sign in</a>
+    </div>
+  </div>
+</nav>
+
+<main class="doc">
+  <span class="doc-eyebrow"><span class="dot"></span> Legal</span>
+  <h1 class="doc-title">Terms of Service</h1>
+  <p class="doc-meta">Last updated <b>2026-05-06</b> · governs all accounts at <span data-brand="company">Leaf Vault Co.</span></p>
+
+  <div class="toc">
+    <h4>On this page</h4>
+    <ol>
+      <li><a href="#agreement">The agreement</a></li>
+      <li><a href="#account">Your account</a></li>
+      <li><a href="#content">Your content</a></li>
+      <li><a href="#release">Release events</a></li>
+      <li><a href="#prohibited">Prohibited use</a></li>
+      <li><a href="#billing">Billing</a></li>
+      <li><a href="#termination">Cancellation &amp; termination</a></li>
+      <li><a href="#warranty">Warranties &amp; limitations</a></li>
+      <li><a href="#liability">Liability</a></li>
+      <li><a href="#disputes">Disputes &amp; jurisdiction</a></li>
+    </ol>
+  </div>
+
+  <div class="doc-body">
+    <p>These Terms govern your use of <strong data-brand="company">Leaf Vault Co.</strong> ("we", "us", "our") and the service at <span data-brand="name">leaf</span>. By creating an account or using the service, you agree to be bound by them.</p>
+
+    <h2 id="agreement">1. The agreement</h2>
+    <p>This is a contract between you and <strong data-brand="company">Leaf Vault Co.</strong>, registered in the jurisdiction listed at the bottom of this page. The contract takes effect when you first click "Create vault" or otherwise begin using the service.</p>
+
+    <h2 id="account">2. Your account</h2>
+    <p>You are responsible for keeping your master passphrase safe. <strong>We cannot reset it</strong> — that's an intentional cryptographic property, not a missing feature. Lose the passphrase without an active recovery option and you lose access to your vault contents.</p>
+    <p>One human, one account. You may not share credentials. You may not create multiple accounts to evade limits.</p>
+
+    <h2 id="content">3. Your content</h2>
+    <p>You own everything you put in your vault. You retain copyright in your videos, photos, writing, and audio. You grant us a strictly limited, automatic licence to encrypt, fragment, store, and — upon a verified release event — transmit that content to your named recipients. We claim no other rights to it.</p>
+    <p>You confirm that you have the right to the content you upload, and that releasing it to your named recipients does not violate any third-party right (for example, you don't include someone else's medical records in a message to a stranger).</p>
+
+    <h2 id="release">4. Release events</h2>
+    <p>A release happens when, and only when, the conditions you've configured are independently confirmed. The default is a quorum of three signals: a missed manual check-in, a billing-state event, and a public In Memoriam marker. Releases are logged immutably; refused releases are logged too.</p>
+    <p>You can change release rules at any time. You can pause all releases (Stasis) at any time. You can name a Trusted Other who can pause releases on your behalf in case of medical emergency.</p>
+
+    <h2 id="prohibited">5. Prohibited use</h2>
+    <p>You may not use the service to:</p>
+    <ul>
+      <li>Distribute material that is illegal where you, the recipient, or any node operator is located.</li>
+      <li>Threaten, harass, blackmail, or extort any person — alive or after your own death.</li>
+      <li>Distribute non-consensually-shared intimate imagery, child sexual abuse material, or content that infringes copyright you do not hold.</li>
+      <li>Use the release mechanism as a substitute for a will, instead of an addition to one. (We coordinate with executors; we don't replace them.)</li>
+    </ul>
+
+    <h2 id="billing">6. Billing</h2>
+    <p>Subscriptions renew automatically at the cadence you choose (monthly or yearly). We charge in advance. We email you 7 days before each renewal. You can change tier or cancel at any time; downgrades take effect at the end of your paid period.</p>
+    <p>Failed payments enter a 90-day Stasis Clause described in detail at <a href="stasis.html">/stasis</a>. We do not pursue debts to collections; if the Stasis period elapses without payment, we begin the long-pause and eventual purge described there.</p>
+
+    <h2 id="termination">7. Cancellation &amp; termination</h2>
+    <p>You may cancel at any time from <a href="settings.html">Settings → Billing</a>. Cancellation begins the Stasis sequence. You may also request immediate purge — we'll require an authenticated confirmation from your account and 24 hours to comply.</p>
+    <p>We may terminate accounts that violate <a href="#prohibited">Section 5</a>. We will give 7 days' notice and, where possible, allow you to export your archive first.</p>
+
+    <h2 id="warranty">8. Warranties &amp; limitations</h2>
+    <p>We warrant that we will use commercially reasonable efforts to keep your fragments healthy and the service operational. We warrant that we will publish a quarterly attestation that fragments still exist and are uncorrupted.</p>
+    <p>We do not warrant that delivery will succeed if your named recipient cannot be located, refuses delivery, or has died before you. We do not warrant that storage providers (Cloudflare, Backblaze, AWS) will not have outages. We are not liable for force majeure events, earthquakes that destroy data centres, asteroids, or war.</p>
+
+    <h2 id="liability">9. Liability</h2>
+    <p>To the fullest extent permitted by law, our total aggregate liability under this contract is limited to the amount you paid us in the 12 months preceding the event giving rise to the claim. We are not liable for indirect, special, or consequential damages, including emotional distress arising from missed or delayed delivery.</p>
+    <p>Nothing in this section limits liability for fraud, gross negligence, or anything that cannot be limited by law in your jurisdiction.</p>
+
+    <h2 id="disputes">10. Disputes &amp; jurisdiction</h2>
+    <p>These Terms are governed by the laws of the jurisdiction where <strong data-brand="company">Leaf Vault Co.</strong> is registered. Disputes will be resolved by binding arbitration administered in that jurisdiction, except that either party may seek injunctive relief in any competent court.</p>
+
+    <div class="doc-callout amber">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+      <div>
+        <b>Template notice for operators</b>
+        These Terms are a starting point for the Leaf template. <strong>Have a lawyer in your jurisdiction review them before going live</strong> — wills, estates, and digital legacy services are heavily regulated and the right language varies by state, province, or country.
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  © <span data-brand="company">Leaf Vault Co.</span> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="stasis.html">Stasis Clause</a> · <a href="security.html">Security</a>
+</footer>
+
+</body>
+</html>

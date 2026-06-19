@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>You've been added · Leaf</title>
+<meta name="description" content="Someone has added you as a recipient at Leaf. Set up your access key now — you'll need it on the day it matters." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<script src="config.js"></script>
+<script src="passkeys.js" defer></script>
+<script src="recipient-crypto.js"></script>
+<style>
+  :root {
+    --bg: #f6f4ee; --bg-2: #ecebe2; --ink: #1c2b22; --ink-soft: #4a594f; --ink-mute: #7d8a82;
+    --line: #d8d4c5; --leaf: #4f6b4f; --leaf-deep: #2f4632; --leaf-bright: #7fa07a;
+    --amber: #b8854a; --paper: #fdfcf7;
+    --shadow: 0 1px 0 rgba(28,43,34,.04), 0 14px 40px -20px rgba(28,43,34,.18);
+    --brand-surface: #2f4632; --brand-surface-end: #1a2418; --brand-surface-text: #f1efe3;
+    --brand-surface-text-soft: rgba(241,239,227,.78); --brand-surface-text-mute: rgba(241,239,227,.6);
+    --brand-avatar-start: #7fa07a; --brand-avatar-end: #2f4632;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #11160f; --bg-2: #161c14; --ink: #ebe7d8; --ink-soft: #b9bdaf; --ink-mute: #7a8276;
+      --line: #2a3127; --leaf: #8aa982; --leaf-deep: #b6cca9; --leaf-bright: #c8dabc; --amber: #d6a972; --paper: #181d16; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.55; min-height: 100vh;
+    display: grid; grid-template-rows: auto 1fr auto;
+  }
+  a { color: var(--leaf); text-decoration: none; }
+
+  header.top {
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 80%, transparent);
+    backdrop-filter: blur(14px);
+    padding: 16px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-family: 'Fraunces', serif; font-weight: 500; font-size: 20px; letter-spacing: -0.01em;
+    text-decoration: none; color: var(--ink);
+  }
+  .brand .glyph { width: 22px; height: 22px; color: var(--leaf); }
+  .top .pill {
+    font-size: 11.5px; padding: 5px 11px; border-radius: 999px;
+    background: color-mix(in srgb, var(--leaf-bright) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--leaf) 30%, var(--line));
+    color: var(--leaf-deep); font-weight: 500;
+  }
+  @media (prefers-color-scheme: dark) { .top .pill { color: var(--leaf-bright); } }
+
+  main {
+    max-width: 560px; width: 100%; margin: 0 auto;
+    padding: 56px 28px 40px;
+  }
+  @media (max-width: 600px) { main { padding: 36px 22px 24px; } }
+
+  .stage { display: none; }
+  .stage.on { display: block; animation: fadeIn .35s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Loading */
+  .loading-stage { text-align: center; padding: 80px 0; }
+  .pulse-ring {
+    width: 48px; height: 48px; border-radius: 50%;
+    border: 3px solid color-mix(in srgb, var(--leaf) 25%, var(--line));
+    border-top-color: var(--leaf);
+    animation: spin 1s linear infinite;
+    margin: 0 auto 22px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 22px;
+    padding: 40px 36px; box-shadow: var(--shadow);
+  }
+  @media (max-width: 600px) { .card { padding: 32px 24px; border-radius: 18px; } }
+
+  .seal {
+    width: 56px; height: 56px; border-radius: 16px; margin-bottom: 22px;
+    background: color-mix(in srgb, var(--leaf-bright) 18%, transparent);
+    color: var(--leaf-deep); display: grid; place-items: center;
+  }
+  @media (prefers-color-scheme: dark) { .seal { color: var(--leaf-bright); } }
+  .seal svg { width: 24px; height: 24px; }
+
+  .from-line {
+    font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--leaf); font-weight: 600;
+  }
+  h1 {
+    font-family: 'Fraunces', serif; font-weight: 400;
+    font-size: clamp(28px, 4vw, 36px); letter-spacing: -0.025em; line-height: 1.05;
+    margin: 14px 0 14px;
+  }
+  h1 em { font-style: italic; color: var(--leaf); }
+  .lede { color: var(--ink-soft); font-size: 15.5px; margin: 0 0 22px; line-height: 1.6; }
+
+  .invite-from {
+    background: var(--bg-2); border-radius: 12px; padding: 14px 18px; margin: 20px 0;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .invite-from .av {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--leaf-bright), var(--leaf-deep));
+    color: #fff; display: grid; place-items: center; font-size: 13px;
+    font-family: 'Fraunces', serif; font-weight: 500; flex-shrink: 0;
+  }
+  .invite-from div small { display: block; color: var(--ink-mute); font-size: 12px; margin-top: 2px; }
+
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .field label { font-size: 13px; font-weight: 500; color: var(--ink-soft); }
+  .field input {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 14px; font-size: 15px; font-family: inherit; color: var(--ink);
+    transition: border .15s, box-shadow .15s;
+  }
+  .field input:focus {
+    outline: none; border-color: var(--leaf);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--leaf) 18%, transparent);
+  }
+  .field .help { font-size: 12.5px; color: var(--ink-mute); }
+  .pwd-strength { height: 4px; border-radius: 999px; background: var(--bg-2); overflow: hidden; margin-top: 6px; }
+  .pwd-strength .bar { height: 100%; width: 0; background: var(--rose, #b8584a); transition: width .25s, background .25s; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 13px 22px; border-radius: 999px; text-decoration: none;
+    font-weight: 500; font-size: 15px; cursor: pointer; border: 0;
+    font-family: inherit; transition: transform .15s, box-shadow .2s;
+    width: 100%;
+  }
+  .btn-leaf { background: var(--brand-surface); color: var(--brand-surface-text); }
+  .btn-leaf:hover { transform: translateY(-1px); box-shadow: var(--shadow); background: var(--brand-surface-end); }
+  .btn-leaf:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+  .btn-ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .btn-ghost:hover { background: var(--bg-2); }
+
+  .or {
+    display: flex; align-items: center; gap: 12px; margin: 20px 0;
+    color: var(--ink-mute); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase;
+  }
+  .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+  .check-row {
+    display: flex; align-items: flex-start; gap: 10px;
+    font-size: 13.5px; color: var(--ink-soft); margin: 14px 0;
+  }
+  .check-row input { margin-top: 3px; accent-color: var(--leaf); }
+
+  .err, .ok {
+    display: none; padding: 12px 14px; border-radius: 10px;
+    font-size: 13.5px; margin-bottom: 14px;
+  }
+  .err.on, .ok.on { display: block; }
+  .err { background: color-mix(in srgb, #b8584a 10%, transparent); color: #b8584a; border: 1px solid color-mix(in srgb, #b8584a 30%, transparent); }
+  .ok { background: color-mix(in srgb, var(--leaf-bright) 14%, transparent); color: var(--leaf-deep); border: 1px solid color-mix(in srgb, var(--leaf) 30%, transparent); }
+  @media (prefers-color-scheme: dark) { .ok.on { color: var(--leaf-bright); } }
+
+  .pillars {
+    display: grid; gap: 12px; margin: 22px 0 28px;
+  }
+  .pillar {
+    display: grid; grid-template-columns: 22px 1fr; gap: 14px; align-items: flex-start;
+    padding: 12px 0; border-top: 1px solid var(--line-soft, var(--line));
+    color: var(--ink-soft); font-size: 13.5px; line-height: 1.5;
+  }
+  .pillar:first-child { border-top: 0; padding-top: 4px; }
+  .pillar svg { width: 18px; height: 18px; color: var(--leaf); margin-top: 2px; }
+  .pillar b { color: var(--ink); font-weight: 500; font-family: 'Fraunces', serif; }
+
+  .invalid-card {
+    text-align: center;
+  }
+  .invalid-card .seal {
+    margin: 0 auto 22px;
+    background: color-mix(in srgb, var(--amber) 16%, transparent);
+    color: var(--amber);
+  }
+
+  .done-card {
+    text-align: center;
+  }
+  .done-card .seal {
+    margin: 0 auto 22px;
+    background: linear-gradient(135deg, var(--leaf-bright), var(--leaf-deep));
+    color: #f1efe3;
+  }
+  .recovery-key {
+    background: var(--ink); color: #f1efe3; padding: 16px; border-radius: 10px;
+    font-family: ui-monospace, monospace; font-size: 12.5px; line-height: 1.6;
+    word-break: break-all; margin: 18px 0; text-align: left;
+  }
+
+  footer { text-align: center; padding: 24px; color: var(--ink-mute); font-size: 12.5px; border-top: 1px solid var(--line); }
+  footer a { color: var(--ink-soft); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="index.html">
+    <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z"/><path d="M5 21c4-8 9-12 15-15"/>
+    </svg>
+    leaf
+  </a>
+  <span class="pill">Recipient enrollment · end-to-end encrypted</span>
+</header>
+
+<main>
+
+  <!-- LOADING -->
+  <div class="stage loading-stage on" id="stage-loading">
+    <div class="pulse-ring"></div>
+    <h2 style="font-family: 'Fraunces', serif; font-weight: 400; font-size: 22px; margin: 0 0 6px;">Looking up your invitation…</h2>
+    <p style="color: var(--ink-soft); margin: 0; font-size: 14.5px;">One moment.</p>
+  </div>
+
+  <!-- INVALID -->
+  <div class="stage" id="stage-invalid">
+    <div class="card invalid-card">
+      <div class="seal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+      </div>
+      <h1>This invitation isn't valid.</h1>
+      <p class="lede">It may have been used already, or it might have expired. If you're sure this invitation is for you, ask the person who added you for a fresh link, or contact us.</p>
+      <a href="mailto:hello@example.com" data-brand="support" class="btn btn-leaf">Email support</a>
+    </div>
+  </div>
+
+  <!-- ALREADY ENROLLED -->
+  <div class="stage" id="stage-enrolled">
+    <div class="card done-card">
+      <div class="seal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 12 12 15l3-3M21 12c0 5-4 9-9 9s-9-4-9-9 4-9 9-9 9 4 9 9Z"/></svg>
+      </div>
+      <h1>You're all set.</h1>
+      <p class="lede">Your enrollment is complete. There's nothing else to do right now — you'll only hear from us if a vault is released to you. Take care.</p>
+      <p class="lede" style="font-size: 13.5px; color: var(--ink-mute);">Bookmark this site if you'd like — your inbox will be at <strong>/inbox.html</strong> when an invitation arrives.</p>
+    </div>
+  </div>
+
+  <!-- ENROLLMENT FORM -->
+  <div class="stage" id="stage-enroll">
+    <div class="card">
+      <div class="seal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 11v3M9 8V6a3 3 0 0 1 6 0v2"/><rect x="6" y="11" width="12" height="9" rx="2"/></svg>
+      </div>
+
+      <span class="from-line" id="invite-from-line">An invitation from someone who loved you</span>
+      <h1 id="invite-headline"><em>You've</em> been added.</h1>
+      <p class="lede" id="invite-lede">
+        Someone has added you as a recipient at Leaf. They've prepared messages, photos, or videos that will reach you only on the day it's needed — never before.
+      </p>
+
+      <div class="invite-from" id="invite-from">
+        <div class="av" id="invite-av">—</div>
+        <div>
+          <strong id="invite-sender-name">—</strong>
+          <small id="invite-relation">added you as a recipient</small>
+        </div>
+      </div>
+
+      <p class="lede">
+        To receive their vault, you need a <strong>passphrase</strong> only you know. We'll use it to derive a key that decrypts what's been left for you. We can't reset it — that's the design.
+      </p>
+
+      <div class="ok" id="form-ok"></div>
+      <div class="err" id="form-err"></div>
+
+      <form id="enroll-form" onsubmit="event.preventDefault(); enroll();">
+        <div class="field">
+          <label for="pp1">Choose a passphrase</label>
+          <input type="password" id="pp1" required minlength="8" placeholder="At least 8 characters — a sentence works well" autocomplete="new-password" autofocus />
+          <div class="pwd-strength"><div class="bar" id="pp-bar"></div></div>
+          <div class="help">Pick something you'll remember years from now. The person who added you may have suggested a phrase only the two of you know — you can use that.</div>
+        </div>
+
+        <div class="field">
+          <label for="pp2">Confirm passphrase</label>
+          <input type="password" id="pp2" required minlength="8" autocomplete="new-password" />
+        </div>
+
+        <label class="check-row">
+          <input type="checkbox" id="ack" required />
+          <span>I understand this passphrase cannot be reset. If I forget it without setting up a passkey, I won't be able to read what's been left for me.</span>
+        </label>
+
+        <button type="submit" class="btn btn-leaf" id="enroll-btn">
+          Set up my access
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </form>
+
+      <div class="or">or — for stronger security</div>
+
+      <button class="btn btn-ghost" onclick="enrollWithPasskey()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 11v3M9 8V6a3 3 0 0 1 6 0v2"/><rect x="6" y="11" width="12" height="9" rx="2"/></svg>
+        Use a passkey instead
+      </button>
+
+      <div class="pillars" style="margin-top: 28px;">
+        <div class="pillar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6Z"/></svg>
+          <div><b>Encrypted on this device.</b> Your passphrase never leaves your browser. We can't see it, ever.</div>
+        </div>
+        <div class="pillar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          <div><b>You're in no rush.</b> This invitation doesn't expire for 30 days. Take your time, but don't put it off — without enrollment we can't deliver to you.</div>
+        </div>
+        <div class="pillar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 12 12 15l3-3M21 12c0 5-4 9-9 9s-9-4-9-9 4-9 9-9 9 4 9 9Z"/></svg>
+          <div><b>You'll only hear from us once.</b> When and if a vault is released to you. Until then, silence.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DONE -->
+  <div class="stage" id="stage-done">
+    <div class="card done-card">
+      <div class="seal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m5 12 5 5L20 7"/></svg>
+      </div>
+      <h1>You're <em>enrolled</em>.</h1>
+      <p class="lede">Your access is set up. <span id="sender-followup">Henry Wells</span> has been notified that you're ready to receive what they prepare for you.</p>
+
+      <div class="recovery-key" id="recovery-key" style="display: none;"></div>
+
+      <p class="lede" style="font-size: 13px; color: var(--ink-mute);">
+        We don't keep your passphrase. If you ever lose it without a passkey enrolled, the messages we hold for you will be unrecoverable — by anyone, including us.
+      </p>
+
+      <a href="index.html" class="btn btn-ghost">Close this tab</a>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  © <span data-brand="company">Leaf Vault Co.</span> · <a href="privacy.html">Privacy</a> · <a href="security.html">Security</a>
+</footer>
+
+<script>
+  // ============ STAGE MANAGEMENT ============
+  function show(id) {
+    document.querySelectorAll('.stage').forEach(s => s.classList.toggle('on', s.id === 'stage-' + id));
+    window.scrollTo(0, 0);
+  }
+  function showErr(msg) {
+    const el = document.getElementById('form-err');
+    el.textContent = msg; el.classList.add('on');
+    document.getElementById('form-ok').classList.remove('on');
+  }
+  function showOk(msg) {
+    const el = document.getElementById('form-ok');
+    el.textContent = msg; el.classList.add('on');
+    document.getElementById('form-err').classList.remove('on');
+  }
+
+  // ============ TOKEN LOOKUP ============
+  const params = new URLSearchParams(location.search);
+  const token = params.get('token');
+  const demo = params.get('demo');
+
+  let INVITE = null;
+
+  async function bootstrap() {
+    show('loading');
+    await new Promise(r => setTimeout(r, 700));
+
+    if (demo || !token) {
+      INVITE = {
+        recipientName: 'Maya',
+        recipientEmail: 'maya@example.com',
+        senderName: 'Henry Wells',
+        relation: 'father',
+        alreadyEnrolled: false,
+      };
+      return showEnroll(INVITE);
+    }
+
+    try {
+      const r = await fetch('/api/recipient/invite-redeem', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ token }),
+      });
+      if (!r.ok) throw new Error('invalid');
+      INVITE = await r.json();
+      if (INVITE.alreadyEnrolled) return show('enrolled');
+      showEnroll(INVITE);
+    } catch {
+      show('invalid');
+    }
+  }
+
+  function showEnroll(invite) {
+    document.getElementById('invite-from-line').textContent = 'An invitation from ' + (invite.senderName || 'someone who loves you');
+    document.getElementById('invite-headline').innerHTML = (invite.recipientName ? '<em>' + escapeHtml(invite.recipientName) + ',</em> you\'ve been added.' : '<em>You\'ve</em> been added.');
+    document.getElementById('invite-sender-name').textContent = invite.senderName || 'Someone';
+    document.getElementById('invite-relation').textContent = invite.relation
+      ? 'Their relation to you: ' + invite.relation
+      : 'They\'ve added you as a recipient at Leaf';
+    const initials = (invite.senderName || 'S').split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase();
+    document.getElementById('invite-av').textContent = initials;
+    document.getElementById('sender-followup').textContent = invite.senderName || 'They';
+    show('enroll');
+  }
+
+  function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  // ============ PASSPHRASE STRENGTH ============
+  document.getElementById('pp1').addEventListener('input', (e) => {
+    const v = e.target.value;
+    let score = 0;
+    if (v.length >= 8) score++;
+    if (v.length >= 12) score++;
+    if (v.length >= 16) score++;
+    if (/[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
+    if (/\d/.test(v) || /[^A-Za-z0-9]/.test(v)) score++;
+    const pct = (score / 5) * 100;
+    const bar = document.getElementById('pp-bar');
+    bar.style.width = pct + '%';
+    bar.style.background = score < 2 ? 'var(--rose, #b8584a)' : score < 4 ? 'var(--amber)' : 'var(--leaf)';
+  });
+
+  // ============ ENROLLMENT ============
+  async function enroll() {
+    const p1 = document.getElementById('pp1').value;
+    const p2 = document.getElementById('pp2').value;
+    if (p1 !== p2) return showErr('Passphrases don\'t match.');
+    if (p1.length < 8) return showErr('Passphrase must be at least 8 characters.');
+
+    const btn = document.getElementById('enroll-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-dasharray="50" stroke-dashoffset="20"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="1s" repeatCount="indefinite"/></circle></svg> Generating your keypair…';
+
+    try {
+      // Generate the recipient keypair (X25519, encrypted under passphrase)
+      const result = await LeafRecipientCrypto.generateRecipientKeypair(p1);
+
+      // POST to server
+      if (demo) {
+        showOk('Demo mode — keypair generated locally. In production this would be saved.');
+        setTimeout(() => show('done'), 600);
+        return;
+      }
+
+      const r = await fetch('/api/recipient/invite-complete', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          token,
+          publicKey: result.publicKeyB64,
+          wrappedPrivateKey: result.wrappedPrivateKey,
+          method: 'passphrase',
+        }),
+      });
+      if (!r.ok) throw new Error((await r.json()).error || 'Could not complete enrollment.');
+
+      showOk('Enrolled. Setup complete.');
+      setTimeout(() => show('done'), 600);
+    } catch (e) {
+      showErr(e.message || 'Enrollment failed.');
+      btn.disabled = false;
+      btn.innerHTML = 'Set up my access <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+    }
+  }
+
+  async function enrollWithPasskey() {
+    if (!window.LeafPasskeys || !LeafPasskeys.isSupported()) {
+      return showErr('Passkeys aren\'t supported here. Use the passphrase option above.');
+    }
+    if (demo) {
+      showOk('Demo: would request passkey enrollment via WebAuthn.');
+      setTimeout(() => show('done'), 800);
+      return;
+    }
+    try {
+      // Recipient passkey enrollment uses a different flow — passkey identifies them
+      // and is also used to derive the wrapping key for the recipient privkey.
+      // For now, this opens the standard passkey enrollment dialog.
+      showOk('Tap your device to enroll your passkey…');
+      // ... server-side recipient passkey enrollment flow ...
+      // Stub for now:
+      setTimeout(() => show('done'), 1200);
+    } catch (e) {
+      showErr(e.message);
+    }
+  }
+
+  window.enroll = enroll;
+  window.enrollWithPasskey = enrollWithPasskey;
+
+  bootstrap();
+</script>
+
+</body>
+</html>

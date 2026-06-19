@@ -1,0 +1,1231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Compose · Leaf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="app-shared.css" />
+<script src="config.js"></script>
+<script src="supabase-client.js"></script>
+<style>
+  .compose-shell { display: grid; grid-template-columns: 1fr 320px; gap: 28px; }
+  @media (max-width: 1080px) { .compose-shell { grid-template-columns: 1fr; } }
+
+  /* Mobile: right rail collapses to a sheet */
+  @media (max-width: 720px) {
+    .compose-shell aside { display: none; }
+    .compose-shell aside.mobile-open {
+      display: block;
+      position: fixed; inset: 0; z-index: 200;
+      background: var(--bg);
+      padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0));
+      overflow-y: auto;
+      animation: slideUp .25s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .compose-shell aside.mobile-open::before {
+      content: "Settings"; display: flex; align-items: center; justify-content: space-between;
+      font-family: 'Fraunces', serif; font-weight: 500; font-size: 18px;
+      padding: 12px 4px 18px; border-bottom: 1px solid var(--line); margin-bottom: 14px;
+    }
+    .mobile-settings-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 16px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--paper); cursor: pointer;
+      font: inherit; font-size: 13.5px; color: var(--ink-soft);
+    }
+    .mobile-settings-btn svg { width: 14px; height: 14px; }
+    .compose-foot { flex-wrap: wrap; gap: 12px; }
+    .compose-foot .left { width: 100%; order: 2; }
+    .compose-foot .hstack { width: 100%; order: 1; justify-content: stretch; }
+    .compose-foot .hstack .btn { flex: 1; justify-content: center; }
+    .composer { padding: 24px 20px; }
+    .compose-quick { padding: 12px; gap: 6px; }
+    .compose-quick .label { width: 100%; margin-bottom: 6px; }
+    .quick-btn { padding: 8px 12px; font-size: 12.5px; }
+    .compose-title { font-size: 22px; }
+  }
+  @media (min-width: 721px) { .mobile-settings-btn { display: none; } }
+  @media (min-width: 721px) { .mobile-settings-close { display: none; } }
+  .mobile-settings-close {
+    background: transparent; border: 0; cursor: pointer; color: var(--ink-soft);
+    font: inherit; font-size: 14px;
+    padding: 8px 14px; border-radius: 999px;
+    margin-bottom: 14px;
+  }
+  .mobile-settings-close:hover { background: var(--bg-2); color: var(--ink); }
+
+  .composer {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
+    padding: 36px 44px; min-height: 360px; position: relative;
+  }
+  @media (max-width: 720px) { .composer { padding: 28px 24px; } }
+
+  .compose-title {
+    font-family: 'Fraunces', serif; font-weight: 400; font-size: 30px;
+    line-height: 1.15; letter-spacing: -0.02em; margin-bottom: 18px;
+    border: 0; outline: none; width: 100%; background: transparent; color: var(--ink);
+    padding: 0;
+  }
+  .compose-title::placeholder { color: var(--ink-mute); font-style: italic; }
+
+  .compose-quick {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    padding: 14px 18px; margin-bottom: 18px;
+    background: var(--bg-2); border: 1px solid var(--line-soft); border-radius: 14px;
+    align-items: center;
+  }
+  .compose-quick .label {
+    font-size: 12px; color: var(--ink-mute);
+    letter-spacing: 0.06em; text-transform: uppercase;
+    margin-right: 4px;
+  }
+  .quick-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--paper); cursor: pointer; font: inherit;
+    font-size: 13px; color: var(--ink-soft); transition: background .15s, color .15s, border .15s;
+  }
+  .quick-btn:hover { background: var(--bg); color: var(--ink); border-color: var(--ink-mute); }
+  .quick-btn svg { width: 14px; height: 14px; }
+  .quick-btn.accent { color: var(--leaf-deep); border-color: color-mix(in srgb, var(--leaf) 35%, var(--line)); background: color-mix(in srgb, var(--leaf-bright) 10%, transparent); }
+  @media (prefers-color-scheme: dark) { .quick-btn.accent { color: var(--leaf-bright); } }
+
+  /* Empty hint */
+  .empty-hint {
+    color: var(--ink-mute); font-style: italic; font-family: 'Fraunces', serif;
+    font-size: 16px; line-height: 1.6; padding: 8px 0 18px;
+  }
+  .empty-hint b { font-style: normal; color: var(--ink-soft); font-weight: 500; font-family: 'Inter', sans-serif; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; display: block; margin-bottom: 8px; }
+
+  /* Template strip */
+  .tpl-strip { margin-top: 22px; padding-top: 22px; border-top: 1px dashed var(--line); }
+  .tpl-strip-label {
+    font-family: 'Inter', sans-serif; font-style: normal; font-weight: 500;
+    font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--ink-soft); margin-bottom: 12px;
+  }
+  .tpl-strip-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+  .tpl-card {
+    text-align: left; cursor: pointer; padding: 14px 16px;
+    border: 1px solid var(--line); border-radius: 12px;
+    background: var(--bg); color: var(--ink);
+    font-family: 'Inter', sans-serif; font-style: normal;
+    transition: border-color .15s, transform .15s, box-shadow .15s;
+  }
+  .tpl-card:hover { border-color: var(--leaf); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+  .tpl-card .tpl-ic {
+    width: 28px; height: 28px; border-radius: 8px; margin-bottom: 10px;
+    background: color-mix(in srgb, var(--leaf-bright) 18%, transparent);
+    color: var(--leaf-deep); display: grid; place-items: center;
+  }
+  @media (prefers-color-scheme: dark) { .tpl-card .tpl-ic { color: var(--leaf-bright); } }
+  .tpl-card .tpl-ic svg { width: 14px; height: 14px; }
+  .tpl-card .tpl-name { font-weight: 500; font-size: 14px; margin-bottom: 2px; color: var(--ink); }
+  .tpl-card .tpl-desc { font-size: 12.5px; color: var(--ink-mute); line-height: 1.4; }
+
+  /* Block */
+  .block {
+    position: relative; padding: 4px 0;
+  }
+  .block:hover .block-handle, .block:focus-within .block-handle { opacity: 1; transform: translateX(0); }
+  .block-handle {
+    position: absolute; left: -56px; top: 4px;
+    display: flex; flex-direction: column; gap: 2px;
+    opacity: 0; transition: opacity .15s, transform .15s;
+    transform: translateX(6px);
+  }
+  @media (max-width: 720px) {
+    .block-handle { left: auto; right: -2px; top: -36px; flex-direction: row; }
+  }
+  .bh-btn {
+    width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--line);
+    background: var(--paper); cursor: pointer; display: grid; place-items: center;
+    color: var(--ink-mute); padding: 0;
+  }
+  .bh-btn:hover { background: var(--bg-2); color: var(--ink); }
+  .bh-btn svg { width: 11px; height: 11px; }
+  .bh-grip { cursor: grab; }
+  .bh-grip:active { cursor: grabbing; }
+  .bh-grip svg { width: 13px; height: 13px; }
+  .block.dragging {
+    opacity: 0.4;
+    transform: scale(0.99);
+    transition: opacity .15s, transform .15s;
+  }
+  .block-drop-indicator {
+    height: 3px; margin: 6px 0;
+    background: var(--leaf);
+    border-radius: 2px;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--leaf) 25%, transparent);
+    pointer-events: none;
+  }
+  .bh-dictate.listening {
+    background: color-mix(in srgb, var(--rose, #b8584a) 18%, transparent);
+    color: var(--rose, #b8584a); border-color: var(--rose, #b8584a);
+    animation: dictate-pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes dictate-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--rose, #b8584a) 50%, transparent); }
+    50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--rose, #b8584a) 0%, transparent); }
+  }
+
+  .block-body { width: 100%; }
+
+  .block-insert {
+    opacity: 0; position: absolute; left: -28px; bottom: -10px;
+    width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line);
+    background: var(--paper); cursor: pointer; color: var(--ink-mute);
+    transition: opacity .15s, background .15s;
+    line-height: 1; font-size: 14px;
+  }
+  .block:hover .block-insert { opacity: 1; }
+  .block-insert:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  @media (max-width: 720px) { .block-insert { left: auto; right: -2px; bottom: -14px; } }
+
+  /* Block content styles */
+  [contenteditable] { outline: none; }
+  [contenteditable][data-empty="true"]::before {
+    content: attr(data-placeholder);
+    color: var(--ink-mute); font-style: italic;
+  }
+  .bk-text {
+    font-family: 'Fraunces', serif; font-size: 17px; line-height: 1.75;
+    color: var(--ink); padding: 4px 0;
+  }
+  .bk-heading {
+    font-family: 'Fraunces', serif; font-weight: 500; font-size: 24px;
+    letter-spacing: -0.01em; margin: 18px 0 6px; line-height: 1.2;
+  }
+  .bk-quote {
+    font-family: 'Fraunces', serif; font-style: italic; font-size: 19px;
+    line-height: 1.5; color: var(--ink-soft);
+    border-left: 3px solid var(--leaf); padding: 8px 0 8px 22px; margin: 8px 0;
+  }
+  .bk-list {
+    font-family: 'Fraunces', serif; font-size: 17px; line-height: 1.75;
+    padding-left: 22px; margin: 6px 0;
+  }
+  .bk-list li { margin-bottom: 4px; }
+  .bk-divider {
+    border: 0; border-top: 1px solid var(--line); margin: 22px 0;
+  }
+
+  /* Media blocks */
+  .bk-photo, .bk-video, .bk-audio {
+    margin: 14px 0; padding: 0;
+  }
+  .bk-media-wrap {
+    border-radius: 14px; overflow: hidden; background: var(--bg-2);
+    border: 1px solid var(--line); position: relative;
+  }
+  .bk-media-wrap img, .bk-media-wrap video {
+    display: block; width: 100%; max-height: 540px; object-fit: cover;
+  }
+  .bk-photo-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px;
+    border-radius: 14px; overflow: hidden; border: 1px solid var(--line);
+  }
+  .bk-photo-grid img {
+    width: 100%; aspect-ratio: 1; object-fit: cover; display: block;
+  }
+  .bk-photo-grid > :nth-child(1):nth-last-child(3),
+  .bk-photo-grid > :nth-child(1):nth-last-child(3) ~ * {
+    aspect-ratio: 4/3;
+  }
+  .bk-photo-grid > :only-child { aspect-ratio: 16/10; grid-column: 1 / -1; }
+  .bk-photo-grid > :nth-child(1):nth-last-child(3) { grid-row: span 2; aspect-ratio: 1; }
+  .bk-photo-grid:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, 1fr); }
+  .bk-photo-grid:has(> :nth-child(5)) { grid-template-columns: repeat(3, 1fr); }
+
+  .bk-video video { width: 100%; background: #000; }
+  .bk-audio-card {
+    background: linear-gradient(135deg, var(--brand-surface), var(--brand-surface-end));
+    color: var(--brand-surface-text); border-radius: 14px; padding: 20px 22px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .bk-audio-waves {
+    display: flex; align-items: center; gap: 2px; height: 36px;
+  }
+  .bk-audio-waves i {
+    flex: 1; background: rgba(241,239,227,.45); border-radius: 2px;
+    height: 14px; transition: height .2s;
+  }
+  .bk-audio-waves i:nth-child(3n) { height: 24px; }
+  .bk-audio-waves i:nth-child(7n) { height: 32px; }
+  .bk-audio-row { display: flex; align-items: center; gap: 14px; }
+  .bk-audio-row audio { flex: 1; }
+  .bk-dur {
+    font-size: 12px; color: rgba(255,255,255,.7);
+    background: rgba(0,0,0,.35); padding: 3px 8px; border-radius: 999px;
+    font-family: ui-monospace, monospace;
+    position: absolute; bottom: 10px; right: 10px;
+  }
+  .bk-audio .bk-dur { position: static; color: rgba(241,239,227,.7); background: rgba(0,0,0,.25); }
+
+  figcaption {
+    font-family: 'Fraunces', serif; font-style: italic; font-size: 14.5px;
+    color: var(--ink-soft); padding: 8px 4px 0; outline: none;
+  }
+
+  .bk-loading {
+    padding: 56px 28px; text-align: center; color: var(--ink-mute); font-size: 13.5px;
+    font-style: italic;
+  }
+  .bk-progress {
+    height: 4px; background: var(--bg-2); border-radius: 999px; overflow: hidden;
+    width: 80%; max-width: 340px; margin: 12px auto 6px;
+  }
+  .bk-progress-bar {
+    height: 100%; background: linear-gradient(90deg, var(--leaf-bright), var(--leaf));
+    width: 0%; transition: width .25s;
+  }
+  .bk-progress-label {
+    font-size: 12px; color: var(--ink-soft);
+  }
+
+  /* Compose actions footer */
+  .compose-foot {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line);
+  }
+  .compose-foot .left { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .compose-foot .left .chip { cursor: default; }
+  .autosave-chip { transition: color .2s, border-color .2s, background .2s; }
+  .autosave-chip .autosave-ic { display: inline-flex; width: 13px; height: 13px; align-items: center; justify-content: center; }
+  .autosave-chip .autosave-ic svg { width: 13px; height: 13px; display: none; }
+  .autosave-chip[data-state="saving"] { color: var(--amber, #b8884a); border-color: color-mix(in srgb, var(--amber, #b8884a) 30%, var(--line)); background: color-mix(in srgb, var(--amber, #b8884a) 10%, transparent); }
+  .autosave-chip[data-state="saving"] .ic-saving { display: inline; animation: as-spin 1s linear infinite; }
+  .autosave-chip[data-state="saved"]  { color: var(--leaf-deep); border-color: color-mix(in srgb, var(--leaf) 30%, var(--line)); background: color-mix(in srgb, var(--leaf-bright) 10%, transparent); }
+  @media (prefers-color-scheme: dark) { .autosave-chip[data-state="saved"] { color: var(--leaf-bright); } }
+  .autosave-chip[data-state="saved"]  .ic-saved { display: inline; }
+  .autosave-chip[data-state="error"]  { color: var(--rose, #b8584a); border-color: color-mix(in srgb, var(--rose, #b8584a) 30%, var(--line)); background: color-mix(in srgb, var(--rose, #b8584a) 10%, transparent); }
+  .autosave-chip[data-state="error"]  .ic-saved { display: inline; transform: rotate(45deg); }
+  @keyframes as-spin { to { transform: rotate(360deg); } }
+
+  /* Drop overlay */
+  .compose-drop {
+    position: fixed; inset: 0; background: rgba(28, 43, 34, .58);
+    display: none; place-items: center; z-index: 1500; pointer-events: none;
+  }
+  .compose-drop.on { display: grid; }
+  .compose-drop .ring {
+    border: 2px dashed #c8dabc; border-radius: 28px; padding: 64px 90px;
+    text-align: center; color: #f1efe3; max-width: 560px;
+    background: rgba(31, 47, 36, .6); backdrop-filter: blur(6px);
+  }
+  .compose-drop h2 { font-family: 'Fraunces', serif; font-weight: 400; font-size: 30px; margin: 16px 0 6px; letter-spacing: -0.01em; }
+  .compose-drop p { margin: 0; opacity: .8; font-size: 14.5px; }
+  .compose-drop svg { width: 48px; height: 48px; color: #c8dabc; }
+
+  /* Insert menu (slash) */
+  .insert-menu {
+    position: absolute; z-index: 200;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 6px; min-width: 280px; max-width: 320px;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .insert-item {
+    display: grid; grid-template-columns: 36px 1fr; gap: 12px; align-items: center;
+    padding: 10px 12px; border: 0; background: transparent; cursor: pointer;
+    text-align: left; font: inherit; border-radius: 8px;
+    color: var(--ink); transition: background .15s;
+  }
+  .insert-item:hover { background: var(--bg-2); }
+  .insert-icon {
+    width: 36px; height: 36px; border-radius: 8px;
+    display: grid; place-items: center; flex-shrink: 0;
+    background: var(--bg-2); color: var(--leaf-deep);
+    font-family: 'Fraunces', serif; font-weight: 500; font-size: 14px;
+  }
+  @media (prefers-color-scheme: dark) { .insert-icon { color: var(--leaf-bright); } }
+  .insert-item strong { display: block; font-size: 14px; font-weight: 500; }
+  .insert-item small { display: block; color: var(--ink-mute); font-size: 12.5px; margin-top: 1px; }
+
+  /* Modal (in-page recorders) */
+  .leaf-modal {
+    position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 1000;
+    display: none; place-items: center; padding: 20px;
+  }
+  .leaf-modal.on { display: grid; }
+  .leaf-modal-card {
+    background: var(--paper); border-radius: 22px; box-shadow: var(--shadow);
+    width: 100%; max-width: 720px; max-height: 86vh; overflow: auto;
+  }
+  .leaf-modal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 26px; border-bottom: 1px solid var(--line);
+  }
+  .leaf-modal-head h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 20px; margin: 0; }
+  .modal-close {
+    width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line);
+    background: transparent; cursor: pointer; display: grid; place-items: center;
+    color: var(--ink-soft);
+  }
+  .modal-body { padding: 24px; }
+  .leaf-modal-foot {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 26px; border-top: 1px solid var(--line); gap: 12px;
+  }
+  .modal-foot-actions { display: flex; gap: 8px; align-items: center; }
+
+  .rec-stage {
+    background: #0e120c; border-radius: 14px; aspect-ratio: 16/9;
+    position: relative; overflow: hidden; margin-bottom: 14px;
+  }
+  .rec-stage video { width: 100%; height: 100%; object-fit: cover; }
+  .rec-stage-audio {
+    aspect-ratio: auto; padding: 36px;
+    display: flex; flex-direction: column; align-items: center; gap: 16px;
+    background: linear-gradient(135deg, var(--brand-surface), var(--brand-surface-end));
+  }
+  .rec-stage-audio strong { color: var(--brand-surface-text); font-family: 'Fraunces', serif; font-size: 26px; font-weight: 400; }
+  .rec-stage-audio .muted { color: var(--brand-surface-text-soft) !important; }
+  .rec-actions { display: flex; align-items: center; gap: 14px; }
+  .audio-wave { display: flex; align-items: center; gap: 3px; height: 64px; width: 100%; max-width: 380px; }
+  .audio-wave i { width: 4px; background: #c8dabc; border-radius: 2px; height: 8px; transition: height .08s; }
+
+  .rec-live {
+    position: absolute; top: 12px; left: 12px;
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(0,0,0,.55); color: #fff; font-size: 11px; font-weight: 600;
+    padding: 5px 12px; border-radius: 999px; letter-spacing: 0.12em;
+  }
+  .rec-live .pulse { width: 7px; height: 7px; border-radius: 50%; background: #e85a4f; animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+  .rec-timer {
+    position: absolute; bottom: 12px; right: 12px;
+    background: rgba(0,0,0,.55); color: #fff; font-size: 11.5px;
+    font-family: ui-monospace, monospace; padding: 5px 10px; border-radius: 999px;
+  }
+  .rec-btn-big {
+    width: 56px; height: 56px; border-radius: 50%; border: none; cursor: pointer;
+    background: #e85a4f; box-shadow: 0 0 0 4px color-mix(in srgb, #e85a4f 22%, transparent);
+    display: grid; place-items: center; transition: transform .15s, background .15s;
+  }
+  .rec-btn-big:hover { transform: scale(1.04); }
+  .rec-btn-big::after { content: ""; width: 18px; height: 18px; background: #fff; border-radius: 50%; }
+  .rec-btn-big.recording { background: #1c2b22; box-shadow: 0 0 0 4px color-mix(in srgb, #1c2b22 22%, transparent); }
+  .rec-btn-big.recording::after { width: 18px; height: 18px; background: #e85a4f; border-radius: 4px; }
+
+  /* Right rail */
+  .rail-card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+    padding: 22px; margin-bottom: 16px; position: sticky; top: 24px;
+  }
+  .rail-card h4 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 16px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .rail-card .sub { font-size: 12.5px; color: var(--ink-mute); margin: 0 0 16px; }
+  .rail-card .field { margin-bottom: 12px; }
+
+  /* Feed of saved posts */
+  .feed-head { display: flex; align-items: center; justify-content: space-between; margin: 48px 0 16px; }
+  .feed-head h2 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+
+  .post-card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
+    overflow: hidden; margin-bottom: 18px; transition: transform .2s, box-shadow .2s;
+  }
+  .post-card:hover { box-shadow: var(--shadow); }
+  .post-head {
+    padding: 20px 24px 12px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .post-head .who { display: flex; align-items: center; gap: 12px; }
+  .post-head .av {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--brand-avatar-start), var(--brand-avatar-end));
+    color: #fff; display: grid; place-items: center;
+    font-family: 'Fraunces', serif; font-weight: 500; font-size: 14px;
+  }
+  .post-head .name { font-weight: 500; font-size: 14.5px; }
+  .post-head .meta { font-size: 12.5px; color: var(--ink-mute); margin-top: 2px; }
+  .post-head .actions { display: flex; gap: 4px; }
+  .icon-btn {
+    width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--paper); cursor: pointer; display: grid; place-items: center;
+    color: var(--ink-soft);
+  }
+  .icon-btn:hover { background: var(--bg-2); color: var(--ink); }
+  .icon-btn svg { width: 13px; height: 13px; }
+
+  .post-title {
+    padding: 0 24px;
+    font-family: 'Fraunces', serif; font-weight: 500; font-size: 22px;
+    letter-spacing: -0.01em; line-height: 1.2;
+  }
+  .post-body { padding: 12px 24px 6px; }
+  .post-body p { margin: 0 0 12px; font-family: 'Fraunces', serif; font-size: 16px; line-height: 1.7; color: var(--ink); }
+  .post-body p:last-child { margin-bottom: 0; }
+  .post-body h2 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 20px; margin: 14px 0 6px; letter-spacing: -0.01em; }
+  .post-body blockquote { border-left: 3px solid var(--leaf); padding: 6px 0 6px 18px; margin: 12px 0; font-style: italic; color: var(--ink-soft); font-family: 'Fraunces', serif; font-size: 17px; }
+  .post-body hr { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
+  .post-body .post-media { margin: 8px -24px; }
+  .post-body .post-media.inline { margin: 12px 0; }
+  .post-body .post-media img,
+  .post-body .post-media video { display: block; width: 100%; max-height: 540px; object-fit: cover; }
+  .post-body .post-media .grid { display: grid; gap: 4px; grid-template-columns: repeat(2, 1fr); }
+  .post-body .post-media .grid img { aspect-ratio: 1; }
+  .post-body .post-media figcaption { padding: 6px 24px 0; font-family: 'Fraunces', serif; font-style: italic; color: var(--ink-mute); font-size: 13.5px; }
+  .post-body .post-media.inline figcaption { padding-left: 0; padding-right: 0; }
+
+  .post-foot {
+    padding: 12px 24px 18px; border-top: 1px solid var(--line-soft);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-top: 8px;
+  }
+  .post-foot .stats { display: flex; gap: 12px; font-size: 12.5px; color: var(--ink-mute); }
+  .post-foot .stats span { display: inline-flex; align-items: center; gap: 5px; }
+  .post-foot .stats svg { width: 13px; height: 13px; }
+
+  .feed-empty {
+    border: 1.5px dashed var(--line); border-radius: 18px; padding: 56px 24px;
+    text-align: center; color: var(--ink-soft);
+  }
+  .feed-empty h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 22px; color: var(--ink); margin: 0 0 8px; letter-spacing: -0.01em; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="main">
+    <div class="page-head">
+      <div>
+        <span class="page-eyebrow">Compose</span>
+        <h1 class="page-title">Write something for someone you love.</h1>
+        <p class="page-sub">Drop in video, photos, or audio anywhere. Mix prose with media. We'll encrypt all of it on this device before any byte leaves it.</p>
+      </div>
+      <span class="chip chip-leaf"><span class="pip"></span> Encrypted on device</span>
+    </div>
+
+    <div class="compose-shell">
+      <section>
+        <div class="composer">
+          <input class="compose-title" id="compose-title" aria-label="Letter title" placeholder="A title — what is this letter about?" />
+
+          <div class="compose-quick">
+            <span class="label">Quick add</span>
+            <button class="quick-btn" onclick="quickAdd('photo-upload')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z"/><circle cx="12" cy="13" r="4"/></svg>
+              Photos
+            </button>
+            <button class="quick-btn" onclick="quickAdd('video-upload')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
+              Video file
+            </button>
+            <button class="quick-btn" onclick="quickAdd('audio-upload')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l12-2v13M9 9l12-2"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              Audio file
+            </button>
+            <button class="quick-btn accent" onclick="quickAdd('video-record')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+              Record video
+            </button>
+            <button class="quick-btn accent" onclick="quickAdd('audio-record')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+              Record audio
+            </button>
+            <button class="quick-btn" onclick="openPrompts()" title="Get unstuck — pick from a library of writing prompts">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+              Prompts
+            </button>
+            <span class="spacer" style="flex:1;"></span>
+            <button class="quick-btn" onclick="quickAdd('quote')">"</button>
+            <button class="quick-btn" onclick="quickAdd('heading')">H</button>
+            <button class="quick-btn" onclick="quickAdd('divider')">—</button>
+          </div>
+
+          <div id="compose-empty-hint" class="empty-hint">
+            <b>Begin where it's hardest</b>
+            Or just somewhere. Start typing here, drop a video file anywhere on this page, or click <em>Record video</em> above. Press <kbd style="font-family: ui-monospace, monospace; font-size: 13px; padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px;">/</kbd> on a new line for the block menu.
+
+            <div class="tpl-strip" id="tpl-strip">
+              <div class="tpl-strip-label">Or start from a template:</div>
+              <div class="tpl-strip-row" id="tpl-strip-row"></div>
+            </div>
+          </div>
+
+          <div id="blocks"></div>
+
+          <div class="compose-foot">
+            <div class="left">
+              <span class="chip"><span class="pip"></span> <span id="block-count">1</span> block(s)</span>
+              <span class="chip autosave-chip" id="autosave-chip" data-state="idle">
+                <span class="autosave-ic" aria-hidden="true">
+                  <svg class="ic-saving" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7"/></svg>
+                  <svg class="ic-saved" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12l4.5 4.5L19 7"/></svg>
+                </span>
+                <span id="autosave-label">Auto-save ready</span>
+              </span>
+              <button class="mobile-settings-btn" onclick="openMobileSettings()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+                Recipient · package · release
+              </button>
+            </div>
+            <div class="hstack">
+              <button class="btn btn-ghost btn-sm" onclick="resetComposer()">Discard</button>
+              <button class="btn btn-leaf" onclick="vaultPost()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6Z"/></svg>
+                Encrypt &amp; vault
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feed -->
+        <div class="feed-head">
+          <h2>Recent posts</h2>
+          <a href="vaults.html" style="font-size: 13.5px; color: var(--leaf); text-decoration: none;">See all in vaults →</a>
+        </div>
+        <div id="feed"></div>
+      </section>
+
+      <!-- Rail -->
+      <aside id="compose-rail">
+        <button class="mobile-settings-close" onclick="closeMobileSettings()">← Back to composer</button>
+        <div class="rail-card">
+          <h4>Who is this for?</h4>
+          <p class="sub">Set the recipient and release rule. You can leave it as a draft, too.</p>
+          <div class="field">
+            <label for="meta-recipient">Recipient</label>
+            <select id="meta-recipient">
+              <option value="">— choose recipient —</option>
+            </select>
+            <a href="recipients.html" class="help" style="text-decoration: none; color: var(--leaf); font-size: 12px;">+ Manage recipients →</a>
+          </div>
+          <div class="field">
+            <label for="meta-package">Delivery package</label>
+            <select id="meta-package">
+              <option value="ghost">Ghost — digital link</option>
+              <option value="sentinel" selected>Sentinel — letter + QR</option>
+              <option value="sarcophagus">Sarcophagus — physical drive</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="meta-release">Release</label>
+            <select id="meta-release" onchange="onReleaseChange(this)">
+              <option value="on-trigger">On switch trigger (default)</option>
+              <option value="custom-date">On a specific date…</option>
+              <option value="annual">Annually on a date…</option>
+              <option value="draft">Keep as draft (never release)</option>
+            </select>
+            <input type="date" id="meta-release-date" aria-label="Release date" style="display:none; margin-top: 8px;" onchange="onCustomDate(this)" min="" />
+            <span class="help" id="release-help" style="margin-top: 4px;">Releases on the day your switch fires.</span>
+          </div>
+          <div class="field">
+            <label for="meta-note">Private note</label>
+            <textarea id="meta-note" placeholder="A reminder for your future self — never shared."></textarea>
+          </div>
+        </div>
+
+        <div class="rail-card" style="background: var(--bg-2); border-style: dashed; position: static;">
+          <h4>How vaulting works</h4>
+          <p class="sub" style="margin-bottom: 0;">Every block is encrypted on this device with AES-GCM. Media is split into three fragments and distributed to nodes A, B, and C. The decryption key is held in offline cold storage. Nothing about this post can be read by anyone — including us — until your switch fires.</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<!-- Drop overlay -->
+<div class="compose-drop" id="compose-drop" aria-hidden="true">
+  <div class="ring">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5-5 5 5M12 5v12"/></svg>
+    <h2>Drop anywhere to ingest.</h2>
+    <p>Photos, videos, audio. Encrypted on this device, fragmented to three nodes.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app-nav.js"></script>
+<script src="vault-crypto.js"></script>
+<script src="html-sanitize.js"></script>
+<script src="unlock-prompt.js"></script>
+<script src="recipients-store.js"></script>
+<script src="prompts.js"></script>
+<script src="templates.js"></script>
+<script src="composer.js"></script>
+<script>
+  if (!localStorage.getItem('leaf-session')) location.href = 'login.html';
+
+  // Make sure vault is unlocked before any composer interaction
+  ensureUnlocked();
+
+  // Populate recipient dropdown from real store (async — works for both modes)
+  // Use option.value = recipient.id so we can pass it through to the encryption layer.
+  // The display label still shows name + relationship.
+  let _recipientCache = [];
+  (async function () {
+    const sel = document.getElementById('meta-recipient');
+    _recipientCache = await LeafRecipients.listAsync();
+    _recipientCache.forEach(r => {
+      const opt = document.createElement('option');
+      opt.value = r.id;
+      opt.textContent = r.name + (r.relationship ? ' (' + r.relationship + ')' : '');
+      // Tag with display label for legacy code paths that key on the visible string
+      opt.dataset.label = opt.textContent;
+      opt.dataset.enrolled = r._enrolled ? '1' : '0';
+      sel.appendChild(opt);
+    });
+    if (!_recipientCache.length) {
+      const opt = document.createElement('option');
+      opt.disabled = true;
+      opt.textContent = '(no recipients yet — add one)';
+      sel.appendChild(opt);
+    }
+  })();
+
+  // Hook up title + meta
+  document.getElementById('compose-title').addEventListener('input', e => { Composer.title = e.target.value; saveDraft(); });
+  ['meta-recipient','meta-package','meta-release','meta-note'].forEach(id => {
+    document.getElementById(id).addEventListener('change', e => {
+      Composer.meta[id.replace('meta-','')] = e.target.value;
+      saveDraft();
+    });
+    document.getElementById(id).addEventListener('input', e => {
+      Composer.meta[id.replace('meta-','')] = e.target.value;
+      saveDraft();
+    });
+  });
+
+  // ============ RELEASE DATE PICKER ============
+  // Set min to tomorrow so dates can't be in the past
+  const dateInput = document.getElementById('meta-release-date');
+  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+  dateInput.min = tomorrow.toISOString().slice(0, 10);
+
+  function onReleaseChange(sel) {
+    const help = document.getElementById('release-help');
+    if (sel.value === 'custom-date' || sel.value === 'annual') {
+      dateInput.style.display = 'block';
+      dateInput.required = true;
+      if (!dateInput.value) dateInput.focus();
+      help.textContent = sel.value === 'annual'
+        ? 'Will release on this date every year, until you stop it.'
+        : 'Will release exactly once, on this date.';
+      // Keep the dropdown's stored value updated when date changes
+      Composer.meta.release = sel.value === 'annual'
+        ? (dateInput.value ? 'annual-' + dateInput.value : 'annual')
+        : (dateInput.value || 'custom-date');
+    } else {
+      dateInput.style.display = 'none';
+      dateInput.required = false;
+      Composer.meta.release = sel.value;
+      help.textContent = sel.value === 'on-trigger'
+        ? 'Releases on the day your switch fires.'
+        : sel.value === 'draft'
+          ? 'Saved but never delivered. You can change this later.'
+          : '';
+    }
+    saveDraft();
+  }
+  function onCustomDate(input) {
+    const sel = document.getElementById('meta-release');
+    if (sel.value === 'annual') {
+      Composer.meta.release = 'annual-' + input.value;
+    } else {
+      Composer.meta.release = input.value;
+    }
+    document.getElementById('release-help').textContent = sel.value === 'annual'
+      ? 'Will release on ' + input.value + ' every year, until you stop it.'
+      : 'Will release exactly once, on ' + input.value + '.';
+    saveDraft();
+  }
+  window.onReleaseChange = onReleaseChange;
+  window.onCustomDate = onCustomDate;
+
+  // ============ AUTO-SAVE DRAFTS ============
+  // Saves the in-progress composition to localStorage every few seconds so
+  // a refresh, accidental close, or browser crash doesn't lose your work.
+  const DRAFT_KEY = 'leaf-composer-draft';
+  let _draftTimer = null;
+  let _lastDraftJson = '';
+  let _lastSavedAt = null;
+
+  function setAutosaveState(state, label) {
+    const chip = document.getElementById('autosave-chip');
+    const lbl = document.getElementById('autosave-label');
+    if (!chip) return;
+    chip.dataset.state = state;
+    if (lbl && label) lbl.textContent = label;
+  }
+  function updateSavedAgo() {
+    if (!_lastSavedAt) return;
+    const diff = Date.now() - _lastSavedAt;
+    const lbl = document.getElementById('autosave-label');
+    if (!lbl) return;
+    let txt;
+    if (diff < 4000) txt = 'Saved just now';
+    else if (diff < 60000) txt = 'Saved ' + Math.floor(diff / 1000) + 's ago';
+    else if (diff < 3600000) txt = 'Saved ' + Math.floor(diff / 60000) + 'm ago';
+    else txt = 'Saved ' + Math.floor(diff / 3600000) + 'h ago';
+    lbl.textContent = txt;
+  }
+  setInterval(updateSavedAgo, 5000);
+
+  function saveDraft() {
+    clearTimeout(_draftTimer);
+    setAutosaveState('saving', 'Saving…');
+    _draftTimer = setTimeout(() => {
+      try {
+        const draft = {
+          title: Composer.title,
+          meta: Composer.meta,
+          blocks: Composer.blocks.map(b => {
+            // Strip runtime-only fields (URLs from createObjectURL, etc.)
+            const { _url, urls, ...rest } = b;
+            return rest;
+          }),
+          updatedAt: new Date().toISOString(),
+        };
+        const json = JSON.stringify(draft);
+        if (json === _lastDraftJson) {
+          setAutosaveState(_lastSavedAt ? 'saved' : 'idle', _lastSavedAt ? 'Saved just now' : 'Auto-save ready');
+          return;
+        }
+        _lastDraftJson = json;
+        const hasContent = (draft.title || '').trim() ||
+          draft.blocks.some(b => (b.html && b.html.trim()) || b.mediaId || (b.mediaIds && b.mediaIds.length));
+        if (hasContent) {
+          localStorage.setItem(DRAFT_KEY, json);
+          _lastSavedAt = Date.now();
+          setAutosaveState('saved', 'Saved just now');
+        } else {
+          setAutosaveState('idle', 'Auto-save ready');
+        }
+      } catch (e) {
+        setAutosaveState('error', 'Save failed');
+      }
+    }, 800);
+  }
+  window.saveDraft = saveDraft;
+
+  function clearDraft() {
+    localStorage.removeItem(DRAFT_KEY);
+    _lastDraftJson = '';
+    _lastSavedAt = null;
+    setAutosaveState('idle', 'Auto-save ready');
+  }
+
+  // Watch the composer for any block-content edits (typing, deletions)
+  const composerNode = document.getElementById('blocks');
+  if (composerNode) {
+    const observer = new MutationObserver(() => saveDraft());
+    observer.observe(composerNode, { subtree: true, characterData: true, childList: true });
+    composerNode.addEventListener('input', saveDraft);
+  }
+
+  // ============ DRAFT RESTORE ============
+  // On boot, if a draft exists and the composer is empty, offer to restore.
+  (function maybeRestoreDraft() {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      const draft = JSON.parse(raw);
+      const updatedAt = new Date(draft.updatedAt || 0);
+      const minutesAgo = Math.round((Date.now() - updatedAt.getTime()) / 60000);
+      const timeStr = minutesAgo < 1 ? 'a moment ago' : minutesAgo < 60 ? minutesAgo + ' minutes ago' : Math.round(minutesAgo / 60) + ' hours ago';
+
+      // Wait for Composer to initialize, then check if it's empty
+      setTimeout(() => {
+        const isEmpty = !Composer.blocks?.length || (Composer.blocks.length === 1 && Composer.blocks[0].type === 'text' && !(Composer.blocks[0].html || '').trim());
+        if (!isEmpty) return; // user is already working — don't interrupt
+        if (!confirm('You have an unsaved draft from ' + timeStr + (draft.title ? ' — "' + draft.title + '".' : '.') + '\n\nRestore it?')) {
+          clearDraft();
+          return;
+        }
+        // Restore
+        Composer.title = draft.title || '';
+        Composer.meta = draft.meta || Composer.meta;
+        Composer.blocks = (draft.blocks && draft.blocks.length) ? draft.blocks : Composer.blocks;
+        document.getElementById('compose-title').value = Composer.title;
+        document.getElementById('meta-recipient').value = Composer.meta.recipient || '';
+        document.getElementById('meta-package').value = Composer.meta.package || 'sentinel';
+        document.getElementById('meta-note').value = Composer.meta.note || '';
+        // Restore release: if it's a date, set the dropdown to custom and the date input
+        const rel = Composer.meta.release || 'on-trigger';
+        const sel = document.getElementById('meta-release');
+        if (/^\d{4}-\d{2}-\d{2}$/.test(rel)) {
+          sel.value = 'custom-date'; dateInput.value = rel; dateInput.style.display = 'block';
+        } else if (rel.startsWith('annual-')) {
+          sel.value = 'annual'; dateInput.value = rel.replace('annual-', ''); dateInput.style.display = 'block';
+        } else {
+          sel.value = rel;
+        }
+        Composer.render();
+        showToast('Draft restored.');
+      }, 200);
+    } catch {}
+  })();
+
+  // Hydrate the template strip in the empty hint
+  (function hydrateTemplates() {
+    const row = document.getElementById('tpl-strip-row');
+    if (!row || !window.LeafTemplates) return;
+    row.innerHTML = LeafTemplates.list().map(t => `
+      <button class="tpl-card" data-tpl="${t.id}" type="button">
+        <div class="tpl-ic">${t.icon}</div>
+        <div class="tpl-name">${t.name}</div>
+        <div class="tpl-desc">${t.desc}</div>
+      </button>
+    `).join('');
+    row.querySelectorAll('[data-tpl]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (LeafTemplates.apply(btn.dataset.tpl)) {
+          showToast('Template loaded — edit anything you like.');
+        }
+      });
+    });
+  })();
+
+  function quickAdd(type) {
+    const id = Composer.blocks[Composer.blocks.length - 1].id;
+    if (type === 'photo-upload' || type === 'video-upload' || type === 'audio-upload' ||
+        type === 'video-record' || type === 'audio-record' ||
+        type === 'quote' || type === 'heading' || type === 'divider' || type === 'list') {
+      // Simulate clicking the insert menu after the last block
+      Composer.activeBlockId = id;
+      // Use composer's internal handleInsert via the menu API — open + select
+      const dummy = document.querySelector(`[data-block-id="${id}"] .block-insert`) || document.body;
+      // Direct: dispatch synthetic via the same logic
+      const at = Composer.blocks.length;
+      if (type === 'quote' || type === 'heading' || type === 'divider' || type === 'list') {
+        Composer.add(type, type === 'list' ? { html: '<li></li>' } : {}, at);
+        return;
+      }
+      // For media — call composer.js helpers via global
+      composerHandle(type, at);
+    }
+  }
+
+  function composerHandle(type, at) {
+    if (type === 'photo-upload') return openPicker('image/*', true, 'photo', at);
+    if (type === 'video-upload') return openPicker('video/*', false, 'video', at);
+    if (type === 'audio-upload') return openPicker('audio/*', false, 'audio', at);
+    if (type === 'video-record') return window.composerOpenVideoRecorder(at - 1);
+    if (type === 'audio-record') return window.composerOpenAudioRecorder(at - 1);
+  }
+
+  function openPicker(accept, multiple, hint, at) {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = accept; inp.multiple = multiple;
+    inp.onchange = () => composerIngestFiles([...inp.files], hint, at - 1);
+    inp.click();
+  }
+
+  function resetComposer() {
+    if (Composer.blocks.length > 1 || (Composer.blocks[0] && Composer.blocks[0].html)) {
+      if (!confirm('Discard this draft?')) return;
+    }
+    Composer.reset();
+    clearDraft();
+    refreshFeed();
+  }
+
+  // ============ PROMPTS LIBRARY ============
+  function openPrompts() {
+    if (!window.LeafPrompts) { showToast('Prompt library still loading…'); return; }
+    // Pre-filter by the current recipient's relationship if we have one
+    const sel = document.getElementById('meta-recipient');
+    const opt = sel.options[sel.selectedIndex];
+    let relationship = 'all';
+    if (opt && opt.dataset.label) {
+      const m = /\(([^)]+)\)/.exec(opt.dataset.label);
+      if (m) {
+        const rel = m[1].toLowerCase();
+        if (/(daughter|son|child|kid)/.test(rel)) relationship = 'child';
+        else if (/(partner|wife|husband|spouse)/.test(rel)) relationship = 'partner';
+        else if (/(father|mother|dad|mom|parent)/.test(rel)) relationship = 'parent';
+        else if (/(friend)/.test(rel)) relationship = 'friend';
+        else if (/(team|company|colleague|founder|coworker)/.test(rel)) relationship = 'colleague';
+      }
+    }
+    LeafPrompts.openLibrary({
+      onPick: (prompt) => {
+        // Insert as a heading at the end, then a fresh text block under it for the answer
+        const idx = Composer.blocks.length;
+        Composer.add('heading', { html: prompt.text }, idx);
+        Composer.add('text', { html: '' }, idx + 1);
+        Composer.focusBlock(Composer.blocks[idx + 1].id);
+        showToast('Prompt added — start writing.');
+      },
+    });
+  }
+  window.openPrompts = openPrompts;
+
+  async function vaultPost() {
+    const post = Composer.serialize();
+    const hasContent = post.title.trim() || post.blocks.some(b =>
+      (b.html && b.html.trim()) || b.mediaId || (b.mediaIds && b.mediaIds.length)
+    );
+    if (!hasContent) { showToast('Add something before vaulting.'); return; }
+
+    // Resolve the dropdown selection (an ID) into both an id (for crypto)
+    // and a display label (for the post envelope).
+    const sel = document.getElementById('meta-recipient');
+    const recipientId = sel.value || '';
+    const recipientLabel = sel.options[sel.selectedIndex]?.dataset?.label || sel.options[sel.selectedIndex]?.textContent || '';
+    if (recipientId) {
+      post.meta = post.meta || {};
+      post.meta.recipient = recipientLabel;
+      post.meta.recipientIds = [recipientId];
+    }
+
+    showToast('Encrypting and sealing post…');
+    try {
+      await LeafVault.postSave(post);
+      showToast('Vaulted across 3 nodes. Cold key sealed.');
+      Composer.reset();
+      clearDraft();
+      refreshFeed();
+    } catch (e) {
+      showToast('Vaulting failed: ' + e.message);
+    }
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(window._tt);
+    window._tt = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  // Block count + autosave display
+  setInterval(() => {
+    document.getElementById('block-count').textContent = Composer.blocks.length;
+  }, 600);
+
+  // Mobile settings drawer
+  function openMobileSettings() {
+    document.getElementById('compose-rail').classList.add('mobile-open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeMobileSettings() {
+    document.getElementById('compose-rail').classList.remove('mobile-open');
+    document.body.style.overflow = '';
+  }
+  window.openMobileSettings = openMobileSettings;
+  window.closeMobileSettings = closeMobileSettings;
+
+  // ============= FEED =============
+  let FEED_URLS = [];
+  async function refreshFeed() {
+    FEED_URLS.forEach(u => URL.revokeObjectURL(u));
+    FEED_URLS = [];
+    const posts = await LeafVault.postList();
+    const feed = document.getElementById('feed');
+    if (!posts.length) {
+      feed.innerHTML = `
+        <div class="feed-empty">
+          <h3>No posts yet</h3>
+          <p>Once you vault a post, it'll appear here. Drop a video on this page to get started.</p>
+        </div>
+      `;
+      return;
+    }
+    const session = JSON.parse(localStorage.getItem('leaf-session') || '{}');
+    const author = session.name || 'You';
+    const initial = author.split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase();
+
+    const cards = await Promise.all(posts.slice(0, 8).map(async (p) => {
+      const blocksHtml = await Promise.all((p.blocks || []).map(b => renderPostBlock(b)));
+      return `
+        <article class="post-card">
+          <div class="post-head">
+            <div class="who">
+              <div class="av">${escapeHtml(initial)}</div>
+              <div>
+                <div class="name">${escapeHtml(author)}</div>
+                <div class="meta">${formatRel(p.updatedAt)} · for <strong>${shortRecipient(p.meta?.recipient)}</strong> · ${pkgName(p.meta?.package)}</div>
+              </div>
+            </div>
+            <div class="actions">
+              <button class="icon-btn" title="Edit" onclick="editPost('${p.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5Z"/></svg></button>
+              <button class="icon-btn" title="Delete" onclick="deletePost('${p.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>
+            </div>
+          </div>
+          ${p.title ? `<h3 class="post-title">${escapeHtml(p.title)}</h3>` : ''}
+          <div class="post-body">${blocksHtml.join('')}</div>
+          <div class="post-foot">
+            <div class="stats">
+              <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6Z"/></svg>3 fragments · A B C</span>
+              <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 12 12 15l3-3M21 12c0 5-4 9-9 9s-9-4-9-9 4-9 9-9 9 4 9 9Z"/></svg>${countMedia(p)} media</span>
+              <span>${(p.blocks || []).length} blocks</span>
+            </div>
+            <span class="muted" style="font-size: 12px;">Release: ${escapeHtml(p.meta?.release || 'on-trigger')}</span>
+          </div>
+        </article>
+      `;
+    }));
+    feed.innerHTML = cards.join('');
+  }
+
+  async function renderPostBlock(b) {
+    // `b.html` is sender-authored contentEditable output and can contain
+    // arbitrary pasted markup including event-handler attributes. Sanitize
+    // through the shared allowlist helper so a hostile paste can't run
+    // here or in any later renderer (recipient inbox, future preview).
+    const safe = (s) => (window.LeafSanitize && window.LeafSanitize.html)
+      ? window.LeafSanitize.html(s)
+      : String(s || '').replace(/[<>]/g, '');
+    if (b.type === 'text') return `<p>${safe(b.html)}</p>`;
+    if (b.type === 'heading') return `<h2>${stripTags(b.html || '')}</h2>`;
+    if (b.type === 'quote') return `<blockquote>${safe(b.html)}</blockquote>`;
+    if (b.type === 'list') return `<ul style="font-family:Fraunces,serif;font-size:16px;line-height:1.7;padding-left:22px;">${safe(b.html)}</ul>`;
+    if (b.type === 'divider') return `<hr/>`;
+    if (b.type === 'photo' && b.mediaId) {
+      try {
+        const blob = await LeafVault.vaultRetrieve(b.mediaId);
+        const url = URL.createObjectURL(blob); FEED_URLS.push(url);
+        return `<figure class="post-media"><img src="${url}" alt="" />${b.caption ? `<figcaption>${escapeHtml(b.caption)}</figcaption>` : ''}</figure>`;
+      } catch { return `<figure class="post-media inline"><div class="bk-loading">[photo]</div></figure>`; }
+    }
+    if (b.type === 'photo-grid' && b.mediaIds) {
+      const imgs = await Promise.all(b.mediaIds.map(async id => {
+        try { const bl = await LeafVault.vaultRetrieve(id); const u = URL.createObjectURL(bl); FEED_URLS.push(u); return `<img src="${u}" alt="" />`; }
+        catch { return ''; }
+      }));
+      return `<figure class="post-media"><div class="grid">${imgs.join('')}</div>${b.caption ? `<figcaption>${escapeHtml(b.caption)}</figcaption>` : ''}</figure>`;
+    }
+    if (b.type === 'video' && b.mediaId) {
+      try {
+        const blob = await LeafVault.vaultRetrieve(b.mediaId);
+        const url = URL.createObjectURL(blob); FEED_URLS.push(url);
+        return `<figure class="post-media"><video src="${url}" controls preload="metadata"></video>${b.caption ? `<figcaption>${escapeHtml(b.caption)}</figcaption>` : ''}</figure>`;
+      } catch { return ''; }
+    }
+    if (b.type === 'audio' && b.mediaId) {
+      try {
+        const blob = await LeafVault.vaultRetrieve(b.mediaId);
+        const url = URL.createObjectURL(blob); FEED_URLS.push(url);
+        return `<figure class="post-media inline" style="background:var(--brand-surface);color:var(--brand-surface-text);border-radius:14px;padding:18px;"><audio src="${url}" controls style="width:100%"></audio>${b.caption ? `<figcaption style="color:var(--brand-surface-text-soft);">${escapeHtml(b.caption)}</figcaption>` : ''}</figure>`;
+      } catch { return ''; }
+    }
+    return '';
+  }
+
+  function countMedia(p) {
+    return (p.blocks || []).reduce((n, b) => n + (b.mediaId ? 1 : (b.mediaIds ? b.mediaIds.length : 0)), 0);
+  }
+  function formatRel(iso) {
+    if (!iso) return 'just now';
+    const diff = Date.now() - new Date(iso).getTime();
+    const m = Math.floor(diff / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return m + 'm ago';
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + 'h ago';
+    const d = Math.floor(h / 24);
+    if (d < 7) return d + 'd ago';
+    return new Date(iso).toLocaleDateString();
+  }
+  function shortRecipient(r) {
+    if (!r) return 'unassigned';
+    return escapeHtml(r.split('(')[0].trim());
+  }
+  function pkgName(p) { return ({ ghost: 'Ghost', sentinel: 'Sentinel', sarcophagus: 'Sarcophagus' })[p] || 'Sentinel'; }
+  function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function stripTags(s) { return String(s || '').replace(/<[^>]+>/g, ''); }
+
+  async function deletePost(id) {
+    if (!confirm('Wipe this post (and any media unique to it) from all 3 nodes?')) return;
+    await LeafVault.postDelete(id);
+    showToast('Wiped from all 3 nodes.');
+    refreshFeed();
+  }
+  async function editPost(id) {
+    const p = await LeafVault.postRetrieve(id);
+    if (!p) return;
+    Composer.title = p.title || '';
+    document.getElementById('compose-title').value = Composer.title;
+    Composer.meta = p.meta || Composer.meta;
+    document.getElementById('meta-recipient').value = Composer.meta.recipient || '';
+    document.getElementById('meta-package').value = Composer.meta.package || 'sentinel';
+    document.getElementById('meta-release').value = Composer.meta.release || 'on-trigger';
+    document.getElementById('meta-note').value = Composer.meta.note || '';
+    // Hydrate media URLs on blocks
+    const blocks = await Promise.all((p.blocks || []).map(async (b) => {
+      if (b.mediaId) {
+        try { const bl = await LeafVault.vaultRetrieve(b.mediaId); b._url = URL.createObjectURL(bl); } catch {}
+      } else if (b.mediaIds) {
+        b.urls = await Promise.all(b.mediaIds.map(async id => {
+          try { const bl = await LeafVault.vaultRetrieve(id); return URL.createObjectURL(bl); } catch { return ''; }
+        }));
+      }
+      return b;
+    }));
+    Composer.blocks = blocks.length ? blocks : [{ id: 'b_' + Math.random().toString(36).slice(2), type: 'text', html: '' }];
+    Composer.id = p.id;
+    Composer.render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast('Loaded into composer — re-vault to save changes.');
+  }
+
+  refreshFeed();
+
+  // Load post for editing if ?edit=ID is present, OR pre-fill from URL params
+  // when arriving from /recipient.html, /schedule.html, etc.
+  (async function () {
+    const params = new URLSearchParams(location.search);
+    const editId = params.get('edit');
+    if (editId) {
+      setTimeout(() => editPost(editId), 100);
+      return;
+    }
+
+    // Pre-fill recipient from ?recipient=<id>
+    const preRecipient = params.get('recipient');
+    if (preRecipient) {
+      // Wait for the dropdown to populate
+      const tryFill = (attempts = 0) => {
+        const sel = document.getElementById('meta-recipient');
+        const opt = sel.querySelector('option[value="' + preRecipient + '"]');
+        if (opt) {
+          sel.value = preRecipient;
+          Composer.meta.recipient = preRecipient;
+          showToast('Composing for ' + opt.textContent.split('(')[0].trim());
+        } else if (attempts < 10) {
+          setTimeout(() => tryFill(attempts + 1), 100);
+        }
+      };
+      tryFill();
+    }
+
+    // Pre-fill release date from ?release=<value>
+    const preRelease = params.get('release');
+    if (preRelease) {
+      const sel = document.getElementById('meta-release');
+      const dateInput = document.getElementById('meta-release-date');
+      if (preRelease === 'on-trigger' || preRelease === 'draft') {
+        sel.value = preRelease;
+        Composer.meta.release = preRelease;
+        onReleaseChange(sel);
+      } else if (preRelease.startsWith('annual-')) {
+        sel.value = 'annual';
+        dateInput.value = preRelease.replace('annual-', '');
+        dateInput.style.display = 'block';
+        Composer.meta.release = preRelease;
+        onCustomDate(dateInput);
+      } else if (/^\d{4}-\d{2}-\d{2}$/.test(preRelease)) {
+        sel.value = 'custom-date';
+        dateInput.value = preRelease;
+        dateInput.style.display = 'block';
+        Composer.meta.release = preRelease;
+        onCustomDate(dateInput);
+      }
+    }
+
+    // Welcome banner from onboarding wizard
+    if (params.get('welcome')) {
+      setTimeout(() => showToast('Welcome to the composer. Type, drop in media, or press / for the block menu.'), 400);
+    }
+  })();
+</script>
+
+</body>
+</html>

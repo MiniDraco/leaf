@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Welcome · Leaf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="app-shared.css" />
+<script src="config.js"></script>
+<script src="supabase-client.js"></script>
+<style>
+  body {
+    background: var(--bg);
+    min-height: 100vh;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+  }
+
+  header.welcome-top {
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    backdrop-filter: blur(14px);
+  }
+  header.welcome-top .row {
+    max-width: 920px; margin: 0 auto; padding: 18px 28px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .skip {
+    font-size: 13px; color: var(--ink-mute); text-decoration: none;
+  }
+  .skip:hover { color: var(--ink); }
+
+  main.wiz {
+    max-width: 720px; width: 100%; margin: 0 auto;
+    padding: 48px 28px 80px;
+  }
+  @media (max-width: 720px) { main.wiz { padding: 28px 20px 48px; } }
+
+  /* Stepper */
+  .stepper {
+    display: flex; gap: 8px; margin-bottom: 36px; justify-content: center;
+  }
+  .step-dot {
+    width: 36px; height: 4px; border-radius: 999px; background: var(--bg-2);
+    transition: background .3s;
+  }
+  .step-dot.done { background: var(--leaf-bright); }
+  .step-dot.now { background: var(--leaf); }
+
+  .step-label {
+    text-align: center; font-size: 12px; color: var(--ink-mute);
+    letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600;
+    margin-bottom: 18px;
+  }
+
+  /* Card */
+  .step-card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 22px;
+    padding: 48px; box-shadow: var(--shadow);
+    display: none;
+    animation: fadeIn .35s ease;
+  }
+  .step-card.on { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @media (max-width: 720px) { .step-card { padding: 32px 22px; } }
+
+  .seal {
+    width: 56px; height: 56px; border-radius: 16px; margin: 0 auto 22px;
+    display: grid; place-items: center;
+    background: color-mix(in srgb, var(--leaf-bright) 20%, transparent);
+    color: var(--leaf-deep);
+  }
+  @media (prefers-color-scheme: dark) { .seal { color: var(--leaf-bright); } }
+  .seal svg { width: 24px; height: 24px; }
+
+  h1.step-title {
+    font-family: 'Fraunces', serif; font-weight: 400;
+    font-size: clamp(28px, 4vw, 36px); letter-spacing: -0.025em; line-height: 1.05;
+    text-align: center; margin: 0 0 12px;
+  }
+  h1.step-title em { font-style: italic; color: var(--leaf); }
+  .step-lede {
+    text-align: center; color: var(--ink-soft); font-size: 16px; line-height: 1.55;
+    margin: 0 auto 28px; max-width: 480px;
+  }
+
+  /* Welcome step */
+  .pillars {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+    margin: 28px 0 32px;
+  }
+  @media (max-width: 600px) { .pillars { grid-template-columns: 1fr; } }
+  .pillar {
+    border: 1px solid var(--line); border-radius: 14px; padding: 16px;
+    background: var(--bg-2);
+  }
+  .pillar svg { width: 18px; height: 18px; color: var(--leaf); margin-bottom: 8px; }
+  .pillar h4 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 14.5px; margin: 0 0 4px; }
+  .pillar p { margin: 0; font-size: 12.5px; color: var(--ink-soft); line-height: 1.45; }
+
+  /* Passphrase step */
+  .pwd-row { position: relative; margin-bottom: 6px; }
+  .pwd-row .eye {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    background: transparent; border: 0; cursor: pointer; color: var(--ink-mute);
+    padding: 4px;
+  }
+  .pwd-row input { padding-right: 40px; }
+
+  .pwd-strength {
+    height: 4px; border-radius: 999px; background: var(--bg-2); overflow: hidden;
+    margin-top: 6px;
+  }
+  .pwd-strength .bar { height: 100%; width: 0; background: var(--rose); transition: width .25s, background .25s; }
+
+  .check-warning {
+    background: color-mix(in srgb, var(--amber) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--amber) 30%, transparent);
+    border-radius: 12px; padding: 16px;
+    display: grid; grid-template-columns: 22px 1fr; gap: 12px;
+    margin-top: 14px;
+  }
+  .check-warning svg { width: 18px; height: 18px; color: var(--amber); margin-top: 2px; }
+  .check-warning b { font-family: 'Fraunces', serif; font-weight: 500; font-size: 14px; display: block; margin-bottom: 4px; }
+  .check-warning p { margin: 0; font-size: 13px; color: var(--ink-soft); line-height: 1.5; }
+
+  /* Recipient step */
+  .recipient-form { display: flex; flex-direction: column; gap: 14px; }
+
+  /* Style step */
+  .style-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 24px; }
+  @media (max-width: 600px) { .style-options { grid-template-columns: 1fr; } }
+  .style-tile {
+    border: 1px solid var(--line); border-radius: 14px; padding: 18px;
+    background: var(--bg-2); cursor: pointer; transition: border .2s, background .2s;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .style-tile:hover { background: var(--paper); }
+  .style-tile.on { border-color: var(--leaf); background: color-mix(in srgb, var(--leaf-bright) 12%, var(--paper)); }
+  .style-tile .ic-row { display: flex; align-items: center; gap: 10px; }
+  .style-tile .ic { width: 32px; height: 32px; border-radius: 9px; background: var(--paper); display: grid; place-items: center; color: var(--leaf-deep); }
+  @media (prefers-color-scheme: dark) { .style-tile .ic { color: var(--leaf-bright); } }
+  .style-tile h5 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 15px; margin: 0; }
+  .style-tile p { margin: 0; font-size: 12.5px; color: var(--ink-soft); line-height: 1.5; }
+
+  /* Cadence step */
+  .cadence-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 18px 0 6px; }
+  @media (max-width: 600px) { .cadence-grid { grid-template-columns: repeat(2, 1fr); } }
+  .cad-tile {
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 10px;
+    text-align: center; cursor: pointer; transition: border .15s, background .15s;
+    background: var(--paper);
+  }
+  .cad-tile:hover { background: var(--bg-2); }
+  .cad-tile.on { border-color: var(--leaf); background: color-mix(in srgb, var(--leaf-bright) 12%, var(--paper)); }
+  .cad-tile .big { font-family: 'Fraunces', serif; font-size: 19px; line-height: 1; letter-spacing: -0.01em; margin-bottom: 4px; }
+  .cad-tile .lab { font-size: 11.5px; color: var(--ink-mute); }
+
+  /* Done step */
+  .done-stage {
+    text-align: center;
+    padding: 24px 0;
+  }
+  .done-stage .glyph-big {
+    width: 72px; height: 72px; margin: 0 auto 18px;
+    border-radius: 24px;
+    background: linear-gradient(135deg, var(--brand-avatar-start), var(--brand-avatar-end));
+    color: var(--brand-surface-text); display: grid; place-items: center;
+  }
+  .done-stage .glyph-big svg { width: 32px; height: 32px; }
+  .done-summary {
+    background: var(--bg-2); border-radius: 14px; padding: 22px;
+    text-align: left; margin: 24px 0 28px;
+  }
+  .done-summary .row {
+    display: grid; grid-template-columns: 24px 1fr; gap: 12px;
+    padding: 8px 0;
+    font-size: 14px;
+  }
+  .done-summary .row svg { width: 14px; height: 14px; color: var(--leaf); margin-top: 4px; }
+  .done-summary .row b { font-family: 'Fraunces', serif; font-weight: 500; }
+
+  /* Buttons */
+  .step-actions {
+    display: flex; gap: 12px; margin-top: 32px; align-items: center;
+  }
+  .step-actions .spacer { flex: 1; }
+  .step-actions .btn { padding: 13px 24px; }
+
+  .btn-back {
+    background: transparent; border: 0; color: var(--ink-soft); cursor: pointer;
+    font: inherit; font-size: 14px;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 10px 16px; border-radius: 999px;
+  }
+  .btn-back:hover { background: var(--bg-2); color: var(--ink); }
+
+  /* Skip footer */
+  footer.welcome-foot {
+    text-align: center; padding: 28px 28px 36px;
+    color: var(--ink-mute); font-size: 13px;
+    border-top: 1px solid var(--line);
+  }
+  footer.welcome-foot a { color: var(--ink-soft); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<header class="welcome-top">
+  <div class="row">
+    <a class="brand" href="dashboard.html">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z"/><path d="M5 21c4-8 9-12 15-15"/>
+      </svg>
+      leaf
+    </a>
+    <a class="skip" href="dashboard.html?skipped=1">Skip for now →</a>
+  </div>
+</header>
+
+<main class="wiz">
+  <div class="step-label" id="step-label">Step 1 of 5</div>
+  <div class="stepper" aria-hidden="true">
+    <div class="step-dot now"></div>
+    <div class="step-dot"></div>
+    <div class="step-dot"></div>
+    <div class="step-dot"></div>
+    <div class="step-dot"></div>
+  </div>
+
+  <!-- STEP 1 — WELCOME -->
+  <section class="step-card on" data-step="1">
+    <div class="seal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z"/><path d="M5 21c4-8 9-12 15-15"/></svg>
+    </div>
+    <h1 class="step-title">Welcome, <em id="welcome-name">friend</em>.</h1>
+    <p class="step-lede">Five short steps to get your vault ready. We'll set your encryption passphrase, add one person you'd want to reach, and you'll be good to record.</p>
+
+    <div class="pillars">
+      <div class="pillar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 11v3M9 8V6a3 3 0 0 1 6 0v2"/><rect x="6" y="11" width="12" height="9" rx="2"/></svg>
+        <h4>Encrypted on this device</h4>
+        <p>Nothing decryptable ever leaves you. Even we can't read your messages.</p>
+      </div>
+      <div class="pillar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <h4>Three independent nodes</h4>
+        <p>Your archive lives in three places. Any single failure is recoverable.</p>
+      </div>
+      <div class="pillar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 6v6l4 2"/><circle cx="12" cy="12" r="10"/></svg>
+        <h4>90-day Stasis Clause</h4>
+        <p>From a missed signal to anything irreversible: at least 15 months.</p>
+      </div>
+    </div>
+
+    <div class="step-actions">
+      <span class="spacer"></span>
+      <button class="btn btn-leaf btn-lg" onclick="goTo(2)">
+        Let's begin
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- STEP 2 — PASSPHRASE -->
+  <section class="step-card" data-step="2">
+    <div class="seal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 11v3M9 8V6a3 3 0 0 1 6 0v2"/><rect x="6" y="11" width="12" height="9" rx="2"/></svg>
+    </div>
+    <h1 class="step-title">Set your <em>master passphrase</em>.</h1>
+    <p class="step-lede">This is the key that encrypts every message you'll vault. Choose something only you would know — a sentence you remember, a phrase from a song, an inside joke. Spaces are allowed and encouraged.</p>
+
+    <form id="passphrase-form" onsubmit="event.preventDefault(); savePassphrase();">
+      <div class="field" style="margin-bottom: 14px;">
+        <label for="pp1">Passphrase</label>
+        <div class="pwd-row">
+          <input type="password" id="pp1" required minlength="8" placeholder="At least 8 characters — longer is stronger" autocomplete="new-password" autofocus />
+          <button type="button" class="eye" onclick="togglePwd('pp1')" aria-label="Show passphrase">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div class="pwd-strength"><div class="bar" id="pp-bar"></div></div>
+      </div>
+
+      <div class="field">
+        <label for="pp2">Confirm</label>
+        <div class="pwd-row">
+          <input type="password" id="pp2" required minlength="8" autocomplete="new-password" />
+          <button type="button" class="eye" onclick="togglePwd('pp2')" aria-label="Show passphrase">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="check-warning">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+        <div>
+          <b>We can't reset this — that's the whole point.</b>
+          <p>Your passphrase derives the key that protects your vault. We never see it. If you forget it without an active recovery option, your data is gone. You'll set up recovery in a later step.</p>
+        </div>
+      </div>
+
+      <div class="step-actions">
+        <button type="button" class="btn-back" onclick="goTo(1)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          Back
+        </button>
+        <span class="spacer"></span>
+        <button type="submit" class="btn btn-leaf btn-lg">
+          Set passphrase
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- STEP 3 — STYLE -->
+  <section class="step-card" data-step="3">
+    <div class="seal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
+    </div>
+    <h1 class="step-title">How do you want to <em>begin</em>?</h1>
+    <p class="step-lede">There's no wrong answer. You can mix and match later — this just decides the first thing we'll show you.</p>
+
+    <div class="style-options" id="style-options">
+      <button type="button" class="style-tile" data-style="written">
+        <div class="ic-row">
+          <div class="ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg></div>
+          <h5>I'll write</h5>
+        </div>
+        <p>Long letters, short notes, a slow conversation across time. Calm pages.</p>
+      </button>
+      <button type="button" class="style-tile" data-style="recorded">
+        <div class="ic-row">
+          <div class="ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></div>
+          <h5>I'll record</h5>
+        </div>
+        <p>Video and voice, the way you actually sound. Easier than you think.</p>
+      </button>
+      <button type="button" class="style-tile" data-style="archive">
+        <div class="ic-row">
+          <div class="ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z"/><circle cx="12" cy="13" r="4"/></svg></div>
+          <h5>I'll bring photos</h5>
+        </div>
+        <p>An archive of moments — albums, scans, a whole life worth keeping.</p>
+      </button>
+      <button type="button" class="style-tile" data-style="mix">
+        <div class="ic-row">
+          <div class="ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z"/></svg></div>
+          <h5>A bit of everything</h5>
+        </div>
+        <p>Words, voice, video, photos — woven together as the moment calls for.</p>
+      </button>
+    </div>
+
+    <div class="step-actions">
+      <button type="button" class="btn-back" onclick="goTo(2)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Back
+      </button>
+      <span class="spacer"></span>
+      <button class="btn btn-leaf btn-lg" onclick="goTo(4)">
+        Next
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- STEP 4 — FIRST RECIPIENT -->
+  <section class="step-card" data-step="4">
+    <div class="seal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>
+    </div>
+    <h1 class="step-title">One person, to <em>start</em>.</h1>
+    <p class="step-lede">Add the first person you'd want to leave something for. You can add more anytime, including very close to never. They won't be contacted now.</p>
+
+    <form class="recipient-form" id="recipient-form" onsubmit="event.preventDefault(); saveRecipient();">
+      <div class="field-row">
+        <div class="field">
+          <label for="r-name">Their name</label>
+          <input type="text" id="r-name" required placeholder="Maya Wells" />
+        </div>
+        <div class="field">
+          <label for="r-rel">Relationship</label>
+          <input type="text" id="r-rel" placeholder="daughter · friend · executor" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="r-email">Their email</label>
+        <input type="email" id="r-email" required placeholder="they@example.com" />
+        <span class="help">Used to deliver — not contacted until a release event fires.</span>
+      </div>
+      <div class="field">
+        <label for="r-pkg">How would you like it to arrive?</label>
+        <select id="r-pkg">
+          <option value="ghost">Ghost — a digital link in their inbox</option>
+          <option value="sentinel" selected>Sentinel — a printed letter with a QR for video</option>
+          <option value="sarcophagus">Sarcophagus — a physical drive, by courier</option>
+        </select>
+      </div>
+
+      <div class="step-actions">
+        <button type="button" class="btn-back" onclick="goTo(3)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          Back
+        </button>
+        <span class="spacer"></span>
+        <button type="button" class="btn-back" onclick="goTo(5)">Skip — I'll add later</button>
+        <button type="submit" class="btn btn-leaf btn-lg">
+          Add &amp; continue
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- STEP 5 — CADENCE / DONE -->
+  <section class="step-card" data-step="5">
+    <div class="done-stage">
+      <div class="glyph-big">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z"/><path d="M5 21c4-8 9-12 15-15"/></svg>
+      </div>
+      <h1 class="step-title">You're <em>ready</em>.</h1>
+      <p class="step-lede">One last thing — how often should we check in with you?</p>
+
+      <div class="cadence-grid" id="cadence-grid">
+        <button type="button" class="cad-tile" data-cad="weekly"><div class="big">Weekly</div><div class="lab">Most attentive</div></button>
+        <button type="button" class="cad-tile" data-cad="monthly"><div class="big">Monthly</div><div class="lab">Most popular</div></button>
+        <button type="button" class="cad-tile on" data-cad="quarterly"><div class="big">Quarterly</div><div class="lab">Default</div></button>
+        <button type="button" class="cad-tile" data-cad="yearly"><div class="big">Yearly</div><div class="lab">Lightest touch</div></button>
+      </div>
+
+      <div class="done-summary" id="done-summary"></div>
+
+      <div class="step-actions">
+        <button type="button" class="btn-back" onclick="goTo(4)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          Back
+        </button>
+        <span class="spacer"></span>
+        <button class="btn btn-leaf btn-lg" onclick="finish()">
+          Open the composer
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="welcome-foot">
+  Need help? <a href="mailto:hello@example.com" data-brand="support">hello@example.com</a> · <a href="dashboard.html?skipped=1">Skip onboarding</a>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script src="vault-crypto.js"></script>
+<script src="recipients-store.js"></script>
+<script>
+  // Auth check
+  if (!localStorage.getItem('leaf-session')) location.href = 'login.html';
+
+  // Greet by name
+  (function () {
+    const s = JSON.parse(localStorage.getItem('leaf-session') || 'null');
+    if (s?.name) {
+      document.getElementById('welcome-name').textContent = s.name.split(' ')[0];
+    }
+  })();
+
+  // ============ WIZARD STATE ============
+  let CURRENT_STEP = 1;
+  const TOTAL = 5;
+  const STATE = { passphrase: false, style: 'mix', recipientId: null, cadence: 'quarterly' };
+
+  function goTo(n) {
+    if (n < 1 || n > TOTAL) return;
+    CURRENT_STEP = n;
+    document.querySelectorAll('.step-card').forEach(c => c.classList.toggle('on', +c.dataset.step === n));
+    document.querySelectorAll('.step-dot').forEach((d, i) => {
+      d.classList.toggle('done', i + 1 < n);
+      d.classList.toggle('now', i + 1 === n);
+    });
+    document.getElementById('step-label').textContent = `Step ${n} of ${TOTAL}`;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (n === TOTAL) updateSummary();
+  }
+  window.goTo = goTo;
+
+  function togglePwd(id) {
+    const i = document.getElementById(id);
+    i.type = i.type === 'password' ? 'text' : 'password';
+  }
+  window.togglePwd = togglePwd;
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(window._tt);
+    window._tt = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  // Passphrase strength
+  document.getElementById('pp1').addEventListener('input', (e) => {
+    const v = e.target.value;
+    let score = 0;
+    if (v.length >= 8) score++;
+    if (v.length >= 12) score++;
+    if (v.length >= 16) score++;
+    if (/[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
+    if (/\d/.test(v) || /[^A-Za-z0-9]/.test(v)) score++;
+    const pct = (score / 5) * 100;
+    const bar = document.getElementById('pp-bar');
+    bar.style.width = pct + '%';
+    bar.style.background = score < 2 ? 'var(--rose)' : score < 4 ? 'var(--amber)' : 'var(--leaf)';
+  });
+
+  async function savePassphrase() {
+    const p1 = document.getElementById('pp1').value;
+    const p2 = document.getElementById('pp2').value;
+    if (p1 !== p2) { showToast("Passphrases don't match."); return; }
+    if (p1.length < 8) { showToast('Need at least 8 characters.'); return; }
+    try {
+      await LeafVault.setupPassphrase(p1);
+      STATE.passphrase = true;
+      showToast('Passphrase set.');
+      goTo(3);
+    } catch (e) {
+      showToast(e.message || 'Could not set passphrase.');
+    }
+  }
+  window.savePassphrase = savePassphrase;
+
+  // Style selection
+  document.querySelectorAll('.style-tile').forEach(t => {
+    t.addEventListener('click', () => {
+      document.querySelectorAll('.style-tile').forEach(x => x.classList.toggle('on', x === t));
+      STATE.style = t.dataset.style;
+    });
+  });
+  // Default selection visual
+  document.querySelector('.style-tile[data-style="mix"]').classList.add('on');
+
+  // Recipient save
+  async function saveRecipient() {
+    const data = {
+      name: document.getElementById('r-name').value.trim(),
+      relationship: document.getElementById('r-rel').value.trim(),
+      email: document.getElementById('r-email').value.trim(),
+      pkg: document.getElementById('r-pkg').value,
+      verify: 'passphrase',
+      release: 'on-trigger',
+    };
+    if (!data.name || !data.email) { showToast('Name and email are needed.'); return; }
+    try {
+      const r = await LeafRecipients.create(data);
+      STATE.recipientId = r.id;
+      showToast('Recipient added.');
+      goTo(5);
+    } catch (e) {
+      showToast(e.message || 'Could not add recipient.');
+    }
+  }
+  window.saveRecipient = saveRecipient;
+
+  // Cadence
+  document.querySelectorAll('.cad-tile').forEach(t => {
+    t.addEventListener('click', () => {
+      document.querySelectorAll('.cad-tile').forEach(x => x.classList.toggle('on', x === t));
+      STATE.cadence = t.dataset.cad;
+      updateSummary();
+    });
+  });
+
+  function updateSummary() {
+    const map = { weekly: 'every week', monthly: 'every month', quarterly: 'every 3 months', yearly: 'once a year' };
+    const lines = [
+      { k: 'Encryption', v: STATE.passphrase ? 'Passphrase set · PBKDF2-SHA256 (600k iterations)' : 'Demo mode (no passphrase yet)' },
+      { k: 'First recipient', v: STATE.recipientId ? document.getElementById('r-name').value : '—' },
+      { k: 'Check-in cadence', v: 'We\'ll ask ' + (map[STATE.cadence] || 'every 3 months') },
+      { k: 'Stasis grace', v: '90 days from a missed check-in to anything irreversible' },
+    ];
+    // l.v for the "First recipient" row is a user-typed name read straight
+    // from the wizard input. Pre-Round-10 it was interpolated raw, so a
+    // hostile clipboard-paste during onboarding gave us a self-XSS path.
+    // l.k is hardcoded; escape both anyway to make the template robust to
+    // future additions.
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    document.getElementById('done-summary').innerHTML = lines.map(l => `
+      <div class="row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 12 2 2 4-4"/></svg>
+        <div><b>${esc(l.k)}</b><div class="muted" style="font-size: 13px; margin-top: 2px;">${esc(l.v)}</div></div>
+      </div>
+    `).join('');
+  }
+
+  async function finish() {
+    // Persist state — cadence into account preferences would happen here in real mode
+    localStorage.setItem('leaf-onboarded', '1');
+    localStorage.setItem('leaf-cadence', STATE.cadence);
+    showToast('All set. Opening the composer.');
+    setTimeout(() => location.href = 'recorder.html?welcome=1', 600);
+  }
+  window.finish = finish;
+
+  // Mark this as the welcome page so dashboard knows not to redirect back
+  sessionStorage.setItem('leaf-on-welcome', '1');
+</script>
+
+</body>
+</html>

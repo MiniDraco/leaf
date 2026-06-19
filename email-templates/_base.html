@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="x-apple-disable-message-reformatting" />
+<title>{{subject}}</title>
+<style>
+  /* Email-safe CSS — table-based for older clients, with overrides for modern */
+  body { margin:0; padding:0; background:#f6f4ee; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; color:#1c2b22; }
+  a { color:#4f6b4f; text-decoration:none; }
+  .wrap { width:100%; background:#f6f4ee; padding:32px 16px; }
+  .card { max-width:560px; margin:0 auto; background:#fdfcf7; border:1px solid #d8d4c5; border-radius:18px; overflow:hidden; }
+  .header { padding:28px 32px 0; }
+  .brand { font-family:Georgia,'Fraunces',serif; font-weight:500; font-size:20px; letter-spacing:-0.01em; color:#1c2b22; }
+  .glyph { display:inline-block; width:18px; height:18px; vertical-align:-3px; margin-right:6px; }
+  .body { padding:24px 32px 32px; }
+  h1 { font-family:Georgia,'Fraunces',serif; font-weight:400; font-size:26px; line-height:1.15; letter-spacing:-0.02em; margin:0 0 14px; color:#1c2b22; }
+  p { font-size:15px; line-height:1.6; color:#4a594f; margin:0 0 14px; }
+  .btn { display:inline-block; background:#1c2b22; color:#fdfcf7 !important; padding:12px 22px; border-radius:999px; font-size:14.5px; font-weight:500; text-decoration:none; margin:18px 0; }
+  .btn-leaf { background:#2f4632; }
+  .quote { background:#ecebe2; border-radius:12px; padding:14px 18px; font-family:Georgia,serif; font-style:italic; color:#1c2b22; margin:18px 0; }
+  .footer { padding:20px 32px 28px; border-top:1px solid #ecebe2; font-size:12px; color:#7d8a82; }
+  .footer a { color:#7d8a82; }
+  .small { font-size:12px; color:#7d8a82; }
+  .accent-bar { height:4px; background:linear-gradient(90deg,#4f6b4f,#b8854a); }
+  @media (prefers-color-scheme: dark) {
+    body, .wrap { background:#11160f !important; }
+    .card { background:#181d16 !important; border-color:#2a3127 !important; }
+    h1 { color:#ebe7d8 !important; }
+    p { color:#b9bdaf !important; }
+    .quote { background:#161c14 !important; color:#ebe7d8 !important; }
+    .footer { color:#7a8276 !important; border-color:#232a20 !important; }
+  }
+</style>
+</head>
+<body>
+  <table role="presentation" class="wrap" width="100%" cellspacing="0" cellpadding="0" border="0">
+    <tr><td>
+      <table role="presentation" class="card" cellspacing="0" cellpadding="0" border="0" align="center">
+        <tr><td class="accent-bar"></td></tr>
+        <tr><td class="header">
+          <span class="brand">
+            <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="#4f6b4f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z"/><path d="M5 21c4-8 9-12 15-15"/>
+            </svg>
+            {{brandName}}
+          </span>
+        </td></tr>
+        <tr><td class="body">
+          {{content}}
+        </td></tr>
+        <tr><td class="footer">
+          You're receiving this because you have a vault at {{brandName}}. If you didn't expect this email, please <a href="{{supportUrl}}">contact us</a> — we'll look into it.
+          <br/><br/>
+          {{companyLegalName}} · {{headquartersCity}}
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

@@ -1,0 +1,797 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dashboard · Leaf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="app-shared.css" />
+<script src="config.js"></script>
+<script src="supabase-client.js"></script>
+<style>
+  .grid-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 22px; margin-top: 22px; }
+  @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 22px; }
+  @media (max-width: 880px) { .grid-3 { grid-template-columns: 1fr; } }
+
+  /* Welcome banner — uses always-dark brand surface so cream text stays
+     readable in both light and dark mode (--leaf-deep flips to a light sage
+     in dark mode, which would erase the cream copy). */
+  .welcome {
+    background:
+      radial-gradient(40% 100% at 0% 100%, var(--brand-surface-glow-1), transparent 60%),
+      radial-gradient(40% 100% at 100% 0%, var(--brand-surface-glow-2), transparent 60%),
+      linear-gradient(135deg, var(--brand-surface), var(--brand-surface-end));
+    color: var(--brand-surface-text); border-radius: 22px; padding: 32px 36px;
+    display: flex; gap: 28px; align-items: center; justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .welcome h1 { font-family: 'Fraunces', serif; font-weight: 400; font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; color: var(--brand-surface-text); }
+  .welcome p { color: var(--brand-surface-text-soft); margin: 0; max-width: 480px; }
+  .welcome .btn-primary { background: var(--brand-surface-text); color: var(--brand-surface); }
+  .welcome .btn-primary:hover { background: #fff; }
+  @media (max-width: 720px) { .welcome { flex-direction: column; align-items: flex-start; padding: 24px; } }
+
+  /* Status panel */
+  .status-rows { display: flex; flex-direction: column; }
+  .status-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 0; border-top: 1px solid var(--line-soft);
+  }
+  .status-row:first-child { border-top: 0; }
+  .status-row .ic {
+    width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+    display: grid; place-items: center;
+    background: color-mix(in srgb, var(--leaf-bright) 20%, transparent);
+    color: var(--leaf-deep);
+  }
+  @media (prefers-color-scheme: dark) { .status-row .ic { color: var(--leaf-bright); } }
+  .status-row .ic.amber { background: color-mix(in srgb, var(--amber) 20%, transparent); color: var(--amber); }
+  .status-row .ic svg { width: 16px; height: 16px; }
+  .status-row .label { font-size: 13.5px; color: var(--ink-soft); }
+  .status-row .val { font-family: 'Fraunces', serif; font-size: 17px; letter-spacing: -0.01em; margin-top: 2px; }
+
+  /* Recent activity */
+  .activity { display: flex; flex-direction: column; gap: 0; }
+  .act {
+    display: grid; grid-template-columns: 32px 1fr auto; gap: 14px; align-items: center;
+    padding: 14px 0; border-top: 1px solid var(--line-soft);
+  }
+  .act:first-child { border-top: 0; }
+  .act .av {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: color-mix(in srgb, var(--leaf) 12%, transparent);
+    color: var(--leaf-deep); display: grid; place-items: center;
+  }
+  @media (prefers-color-scheme: dark) { .act .av { color: var(--leaf-bright); } }
+  .act .av svg { width: 14px; height: 14px; }
+  .act .text { font-size: 14px; }
+  .act .text small { display: block; color: var(--ink-mute); font-size: 12.5px; margin-top: 2px; }
+  .act .when { font-size: 12.5px; color: var(--ink-mute); }
+
+  /* Check-in card */
+  .checkin {
+    background: linear-gradient(135deg, var(--paper), color-mix(in srgb, var(--leaf-bright) 8%, var(--paper)));
+    border: 1px solid var(--line); border-radius: 16px; padding: 24px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .checkin .pulse {
+    display: inline-flex; align-items: center; gap: 8px;
+    color: var(--leaf); font-size: 12px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.12em;
+  }
+  .checkin .pulse .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--leaf); animation: blip 1.8s ease-in-out infinite; }
+  @keyframes blip { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+  .checkin h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+  .checkin p { color: var(--ink-soft); font-size: 14px; margin: 0; }
+  .checkin .next { font-size: 12.5px; color: var(--ink-mute); }
+
+  /* Vault cards */
+  .vault-card {
+    border: 1px solid var(--line); border-radius: 14px; padding: 20px;
+    background: var(--paper); display: flex; flex-direction: column; gap: 10px;
+    transition: transform .2s, box-shadow .2s;
+  }
+  .vault-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .vault-card .cover {
+    aspect-ratio: 16/9; border-radius: 10px; overflow: hidden;
+    background: linear-gradient(135deg, var(--brand-avatar-start), var(--brand-avatar-end));
+    position: relative; display: grid; place-items: center; color: rgba(255,255,255,.85);
+    font-family: 'Fraunces', serif; font-style: italic; font-size: 22px;
+  }
+  .vault-card .cover.gold { background: linear-gradient(135deg, #c89c5d, #6c4e29); }
+  .vault-card .cover.dusk { background: linear-gradient(135deg, #6e7b8b, #1f2a36); }
+  .vault-card h4 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 17px; margin: 4px 0 0; letter-spacing: -0.01em; }
+  .vault-card .meta { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-mute); }
+  .vault-card .meta .sep { width: 3px; height: 3px; border-radius: 50%; background: var(--ink-mute); }
+
+  /* Progress */
+  .progress {
+    height: 6px; background: var(--bg-2); border-radius: 999px; overflow: hidden;
+  }
+  .progress span { display: block; height: 100%; background: linear-gradient(90deg, var(--leaf-bright), var(--leaf)); border-radius: 999px; }
+
+  /* Section title */
+  .row-head { display: flex; align-items: center; justify-content: space-between; margin: 36px 0 16px; }
+  .row-head h2 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+  .row-head a { font-size: 13.5px; color: var(--leaf); text-decoration: none; }
+
+  /* Vault health card */
+  .vault-health { margin-top: 22px; padding: 22px 24px; }
+  .vault-health .vh-row { display: flex; align-items: center; gap: 22px; }
+  .vault-health .vh-gauge { position: relative; width: 64px; height: 64px; flex-shrink: 0; }
+  .vault-health .vh-pct {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font-family: 'Fraunces', serif; font-size: 18px; font-weight: 500;
+  }
+  .vault-health .vh-pct small { font-size: 10px; color: var(--ink-mute); margin-left: 1px; }
+  .vault-health .vh-text { flex: 1; min-width: 0; }
+  .vault-health h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 17px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .vault-health .muted { font-size: 13.5px; color: var(--ink-soft); margin: 0; }
+  .vault-health .vh-actions { display: grid; gap: 8px; margin-top: 16px; }
+  .vault-health .vh-actions:empty { display: none; }
+  .vault-health .vh-act {
+    display: grid; grid-template-columns: 24px 1fr auto; gap: 12px; align-items: center;
+    padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px;
+    text-decoration: none; color: var(--ink); background: var(--bg);
+    font-size: 13.5px;
+  }
+  .vault-health .vh-act:hover { border-color: var(--leaf); background: color-mix(in srgb, var(--leaf-bright) 8%, var(--bg)); }
+  .vault-health .vh-act .vh-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--amber, #b8884a); justify-self: center;
+  }
+  .vault-health .vh-act .vh-dot.warn { background: var(--rose, #b8584a); }
+  .vault-health .vh-act .vh-arrow { color: var(--ink-mute); font-size: 16px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" aria-label="Search" placeholder="Search messages, recipients, dates…" />
+      </div>
+      <div class="hstack">
+        <a class="btn btn-ghost btn-sm" href="settings.html#checkin">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 6v6l4 2"/><circle cx="12" cy="12" r="10"/></svg>
+          Check in
+        </a>
+        <a class="btn btn-leaf btn-sm" href="recorder.html">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+          New recording
+        </a>
+      </div>
+    </div>
+
+    <div id="setup-banner" style="display:none; background: color-mix(in srgb, var(--amber) 14%, var(--paper)); border: 1px solid color-mix(in srgb, var(--amber) 40%, var(--line)); border-radius: 14px; padding: 18px 22px; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color: var(--amber); flex-shrink: 0;"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+        <div>
+          <div class="serif" style="font-size: 16px; font-weight: 500;">This site hasn't been baked yet.</div>
+          <div class="muted" style="font-size: 13px; margin-top: 2px;">It's running in demo mode — no real backend, encryption keys live next to data. Configure it in 5 minutes.</div>
+        </div>
+      </div>
+      <a class="btn btn-leaf btn-sm" href="config.html">Open setup →</a>
+    </div>
+
+    <div class="welcome" id="welcome">
+      <div>
+        <h1 id="welcome-h">Good evening, <span id="welcome-name">friend</span>.</h1>
+        <p>Your vault is quiet. Three fragments healthy across nodes A, B, and C. Last check-in 4 days ago.</p>
+      </div>
+      <a class="btn btn-primary btn-lg" href="recorder.html">Record something</a>
+    </div>
+
+    <!-- Onboarding completeness — only shows while incomplete -->
+    <div id="onboarding-card" style="display: none; background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 24px 28px; margin-bottom: 22px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
+        <div>
+          <h3 style="font-family: 'Fraunces', serif; font-weight: 500; font-size: 18px; margin: 0 0 4px; letter-spacing: -0.005em;">Finish setting up your vault</h3>
+          <p class="muted" style="font-size: 13px; margin: 0;"><span id="ob-progress-text">0 of 4</span> steps complete · takes about 5 minutes</p>
+        </div>
+        <button onclick="document.getElementById('onboarding-card').style.display='none'" style="background: transparent; border: 0; padding: 6px; cursor: pointer; color: var(--ink-mute); border-radius: 6px;" title="Hide" aria-label="Hide">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div style="height: 6px; background: var(--bg-2); border-radius: 999px; overflow: hidden; margin-bottom: 18px;">
+        <div id="ob-progress-bar" style="height: 100%; width: 0%; background: linear-gradient(90deg, var(--leaf-bright), var(--leaf)); border-radius: 999px; transition: width .5s ease;"></div>
+      </div>
+      <div id="ob-steps" style="display: grid; gap: 8px;"></div>
+    </div>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="label">Messages vaulted</div>
+        <div class="val" id="m-msgs">23</div>
+        <div class="delta up">+ 2 this week</div>
+      </div>
+      <div class="metric">
+        <div class="label">Recipients</div>
+        <div class="val" id="m-recipients">7</div>
+        <div class="delta">across 3 packages</div>
+      </div>
+      <div class="metric">
+        <div class="label">Storage used</div>
+        <div class="val">14.2 <span style="font-size:18px; color: var(--ink-mute);">GB</span></div>
+        <div class="delta">of 100 GB</div>
+      </div>
+      <div class="metric">
+        <div class="label">Switch status</div>
+        <div class="val" style="color: var(--leaf);">Healthy</div>
+        <div class="delta">Next check-in in 23 days</div>
+      </div>
+    </div>
+
+    <!-- Vault health / completeness score -->
+    <div class="card vault-health" id="vault-health" style="display:none;">
+      <div class="vh-row">
+        <div class="vh-gauge" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="64" height="64">
+            <circle cx="32" cy="32" r="28" fill="none" stroke="var(--bg-2)" stroke-width="6"/>
+            <circle id="vh-arc" cx="32" cy="32" r="28" fill="none"
+              stroke="var(--leaf)" stroke-width="6" stroke-linecap="round"
+              stroke-dasharray="175.93" stroke-dashoffset="175.93"
+              transform="rotate(-90 32 32)" style="transition: stroke-dashoffset .8s ease, stroke .4s;"/>
+          </svg>
+          <div class="vh-pct"><span id="vh-pct">0</span><small>%</small></div>
+        </div>
+        <div class="vh-text">
+          <h3 id="vh-title">Vault health</h3>
+          <p id="vh-summary" class="muted">Calculating…</p>
+        </div>
+      </div>
+      <div class="vh-actions" id="vh-actions"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">Vault status</h3>
+            <p class="card-sub">Health of your fragments across the three independent nodes.</p>
+          </div>
+          <a href="security.html" class="muted" style="font-size:12.5px; text-decoration:none;">Audit log →</a>
+        </div>
+
+        <div class="status-rows">
+          <div class="status-row">
+            <div class="ic">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            </div>
+            <div style="flex:1;">
+              <div class="label">Fragment F1 · Node A · Reykjavík</div>
+              <div class="val">Verified · 14m ago</div>
+            </div>
+            <span class="chip chip-leaf"><span class="pip"></span> healthy</span>
+          </div>
+          <div class="status-row">
+            <div class="ic">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            </div>
+            <div style="flex:1;">
+              <div class="label">Fragment F2 · Node B · Zurich</div>
+              <div class="val">Verified · 2h ago</div>
+            </div>
+            <span class="chip chip-leaf"><span class="pip"></span> healthy</span>
+          </div>
+          <div class="status-row">
+            <div class="ic">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            </div>
+            <div style="flex:1;">
+              <div class="label">Fragment F3 · Node C · Singapore</div>
+              <div class="val">Verified · 47m ago</div>
+            </div>
+            <span class="chip chip-leaf"><span class="pip"></span> healthy</span>
+          </div>
+          <div class="status-row">
+            <div class="ic amber">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6Z"/></svg>
+            </div>
+            <div style="flex:1;">
+              <div class="label">Cold key custody · Vault 0xA9-12</div>
+              <div class="val">Sealed offline · last rotated 84 days ago</div>
+            </div>
+            <span class="chip chip-amber"><span class="pip"></span> rotate soon</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card checkin">
+        <span class="pulse"><span class="dot"></span> Dead Man's Switch · Armed</span>
+        <h3>You're due for a check-in in 23 days.</h3>
+        <p>You've set a quarterly cadence. We'll reach out four times before any release sequence begins.</p>
+        <div class="progress" aria-hidden="true"><span style="width: 75%;"></span></div>
+        <div class="next">Next reminder: <strong>2026-05-29</strong> via email and SMS.</div>
+        <div class="hstack" style="margin-top: 8px;">
+          <button class="btn btn-leaf btn-sm" onclick="checkIn(this)">Check in now</button>
+          <a class="btn btn-ghost btn-sm" href="settings.html#checkin">Adjust cadence</a>
+          <a class="btn btn-ghost btn-sm" href="schedule.html" title="Subscribe to your check-ins and releases as a calendar feed">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            Add to calendar
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="row-head">
+      <h2>Your vaults</h2>
+      <a href="vaults.html" id="see-all-vaults">See all →</a>
+    </div>
+
+    <div class="grid-3" id="vaults-grid">
+      <!-- Hydrated from postList() -->
+    </div>
+
+    <div class="row-head">
+      <h2>Recent activity</h2>
+      <a href="security.html#log">Full log →</a>
+    </div>
+
+    <div class="card">
+      <div class="activity" id="activity-feed">
+        <!-- Hydrated from audit_log -->
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app-nav.js"></script>
+<script src="onboarding-tour.js" defer></script>
+<script src="vault-crypto.js"></script>
+<script src="recipients-store.js"></script>
+<script>
+  // Greet
+  (function () {
+    const s = JSON.parse(localStorage.getItem('leaf-session') || 'null');
+    if (!s) { window.location.href = 'login.html'; return; }
+    const first = (s.name || '').split(' ')[0] || 'friend';
+    document.getElementById('welcome-name').textContent = first;
+    const h = new Date().getHours();
+    const greet = h < 5 ? 'Resting,' : h < 12 ? 'Good morning,' : h < 17 ? 'Good afternoon,' : h < 21 ? 'Good evening,' : 'Quiet night,';
+    document.getElementById('welcome-h').firstChild.textContent = greet + ' ';
+
+    // Setup banner: only show if site hasn't been baked
+    if (window.LeafConfig && !window.LeafConfig.isBaked()) {
+      const b = document.getElementById('setup-banner');
+      if (b) b.style.display = 'flex';
+    }
+  })();
+
+  async function checkIn(btn) {
+    btn.disabled = true; btn.textContent = 'Verifying…';
+    try {
+      if (window.LeafDB && LeafDB.mode === 'supabase') {
+        const session = await LeafDB.auth.getSession();
+        if (!session?.accessToken) throw new Error('not signed in');
+        const r = await fetch('/api/account/checkin', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + session.accessToken },
+          body: JSON.stringify({}),
+        });
+        if (!r.ok) throw new Error((await r.json()).error || 'check-in failed');
+        const data = await r.json();
+        btn.textContent = 'Checked in';
+        btn.style.background = 'var(--leaf)';
+        showToast('Check-in confirmed. Timer reset for ' + (data.cadenceDays || 90) + ' days.');
+      } else {
+        // Demo mode — local only
+        await new Promise(r => setTimeout(r, 500));
+        btn.textContent = 'Checked in';
+        btn.style.background = 'var(--leaf)';
+        showToast('Check-in confirmed (demo mode).');
+      }
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = 'Check in now';
+      showToast('Check-in failed: ' + e.message);
+    }
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(window._tt);
+    window._tt = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  // ============ ACTIVITY FEED + KPIs ============
+  const FALLBACK_EVENTS = [
+    { kind: 'vault',  what: 'Recorded "For Maya — first day of college"', detail: '4K · 4:21 · encrypted on device, fragmented to 3 nodes', ago: '2h ago' },
+    { kind: 'rcpt',   what: 'Added recipient: Eleanor Pike',              detail: 'Marked as primary executor; invitation sent',           ago: 'Yesterday' },
+    { kind: 'switch', what: 'Quarterly check-in completed',                detail: 'Identity verified via passkey · timer reset',           ago: '4 days ago' },
+    { kind: 'vault',  what: 'Fragment F2 reverified at Node B',           detail: 'Zurich · attestation hash 0x7c3f…a142',                  ago: '5 days ago' },
+    { kind: 'attest', what: 'Quarterly attestation published',             detail: 'Council quorum 5/7 · public ledger entry #214',         ago: 'Last week' },
+  ];
+
+  const ICONS = {
+    vault:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>',
+    rcpt:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>',
+    switch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 6v6l4 2"/><circle cx="12" cy="12" r="10"/></svg>',
+    attest: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>',
+    auth:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 11v3M9 8V6a3 3 0 0 1 6 0v2"/><rect x="6" y="11" width="12" height="9" rx="2"/></svg>',
+    fragment: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6Z"/></svg>',
+  };
+
+  function eventKindFromType(t) {
+    if (!t) return 'vault';
+    if (t.startsWith('checkin')) return 'switch';
+    if (t.startsWith('recipient')) return 'rcpt';
+    if (t.startsWith('release') || t.includes('attest')) return 'attest';
+    if (t.startsWith('auth') || t.includes('signin') || t.includes('passphrase')) return 'auth';
+    if (t.includes('fragment') || t.includes('vault')) return 'vault';
+    return 'vault';
+  }
+
+  function fmtAgo(iso) {
+    if (!iso) return '';
+    const diff = Date.now() - new Date(iso).getTime();
+    const m = Math.floor(diff / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return m + 'm ago';
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + 'h ago';
+    const d = Math.floor(h / 24);
+    if (d < 7) return d + 'd ago';
+    return new Date(iso).toLocaleDateString();
+  }
+
+  function renderActivity(events) {
+    const feed = document.getElementById('activity-feed');
+    if (!events.length) {
+      feed.innerHTML = `
+        <div style="padding: 36px 20px; text-align: center; color: var(--ink-soft); font-size: 14px;">
+          No activity yet. Once you record something or add a recipient, you'll see it here.
+        </div>`;
+      return;
+    }
+    feed.innerHTML = events.map(e => `
+      <div class="act">
+        <div class="av">${ICONS[e.kind] || ICONS.vault}</div>
+        <div class="text">${escapeHtml(e.what)}<small>${escapeHtml(e.detail || '')}</small></div>
+        <div class="when">${escapeHtml(e.ago)}</div>
+      </div>
+    `).join('');
+  }
+
+  function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  // Render skeleton immediately, then hydrate from real data
+  (async () => {
+    const feed = document.getElementById('activity-feed');
+    feed.innerHTML = Array(4).fill().map(() => `
+      <div class="act">
+        <div class="av"><div class="skel skel-circle" style="width:32px;height:32px;"></div></div>
+        <div class="text" style="flex:1;"><div class="skel skel-line w70"></div><div class="skel skel-line sm w50"></div></div>
+        <div class="when"><div class="skel skel-line w30" style="width:60px;"></div></div>
+      </div>
+    `).join('');
+
+    try {
+      if (window.LeafDB && LeafDB.mode === 'supabase') {
+        const session = await LeafDB.auth.getSession();
+        if (!session) throw new Error('not signed in');
+        const rows = await LeafDB.from('audit_log').list({ where: { account_id: session.user.id }, order: { column: 'recorded_at', ascending: false }, limit: 8 });
+        if (!rows.length) { renderActivity([]); return; }
+        renderActivity(rows.map(r => ({
+          kind: eventKindFromType(r.event_type),
+          what: humanizeEvent(r.event_type),
+          detail: r.detail || '',
+          ago: fmtAgo(r.recorded_at),
+        })));
+        // Hydrate KPIs from real counts
+        const [posts, recipients, media] = await Promise.all([
+          LeafDB.from('posts').list({ where: { account_id: session.user.id }, limit: 200 }),
+          LeafDB.from('recipients').list({ where: { account_id: session.user.id } }),
+          LeafDB.from('media').list({ where: { account_id: session.user.id }, limit: 1000 }),
+        ]);
+        document.getElementById('m-msgs').textContent = posts.length;
+        document.getElementById('m-recipients').textContent = recipients.length;
+        const totalBytes = (media || []).reduce((n, m) => n + (Number(m.size) || 0), 0);
+        const sizeEl = document.querySelector('.metric .val');
+        // Storage tile is the third one — re-target via index
+        const tiles = document.querySelectorAll('.metric .val');
+        if (tiles[2]) tiles[2].innerHTML = (totalBytes / (1024 * 1024 * 1024)).toFixed(1) + ' <span style="font-size:18px; color: var(--ink-mute);">GB</span>';
+      } else {
+        renderActivity(FALLBACK_EVENTS);
+      }
+    } catch {
+      renderActivity(FALLBACK_EVENTS);
+    }
+  })();
+
+  // ============ YOUR VAULTS WIDGET ============
+  (async function hydrateVaults() {
+    const grid = document.getElementById('vaults-grid');
+    const seeAll = document.getElementById('see-all-vaults');
+    if (!grid) return;
+
+    // Skeletons
+    grid.innerHTML = Array(3).fill().map(() => `
+      <div class="vault-card">
+        <div class="cover skel" style="background:var(--bg-2);"></div>
+        <div class="skel skel-line w70" style="height:14px;"></div>
+        <div class="skel skel-line sm w50"></div>
+      </div>
+    `).join('');
+
+    let posts = [];
+    try { posts = await LeafVault?.postList?.() || []; } catch {}
+
+    if (!posts.length) {
+      grid.innerHTML = `
+        <a href="recorder.html" class="vault-card" style="text-decoration:none;color:inherit;align-items:center;justify-content:center;text-align:center;padding:32px;border-style:dashed;">
+          <div style="font-family:'Fraunces', serif; font-style:italic; font-size:18px; color:var(--ink-soft); margin-bottom:8px;">Nothing here yet.</div>
+          <div style="font-size:13px; color:var(--ink-mute);">Vault your first message →</div>
+        </a>`;
+      if (seeAll) seeAll.style.display = 'none';
+      return;
+    }
+
+    if (seeAll) seeAll.textContent = posts.length > 3 ? ('See all ' + posts.length + ' →') : 'See all →';
+
+    const recent = posts
+      .sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0))
+      .slice(0, 3);
+
+    const covers = ['', 'gold', 'dusk'];
+    grid.innerHTML = recent.map((p, i) => {
+      const recipient = (p.meta?.recipient || '').split('(')[0].trim() || 'Unassigned';
+      const release = p.meta?.release || 'on-trigger';
+      const pkg = ({ ghost: 'Ghost', sentinel: 'Sentinel', sarcophagus: 'Sarcophagus' })[p.meta?.package] || 'Sentinel';
+      const blockCount = p.snapshot?.blockCount || 0;
+      const title = p.title || p.snapshot?.title || 'Untitled post';
+      return `
+        <a href="vaults.html" class="vault-card" style="text-decoration:none;color:inherit;">
+          <div class="cover ${covers[i] || ''}">For ${escapeHtml(recipient)}</div>
+          <div class="hstack"><h4>${escapeHtml(title)}</h4></div>
+          <div class="meta">${blockCount} block${blockCount === 1 ? '' : 's'}<span class="sep"></span>${escapeHtml(release)}<span class="sep"></span>${pkg}</div>
+        </a>
+      `;
+    }).join('');
+  })();
+
+  // ============ VAULT HEALTH SCORE ============
+  // Each check is weighted; score is a 0–100 health number with one-line
+  // remediation steps shown when something is missing. Hidden entirely when
+  // there's nothing actionable (perfect score).
+  (async function hydrateVaultHealth() {
+    const card = document.getElementById('vault-health');
+    if (!card) return;
+    try {
+      const checks = [];
+
+      // 1. Passphrase set (foundational — 25 points)
+      let hasPassphrase = false;
+      try { hasPassphrase = await LeafVault?.hasPassphrase?.(); } catch {}
+      checks.push({
+        ok: !!hasPassphrase, weight: 25, severity: 'warn',
+        title: 'Set your master passphrase',
+        why: 'Without it, nothing can be encrypted before it leaves this device.',
+        href: 'settings.html#security',
+      });
+
+      // 2. At least one recipient (15 points)
+      let recipients = [];
+      try { recipients = await LeafRecipients?.listAsync?.() || []; } catch {}
+      checks.push({
+        ok: recipients.length > 0, weight: 15, severity: 'warn',
+        title: 'Add at least one recipient',
+        why: "There's no one for your vault to reach yet.",
+        href: 'recipients.html',
+      });
+
+      // 3. At least one post (15 points)
+      let posts = [];
+      try { posts = await LeafVault?.postList?.() || []; } catch {}
+      checks.push({
+        ok: posts.length > 0, weight: 15, severity: 'warn',
+        title: 'Vault your first message',
+        why: 'Even a one-sentence note begins the archive.',
+        href: 'recorder.html',
+      });
+
+      // 4. Every post has an assigned recipient (10 points)
+      const unassigned = posts.filter(p => !p.meta?.recipient).length;
+      checks.push({
+        ok: posts.length === 0 || unassigned === 0, weight: 10, severity: 'soft',
+        title: unassigned + ' post' + (unassigned === 1 ? '' : 's') + ' without a recipient',
+        why: 'Posts without a named recipient cannot be released.',
+        href: 'vaults.html?filter=unassigned',
+      });
+
+      // 5. Recent check-in (last 90 days) (15 points) — derived from session metadata
+      let lastCheckin = null;
+      try {
+        const session = JSON.parse(localStorage.getItem('leaf-session') || '{}');
+        lastCheckin = session.lastCheckinAt ? new Date(session.lastCheckinAt) : null;
+      } catch {}
+      const daysSince = lastCheckin ? (Date.now() - lastCheckin.getTime()) / 86400000 : null;
+      const checkinOk = lastCheckin && daysSince < 90;
+      checks.push({
+        ok: !!checkinOk, weight: 15, severity: 'soft',
+        title: lastCheckin ? 'Check-in overdue (' + Math.floor(daysSince) + ' days)' : 'No check-in on record yet',
+        why: 'Regular check-ins keep the dead-man switch from misfiring.',
+        href: '#', onclick: "checkIn(document.querySelector('.checkin .btn-leaf'))",
+      });
+
+      // 6. Verifier(s) configured (10 points)
+      let hasVerifier = false;
+      try {
+        if (window.LeafDB?.from && LeafDB.mode === 'supabase') {
+          const session = await LeafDB.auth.getSession();
+          if (session) {
+            const v = await LeafDB.from('verifiers').list({ where: { account_id: session.user.id }, limit: 1 });
+            hasVerifier = (v || []).length > 0;
+          }
+        } else {
+          hasVerifier = !!localStorage.getItem('leaf-verifiers');
+        }
+      } catch {}
+      checks.push({
+        ok: hasVerifier, weight: 10, severity: 'soft',
+        title: 'Name a cross-verifier',
+        why: 'A second person who can attest to your status if needed.',
+        href: 'settings.html#verifiers',
+      });
+
+      // 7. Passkey enrolled (10 points)
+      let hasPasskey = false;
+      try {
+        const passkeys = JSON.parse(localStorage.getItem('leaf-passkeys') || '[]');
+        hasPasskey = passkeys.length > 0;
+      } catch {}
+      checks.push({
+        ok: hasPasskey, weight: 10, severity: 'soft',
+        title: 'Enroll a passkey',
+        why: 'Faster sign-ins and stronger account recovery.',
+        href: 'settings.html#passkeys',
+      });
+
+      const totalWeight = checks.reduce((n, c) => n + c.weight, 0);
+      const earned = checks.reduce((n, c) => n + (c.ok ? c.weight : 0), 0);
+      const pct = Math.round((earned / totalWeight) * 100);
+      const failing = checks.filter(c => !c.ok);
+
+      // Hide the card entirely at 100%
+      if (failing.length === 0) { card.style.display = 'none'; return; }
+      card.style.display = 'block';
+
+      const arc = document.getElementById('vh-arc');
+      const arcLen = 175.93; // 2πr where r=28
+      arc.style.strokeDashoffset = arcLen * (1 - pct / 100);
+      arc.style.stroke = pct >= 80 ? 'var(--leaf)' : pct >= 50 ? 'var(--amber, #b8884a)' : 'var(--rose, #b8584a)';
+      document.getElementById('vh-pct').textContent = pct;
+
+      const title = pct >= 80 ? 'Looking strong' : pct >= 50 ? 'A few gaps to close' : 'Worth a few minutes of attention';
+      const summary = failing.length === 1
+        ? '1 thing left to lock down.'
+        : failing.length + ' things left to lock down.';
+      document.getElementById('vh-title').textContent = title;
+      document.getElementById('vh-summary').textContent = summary;
+
+      const actions = document.getElementById('vh-actions');
+      // Show top 3 most-impactful failing items
+      actions.innerHTML = failing
+        .sort((a, b) => b.weight - a.weight)
+        .slice(0, 3)
+        .map(c => `
+          <a class="vh-act" href="${c.href}"${c.onclick ? ` onclick="event.preventDefault(); ${c.onclick}"` : ''}>
+            <span class="vh-dot ${c.severity === 'warn' ? 'warn' : ''}" aria-hidden="true"></span>
+            <span><strong style="display:block; font-size:13.5px; margin-bottom:1px;">${escapeHtml(c.title)}</strong><span class="muted" style="font-size:12px;">${escapeHtml(c.why)}</span></span>
+            <span class="vh-arrow">→</span>
+          </a>
+        `).join('');
+    } catch (e) {
+      card.style.display = 'none';
+    }
+  })();
+
+  // ============ ONBOARDING COMPLETENESS WIDGET ============
+  (async function checkOnboarding() {
+    try {
+      const steps = [
+        { id: 'passphrase', title: 'Set your master passphrase', body: 'Encrypts everything before it leaves this device.', href: 'settings.html#security', done: false },
+        { id: 'recipient',  title: 'Add your first recipient',    body: 'The person you want to leave something for.',     href: 'recipients.html',     done: false },
+        { id: 'vault',      title: 'Vault your first message',    body: 'Even a one-sentence note counts as a beginning.',  href: 'recorder.html',       done: false },
+        { id: 'verifier',   title: 'Name a cross-verifier',       body: 'Someone who can attest to your status if needed.', href: 'settings.html#verifiers', done: false },
+      ];
+
+      // Check completion in real or demo mode
+      try {
+        if (window.LeafVault && await LeafVault.hasPassphrase()) steps[0].done = true;
+      } catch {}
+
+      try {
+        const list = await LeafRecipients?.listAsync?.();
+        if (list && list.length > 0) steps[1].done = true;
+      } catch {}
+
+      try {
+        const posts = await LeafVault?.postList?.();
+        if (posts && posts.length > 0) steps[2].done = true;
+      } catch {}
+
+      try {
+        if (window.LeafDB && LeafDB.mode === 'supabase') {
+          const session = await LeafDB.auth.getSession();
+          if (session) {
+            const verifiers = await LeafDB.from('verifiers').list({ where: { account_id: session.user.id } });
+            if (verifiers && verifiers.length > 0) steps[3].done = true;
+          }
+        }
+      } catch {}
+
+      const doneCount = steps.filter(s => s.done).length;
+      // Hide the widget entirely when fully onboarded — it's a teaching tool, not a permanent fixture
+      if (doneCount === steps.length) return;
+
+      const card = document.getElementById('onboarding-card');
+      if (!card) return;
+      card.style.display = 'block';
+      document.getElementById('ob-progress-text').textContent = doneCount + ' of ' + steps.length;
+      document.getElementById('ob-progress-bar').style.width = ((doneCount / steps.length) * 100) + '%';
+
+      const stepsEl = document.getElementById('ob-steps');
+      stepsEl.innerHTML = steps.map(s => `
+        <a href="${s.href}" style="
+          display: grid; grid-template-columns: 28px 1fr auto; gap: 14px; align-items: center;
+          padding: 12px 14px; border: 1px solid ${s.done ? 'transparent' : 'var(--line)'};
+          border-radius: 10px; text-decoration: none; color: var(--ink);
+          background: ${s.done ? 'color-mix(in srgb, var(--leaf-bright) 8%, transparent)' : 'var(--bg)'};
+          transition: background .15s, border .15s;
+          opacity: ${s.done ? 0.7 : 1};
+        " onmouseover="this.style.background='${s.done ? 'color-mix(in srgb, var(--leaf-bright) 12%, transparent)' : 'var(--bg-2)'}'" onmouseout="this.style.background='${s.done ? 'color-mix(in srgb, var(--leaf-bright) 8%, transparent)' : 'var(--bg)'}'">
+          <span style="
+            width: 22px; height: 22px; border-radius: 50%;
+            border: 2px solid ${s.done ? 'var(--leaf)' : 'var(--line)'};
+            background: ${s.done ? 'var(--leaf)' : 'transparent'};
+            display: grid; place-items: center; color: #fff; font-size: 11px;
+          ">${s.done ? '✓' : ''}</span>
+          <div>
+            <div style="font-family: 'Fraunces', serif; font-weight: 500; font-size: 14.5px; ${s.done ? 'text-decoration: line-through; color: var(--ink-mute);' : ''}">${s.title}</div>
+            <div style="font-size: 12.5px; color: var(--ink-mute); margin-top: 2px;">${s.body}</div>
+          </div>
+          ${s.done ? '' : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color: var(--ink-mute);"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'}
+        </a>
+      `).join('');
+    } catch (e) {
+      // Fail silent — onboarding card is decorative
+    }
+  })();
+
+  function humanizeEvent(t) {
+    const map = {
+      'checkin.reminder_sent':   'Reminder email sent',
+      'checkin.confirmed':       'Check-in confirmed',
+      'state.stasis_began':      'Account entered Stasis',
+      'state.long_pause':        'Escalated to long-pause',
+      'state.final_notice':      'Final purge notice sent',
+      'state.purged':            'Account purged',
+      'recipient.invited':       'Recipient invitation sent',
+      'recipient.enrolled':      'Recipient completed enrollment',
+      'release.signal':          'Release signal recorded',
+      'release.event':           'Release event fired',
+      'account.delete_requested': 'Account deletion scheduled',
+      'auth.signin':             'Signed in',
+      'auth.passphrase_set':     'Master passphrase set',
+      'vault.media_stored':      'Media vaulted',
+      'vault.post_saved':        'Post saved',
+      'fragment.verified':       'Fragment reverified',
+    };
+    return map[t] || (t || 'Event').replace(/_/g, ' ').replace(/\./g, ' · ');
+  }
+</script>
+
+</body>
+</html>

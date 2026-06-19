@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lost in the leaves · Leaf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<script src="config.js"></script>
+<style>
+  :root {
+    --bg: #f6f4ee; --bg-2: #ecebe2; --ink: #1c2b22; --ink-soft: #4a594f; --ink-mute: #7d8a82;
+    --line: #d8d4c5; --leaf: #4f6b4f; --leaf-deep: #2f4632; --leaf-bright: #7fa07a; --paper: #fdfcf7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #11160f; --bg-2: #161c14; --ink: #ebe7d8; --ink-soft: #b9bdaf; --ink-mute: #7a8276;
+      --line: #2a3127; --leaf: #8aa982; --leaf-deep: #b6cca9; --leaf-bright: #c8dabc; --paper: #181d16; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; min-height: 100vh; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.55;
+    display: grid; grid-template-rows: 1fr auto; min-height: 100vh;
+    overflow: hidden;
+  }
+  a { color: inherit; text-decoration: none; }
+
+  main {
+    display: grid; place-items: center; padding: 48px 28px;
+    position: relative; overflow: hidden;
+  }
+
+  .leaf-rain { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .leaf-rain svg {
+    position: absolute; color: var(--leaf); opacity: .12;
+    animation: fall linear infinite;
+  }
+  @keyframes fall {
+    from { transform: translateY(-12vh) rotate(0deg); }
+    to   { transform: translateY(112vh) rotate(360deg); }
+  }
+
+  .center {
+    text-align: center; max-width: 540px; position: relative; z-index: 2;
+  }
+  .number {
+    font-family: 'Fraunces', serif; font-weight: 300; font-style: italic;
+    font-size: clamp(120px, 18vw, 200px); line-height: 1;
+    letter-spacing: -0.03em; color: var(--leaf-deep);
+    margin: 0 0 12px; position: relative;
+  }
+  @media (prefers-color-scheme: dark) { .number { color: var(--leaf-bright); } }
+  .number::after {
+    content: ""; position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+    width: 60%; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--line), transparent);
+  }
+  h1 {
+    font-family: 'Fraunces', serif; font-weight: 400;
+    font-size: clamp(28px, 4vw, 38px); letter-spacing: -0.02em; line-height: 1.1;
+    margin: 18px 0 12px;
+  }
+  h1 em { font-style: italic; color: var(--leaf); }
+  p {
+    color: var(--ink-soft); font-size: 16px; max-width: 440px; margin: 0 auto 28px;
+  }
+
+  .cta-row {
+    display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;
+  }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 22px; border-radius: 999px; text-decoration: none;
+    font-weight: 500; font-size: 14.5px;
+    border: 1px solid transparent;
+    transition: transform .15s, background .15s, box-shadow .15s;
+  }
+  .btn-primary { background: var(--ink); color: var(--bg); }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 40px -20px rgba(28,43,34,.18); }
+  .btn-ghost { color: var(--ink); border-color: var(--line); }
+  .btn-ghost:hover { background: var(--bg-2); }
+
+  .hint {
+    margin-top: 36px; font-size: 13px; color: var(--ink-mute);
+  }
+  .hint code {
+    font-family: ui-monospace, monospace; font-size: 12px;
+    background: var(--bg-2); padding: 2px 7px; border-radius: 4px;
+  }
+
+  footer {
+    text-align: center; padding: 24px; color: var(--ink-mute); font-size: 12.5px;
+    border-top: 1px solid var(--line);
+  }
+</style>
+</head>
+<body>
+
+<main>
+  <div class="leaf-rain" id="rain" aria-hidden="true"></div>
+  <div class="center">
+    <div class="number">404</div>
+    <h1>This one <em>leafed</em> the page.</h1>
+    <p>The page you were looking for either moved, never existed, or was vaulted under a different recipient. It happens. Here's where to find what you need.</p>
+
+    <div class="cta-row">
+      <a class="btn btn-primary" href="index.html">Back to the start</a>
+      <a class="btn btn-ghost" href="dashboard.html">My dashboard</a>
+      <a class="btn btn-ghost" href="recorder.html">Compose</a>
+    </div>
+
+    <p class="hint">If you got here from a link inside the app, paste the address you tried into <code>support@leaf.vault</code> and we'll look.</p>
+  </div>
+</main>
+
+<footer>
+  © <span data-brand="company">Leaf Vault Co.</span> — <span data-brand="tagline">it's about what you leaf behind</span>
+</footer>
+
+<script>
+  // Falling leaves decoration
+  const rain = document.getElementById('rain');
+  const COUNT = 14;
+  const SVG = '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z"/><path d="M5 21c4-8 9-12 15-15"/></svg>';
+  for (let i = 0; i < COUNT; i++) {
+    const w = document.createElement('div');
+    w.innerHTML = SVG;
+    const el = w.firstChild;
+    const size = 14 + Math.random() * 36;
+    el.style.width = el.style.height = size + 'px';
+    el.style.left = (Math.random() * 100) + 'vw';
+    el.style.top = '-12vh';
+    el.style.animationDuration = (8 + Math.random() * 14) + 's';
+    el.style.animationDelay = (Math.random() * 12) + 's';
+    el.style.opacity = (0.06 + Math.random() * 0.12).toFixed(2);
+    rain.appendChild(el);
+  }
+</script>
+
+</body>
+</html>

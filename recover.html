@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Recovery · Leaf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="app-shared.css" />
+<script src="config.js"></script>
+<script src="supabase-client.js"></script>
+<style>
+  body { background: var(--bg); min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+  header.top {
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    backdrop-filter: blur(14px);
+  }
+  header.top .row {
+    max-width: 880px; margin: 0 auto; padding: 18px 28px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  main.rec {
+    max-width: 720px; width: 100%; margin: 0 auto;
+    padding: 56px 28px 80px;
+  }
+
+  .rec-eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--leaf); font-weight: 600;
+  }
+  .rec-eyebrow .dot { width: 6px; height: 6px; background: var(--leaf); border-radius: 50%; }
+
+  h1.rec-title {
+    font-family: 'Fraunces', serif; font-weight: 400;
+    font-size: clamp(32px, 5vw, 44px); letter-spacing: -0.025em; line-height: 1.05;
+    margin: 18px 0 14px;
+  }
+  h1.rec-title em { font-style: italic; color: var(--leaf); }
+  .rec-lede { font-size: 16.5px; color: var(--ink-soft); max-width: 560px; line-height: 1.55; margin: 0 0 36px; }
+
+  /* Path picker */
+  .paths { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 28px; }
+  @media (max-width: 720px) { .paths { grid-template-columns: 1fr; } }
+  .path-card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+    padding: 22px; cursor: pointer; text-align: left; font: inherit;
+    color: var(--ink);
+    display: flex; flex-direction: column; gap: 10px;
+    transition: transform .15s, box-shadow .2s, border .15s;
+  }
+  .path-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: color-mix(in srgb, var(--leaf) 30%, var(--line)); }
+  .path-card .ic {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: color-mix(in srgb, var(--leaf-bright) 18%, transparent);
+    color: var(--leaf-deep);
+    display: grid; place-items: center;
+  }
+  @media (prefers-color-scheme: dark) { .path-card .ic { color: var(--leaf-bright); } }
+  .path-card .ic svg { width: 16px; height: 16px; }
+  .path-card h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 17px; margin: 0; letter-spacing: -0.005em; }
+  .path-card p { margin: 0; font-size: 13.5px; color: var(--ink-soft); line-height: 1.5; }
+  .path-card.danger { border-color: color-mix(in srgb, var(--rose) 25%, var(--line)); }
+  .path-card.danger:hover { border-color: var(--rose); }
+  .path-card.danger .ic { background: color-mix(in srgb, var(--rose) 12%, transparent); color: var(--rose); }
+
+  /* Pane */
+  .pane {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
+    padding: 36px 40px;
+    display: none;
+    animation: fadeIn .25s ease;
+  }
+  .pane.on { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  @media (max-width: 720px) { .pane { padding: 28px 22px; } }
+  .pane h2 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 22px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .pane > p { color: var(--ink-soft); font-size: 14px; margin: 0 0 22px; line-height: 1.55; }
+
+  .pane-form { display: flex; flex-direction: column; gap: 14px; }
+
+  .ok, .err {
+    padding: 12px 14px; border-radius: 10px; font-size: 13.5px; margin-bottom: 14px;
+    display: none;
+  }
+  .ok.on, .err.on { display: block; }
+  .ok { background: color-mix(in srgb, var(--leaf-bright) 14%, transparent); color: var(--leaf-deep); border: 1px solid color-mix(in srgb, var(--leaf) 30%, transparent); }
+  @media (prefers-color-scheme: dark) { .ok { color: var(--leaf-bright); } }
+  .err { background: color-mix(in srgb, var(--rose) 12%, transparent); color: var(--rose); border: 1px solid color-mix(in srgb, var(--rose) 30%, transparent); }
+
+  .pane-back {
+    background: transparent; border: 0; cursor: pointer; color: var(--ink-soft);
+    font: inherit; font-size: 13.5px;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 14px; border-radius: 999px; margin-bottom: 18px;
+  }
+  .pane-back:hover { background: var(--bg-2); color: var(--ink); }
+
+  .timeline-rec {
+    border-left: 2px solid var(--line); padding-left: 22px; margin: 18px 0 24px;
+  }
+  .timeline-rec .item {
+    margin-bottom: 18px; position: relative;
+  }
+  .timeline-rec .item::before {
+    content: ""; position: absolute; left: -29px; top: 6px;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--paper); border: 2px solid var(--leaf);
+  }
+  .timeline-rec h4 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 14.5px; margin: 0 0 4px; }
+  .timeline-rec p { margin: 0; font-size: 13px; color: var(--ink-soft); line-height: 1.5; }
+
+  .danger-box {
+    background: color-mix(in srgb, var(--rose) 6%, var(--paper));
+    border: 1px solid color-mix(in srgb, var(--rose) 30%, var(--line));
+    border-radius: 14px; padding: 18px 22px; margin: 18px 0;
+    display: grid; grid-template-columns: 22px 1fr; gap: 12px;
+  }
+  .danger-box svg { width: 18px; height: 18px; color: var(--rose); margin-top: 2px; }
+  .danger-box b { font-family: 'Fraunces', serif; font-weight: 500; font-size: 14.5px; display: block; margin-bottom: 4px; color: var(--ink); }
+  .danger-box p { margin: 0; font-size: 13.5px; color: var(--ink-soft); line-height: 1.55; }
+
+  .verifier-list { display: grid; gap: 10px; margin: 14px 0 18px; }
+  .ver-card {
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
+    background: var(--bg-2);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .ver-card .av {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--brand-avatar-start), var(--brand-avatar-end));
+    color: #fff; display: grid; place-items: center; font-size: 12px;
+    font-family: 'Fraunces', serif; font-weight: 500;
+  }
+  .ver-card .meta { flex: 1; font-size: 13.5px; }
+  .ver-card .meta small { display: block; color: var(--ink-mute); font-size: 12px; margin-top: 2px; }
+
+  footer.foot {
+    border-top: 1px solid var(--line); padding: 28px;
+    text-align: center; color: var(--ink-mute); font-size: 13px;
+  }
+  footer.foot a { color: var(--ink-soft); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="row">
+    <a class="brand" href="index.html">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z"/><path d="M5 21c4-8 9-12 15-15"/>
+      </svg>
+      leaf
+    </a>
+    <a class="skip" href="login.html" style="font-size:13px; color:var(--ink-mute); text-decoration:none;">Sign in →</a>
+  </div>
+</header>
+
+<main class="rec">
+
+  <!-- INDEX -->
+  <div id="rec-index">
+    <span class="rec-eyebrow"><span class="dot"></span> Recovery</span>
+    <h1 class="rec-title">Let's get you <em>back in</em>.</h1>
+    <p class="rec-lede">Different things go wrong. Each one has a different path back. Pick what happened and we'll walk you through it gently.</p>
+
+    <div class="paths">
+      <button class="path-card" onclick="showPane('pwd')">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="16" r="1"/><path d="M9 12V7a3 3 0 0 1 6 0v5"/><rect x="6" y="12" width="12" height="9" rx="2"/></svg></div>
+        <h3>Forgot account password</h3>
+        <p>You can't sign in. We'll email you a reset link — recovers access to your account.</p>
+      </button>
+
+      <button class="path-card" onclick="showPane('passphrase')">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+        <h3>Forgot vault passphrase</h3>
+        <p>You can sign in but not unlock your vault. Recovery sheet, verifier rescue, or we'll explain the limit.</p>
+      </button>
+
+      <button class="path-card" onclick="showPane('device')">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></div>
+        <h3>Lost or stolen device</h3>
+        <p>Sign that device out remotely and rotate any active sessions. Your data is safe — encrypted at rest.</p>
+      </button>
+
+      <button class="path-card" onclick="showPane('locked')">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M4.93 4.93 19.07 19.07"/></svg></div>
+        <h3>Account locked or in Stasis</h3>
+        <p>You missed too many check-ins. We'll resume the timer if you can verify.</p>
+      </button>
+
+      <button class="path-card" onclick="showPane('verifier')">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg></div>
+        <h3>I'm a verifier for someone</h3>
+        <p>Confirm or rescue an account on behalf of the account holder.</p>
+      </button>
+
+      <button class="path-card danger" onclick="showPane('purge')">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></div>
+        <h3>Permanently delete my vault</h3>
+        <p>Begin the irreversible purge. 24-hour confirmation window. Reads heavy on purpose.</p>
+      </button>
+    </div>
+
+    <p style="text-align: center; color: var(--ink-mute); font-size: 13px; margin-top: 32px;">
+      Stuck somewhere we didn't list? <a href="mailto:hello@example.com" data-brand="support" style="color: var(--leaf);">Email us</a> — a real human reads every recovery request.
+    </p>
+  </div>
+
+  <!-- PANE: PASSWORD RESET -->
+  <div class="pane" id="pane-pwd">
+    <button class="pane-back" onclick="hidePanes()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> All recovery paths</button>
+    <h2>Reset your account password</h2>
+    <p>Enter the email on your account. We'll send a one-time link that signs you in and lets you set a new password.</p>
+
+    <div class="ok" id="pwd-ok"></div>
+    <div class="err" id="pwd-err"></div>
+
+    <form class="pane-form" onsubmit="event.preventDefault(); doReset()">
+      <div class="field">
+        <label for="pwd-email">Email</label>
+        <input type="email" id="pwd-email" required placeholder="you@example.com" autofocus />
+      </div>
+      <button type="submit" class="btn btn-leaf">Send reset link</button>
+    </form>
+
+    <div class="danger-box" style="margin-top: 22px;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg>
+      <div>
+        <b>This recovers your account, not your vault.</b>
+        <p>The vault passphrase is separate and we can't reset it. After signing in, head to <em>Settings → Security</em> to verify your passphrase still works — or <button onclick="showPane('passphrase')" style="background: transparent; border: 0; padding: 0; color: var(--rose); text-decoration: underline; cursor: pointer; font: inherit;">try a passphrase recovery path</button>.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANE: PASSPHRASE -->
+  <div class="pane" id="pane-passphrase">
+    <button class="pane-back" onclick="hidePanes()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> All recovery paths</button>
+    <h2>Recover your vault passphrase</h2>
+    <p>Three options, in order of how likely they are to work. The honest truth comes at the bottom.</p>
+
+    <div class="timeline-rec">
+      <div class="item">
+        <h4>1. Use your recovery sheet</h4>
+        <p>If you printed a recovery sheet during setup, the 24-word phrase on it derives a fallback key. Find the sheet, then click below to enter it.</p>
+        <button class="btn btn-ghost btn-sm" style="margin-top: 8px;" onclick="alert('Recovery-sheet flow opens here. Template — wire to your KDF backup.')">Enter recovery phrase</button>
+      </div>
+      <div class="item">
+        <h4>2. Verifier rescue</h4>
+        <p>If you have at least 2 active verifiers, they can together authorize a key reset. Each must sign a request from a logged-in session of theirs. The reset takes 7 days to allow you to cancel.</p>
+        <button class="btn btn-ghost btn-sm" style="margin-top: 8px;" onclick="initiateVerifierReset()">Begin verifier rescue</button>
+      </div>
+      <div class="item">
+        <h4>3. Accept the loss</h4>
+        <p>If neither of those works, the data behind that passphrase is unrecoverable — by anyone, including us. You can keep the account active for new vaults under a new passphrase.</p>
+      </div>
+    </div>
+
+    <div class="danger-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+      <div>
+        <b>The honest truth</b>
+        <p>The passphrase is what makes your vault unreadable to anyone — including us. That promise has a flip side: if all recovery options fail, the data is mathematically gone. This isn't a customer-service decision; it's the cryptography. We're sorry, and it's also the right design.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANE: DEVICE -->
+  <div class="pane" id="pane-device">
+    <button class="pane-back" onclick="hidePanes()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> All recovery paths</button>
+    <h2>Lost or stolen device</h2>
+    <p>Two things happen automatically when you sign in from another device:</p>
+
+    <div class="timeline-rec">
+      <div class="item">
+        <h4>Old session expires within 30 minutes</h4>
+        <p>Your in-memory passphrase key was wiped from the lost device after 30 minutes of inactivity. Anything in IndexedDB on that device is encrypted ciphertext — useless without the passphrase.</p>
+      </div>
+      <div class="item">
+        <h4>You can revoke any active session</h4>
+        <p>Sign in here, then go to <em>Settings → Security → Active sessions</em> and revoke the lost device. Other devices are unaffected.</p>
+      </div>
+      <div class="item">
+        <h4>If you're worried, rotate your passphrase</h4>
+        <p>Belt and suspenders. <em>Settings → Security → Change passphrase</em> generates a fresh KDF salt and re-keys everything. The old passphrase becomes useless even if the lost device is recovered.</p>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+      <a class="btn btn-leaf" href="login.html">Sign in to revoke</a>
+      <a class="btn btn-ghost" href="settings.html#security">Open Security settings</a>
+    </div>
+  </div>
+
+  <!-- PANE: LOCKED -->
+  <div class="pane" id="pane-locked">
+    <button class="pane-back" onclick="hidePanes()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> All recovery paths</button>
+    <h2>Your account is in Stasis</h2>
+    <p>Stasis is the 90-day grace period that follows missed check-ins or a billing lapse. Nothing is deleted, nothing is released. We're just waiting to hear you're here.</p>
+
+    <div class="ok" id="locked-ok"></div>
+    <div class="err" id="locked-err"></div>
+
+    <form class="pane-form" onsubmit="event.preventDefault(); resumeFromStasis()">
+      <div class="field">
+        <label for="locked-email">Email on the account</label>
+        <input type="email" id="locked-email" required placeholder="you@example.com" autofocus />
+      </div>
+      <button type="submit" class="btn btn-leaf">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        Send me a wake-up link
+      </button>
+    </form>
+
+    <p class="muted" style="font-size: 13px; margin-top: 18px;">
+      You can also resume by simply signing in normally. The check-in counter resets the moment we see you. If billing is the issue, head to <a href="settings.html#billing" style="color: var(--leaf);">Settings → Billing</a> after sign-in.
+    </p>
+  </div>
+
+  <!-- PANE: VERIFIER -->
+  <div class="pane" id="pane-verifier">
+    <button class="pane-back" onclick="hidePanes()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> All recovery paths</button>
+    <h2>You're verifying for someone</h2>
+    <p>If you've been named as a verifier, here's how to help.</p>
+
+    <div class="verifier-list">
+      <div class="ver-card">
+        <div class="av">1</div>
+        <div class="meta"><strong>Sign in to the verifier portal</strong><small>Use the email and one-time link the account holder added you with.</small></div>
+      </div>
+      <div class="ver-card">
+        <div class="av">2</div>
+        <div class="meta"><strong>Pick the action they need</strong><small>Resume from Stasis · authorize key reset · attest a release event.</small></div>
+      </div>
+      <div class="ver-card">
+        <div class="av">3</div>
+        <div class="meta"><strong>Sign with your passkey</strong><small>One tap on your phone. The signature is recorded in the public ledger.</small></div>
+      </div>
+    </div>
+
+    <a class="btn btn-leaf" href="verifier.html">Open verifier portal</a>
+  </div>
+
+  <!-- PANE: PURGE -->
+  <div class="pane" id="pane-purge">
+    <button class="pane-back" onclick="hidePanes()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> All recovery paths</button>
+    <h2 style="color: var(--rose);">Permanently delete your vault</h2>
+    <p>This is the irreversible path. Read carefully — once we start, the only window to stop is 24 hours.</p>
+
+    <div class="danger-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+      <div>
+        <b>What "purge" actually means</b>
+        <p>Every fragment is securely wiped from every node. The cold key is destroyed. Recipients are notified the vault is gone. The destruction is logged in the public ledger. <strong>No customer service request, court order, or backup will recover the data.</strong></p>
+      </div>
+    </div>
+
+    <div class="timeline-rec">
+      <div class="item"><h4>Now → 24 hours</h4><p>Confirmation period. You'll receive a cancel link by email. One click stops the purge.</p></div>
+      <div class="item"><h4>24 hours</h4><p>Purge begins. Fragments are zeroed across all three nodes. Cold key is destroyed.</p></div>
+      <div class="item"><h4>~36 hours</h4><p>Public ledger entry confirming completion. Account row marked purged.</p></div>
+    </div>
+
+    <p class="muted" style="font-size: 13px;">If you're sure, sign in and continue from <em>Settings → Export &amp; close → Close my account</em>. We require an authenticated session — you cannot purge from this page.</p>
+
+    <a class="btn btn-danger" href="login.html?next=settings.html%23export">Sign in to begin</a>
+  </div>
+
+</main>
+
+<footer class="foot">
+  © <span data-brand="company">Leaf Vault Co.</span> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="security.html">Security</a>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  function showPane(id) {
+    document.getElementById('rec-index').style.display = 'none';
+    document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + id));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function hidePanes() {
+    document.getElementById('rec-index').style.display = 'block';
+    document.querySelectorAll('.pane').forEach(p => p.classList.remove('on'));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  window.showPane = showPane;
+  window.hidePanes = hidePanes;
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(window._tt);
+    window._tt = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  async function doReset() {
+    const email = document.getElementById('pwd-email').value.trim();
+    const ok = document.getElementById('pwd-ok'); const err = document.getElementById('pwd-err');
+    ok.classList.remove('on'); err.classList.remove('on');
+    if (!email) { err.textContent = 'Please enter your email.'; err.classList.add('on'); return; }
+    try {
+      await LeafDB.ready;
+      await LeafDB.auth.resetPassword({ email });
+      ok.textContent = 'Reset link sent to ' + email + '. Check your inbox (and spam).';
+      ok.classList.add('on');
+    } catch (e) {
+      err.textContent = e.message || 'Could not send reset link.';
+      err.classList.add('on');
+    }
+  }
+
+  async function resumeFromStasis() {
+    const email = document.getElementById('locked-email').value.trim();
+    const ok = document.getElementById('locked-ok'); const err = document.getElementById('locked-err');
+    ok.classList.remove('on'); err.classList.remove('on');
+    if (!email) { err.textContent = 'Please enter your email.'; err.classList.add('on'); return; }
+    try {
+      await LeafDB.ready;
+      await LeafDB.auth.signInWithMagicLink({ email });
+      ok.textContent = 'Wake-up link sent. Open it and the Stasis timer will reset.';
+      ok.classList.add('on');
+    } catch (e) {
+      err.textContent = e.message || 'Could not send link.';
+      err.classList.add('on');
+    }
+  }
+
+  function initiateVerifierReset() {
+    showToast('Verifier rescue request sent to your active verifiers. They have 7 days to respond.');
+  }
+
+  window.doReset = doReset;
+  window.resumeFromStasis = resumeFromStasis;
+  window.initiateVerifierReset = initiateVerifierReset;
+</script>
+
+</body>
+</html>

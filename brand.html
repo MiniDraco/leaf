@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Brand kit · Leaf</title>
+<meta name="description" content="Logos, colors, fonts, and screenshots for press, partners, or anyone writing about Leaf. Use freely with attribution." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="doc.css" />
+<script src="config.js"></script>
+<script src="cookie-consent.js" defer></script>
+<style>
+  main.doc { max-width: 980px; }
+
+  .brand-hero {
+    background:
+      radial-gradient(40% 100% at 0% 100%, var(--brand-surface-glow-1), transparent 60%),
+      radial-gradient(40% 100% at 100% 0%, var(--brand-surface-glow-2), transparent 60%),
+      linear-gradient(135deg, var(--brand-surface), var(--brand-surface-end));
+    color: var(--brand-surface-text); border-radius: 22px;
+    padding: 56px 48px; margin: 0 0 40px;
+    display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: center;
+  }
+  @media (max-width: 720px) {
+    .brand-hero { padding: 40px 28px; grid-template-columns: 1fr; }
+    .brand-hero .glyph-big { display: none; }
+  }
+  .brand-hero h1 {
+    font-family: 'Fraunces', serif; font-weight: 400;
+    font-size: clamp(30px, 4.5vw, 42px); letter-spacing: -0.025em; line-height: 1.05;
+    margin: 12px 0 14px; color: var(--brand-surface-text);
+  }
+  .brand-hero h1 em { font-style: italic; color: #c8dabc; }
+  .brand-hero p { color: var(--brand-surface-text-soft); font-size: 16px; margin: 0 0 14px; max-width: 560px; line-height: 1.55; }
+  .brand-hero .small { font-size: 12.5px; color: var(--brand-surface-text-mute); }
+  .brand-hero .glyph-big { width: 120px; height: 120px; color: #c8dabc; }
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: #c8dabc; font-weight: 600;
+  }
+  .hero-eyebrow .dot { width: 6px; height: 6px; background: #c8dabc; border-radius: 50%; }
+
+  /* Asset cards */
+  .asset-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin: 24px 0 36px; }
+  @media (max-width: 600px) { .asset-grid { grid-template-columns: 1fr; } }
+  .asset {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
+    overflow: hidden;
+  }
+  .asset .preview {
+    display: grid; place-items: center; padding: 32px 24px;
+    border-bottom: 1px solid var(--line);
+    aspect-ratio: 16/9;
+  }
+  .asset .preview.light { background: #fdfcf7; color: #2f4632; }
+  .asset .preview.dark  { background: #181d16; color: #c8dabc; }
+  .asset .preview.spot  { background: #f6f4ee; }
+  .asset .preview svg { max-width: 60%; max-height: 80%; }
+  .asset .meta {
+    padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .asset .meta strong { font-family: 'Fraunces', serif; font-weight: 500; font-size: 14px; }
+  .asset .meta small { display: block; color: var(--ink-mute); font-size: 11.5px; margin-top: 2px; }
+  .asset .actions { display: flex; gap: 6px; }
+  .icon-btn {
+    width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--paper); cursor: pointer; display: grid; place-items: center;
+    color: var(--ink-soft);
+  }
+  .icon-btn:hover { background: var(--bg-2); color: var(--ink); }
+  .icon-btn svg { width: 13px; height: 13px; }
+
+  /* Color palette */
+  .palette { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin: 18px 0 32px; }
+  @media (max-width: 720px) { .palette { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 480px) { .palette { grid-template-columns: repeat(2, 1fr); } }
+  .swatch {
+    border-radius: 14px; overflow: hidden; border: 1px solid var(--line);
+    background: var(--paper); cursor: pointer; transition: transform .15s, box-shadow .2s;
+    text-align: left; padding: 0; font: inherit; color: inherit;
+  }
+  .swatch:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .swatch .chip { height: 80px; border-bottom: 1px solid var(--line); }
+  .swatch .label { padding: 10px 12px; }
+  .swatch .label strong { display: block; font-family: 'Fraunces', serif; font-weight: 500; font-size: 13.5px; }
+  .swatch .label code { display: block; color: var(--ink-mute); font-size: 11.5px; font-family: ui-monospace, monospace; margin-top: 2px; }
+
+  /* Type spec */
+  .type-spec {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+    padding: 28px 32px; margin: 18px 0 32px;
+  }
+  @media (max-width: 600px) { .type-spec { padding: 22px 22px; } }
+  .type-spec h3 {
+    font-family: 'Fraunces', serif; font-weight: 500; font-size: 18px;
+    margin: 22px 0 8px; letter-spacing: -0.005em;
+  }
+  .type-spec h3:first-child { margin-top: 0; }
+  .type-spec .sample-fraunces {
+    font-family: 'Fraunces', serif; font-weight: 400;
+    font-size: 36px; line-height: 1.1; letter-spacing: -0.02em;
+    margin: 4px 0; color: var(--ink);
+  }
+  .type-spec .sample-fraunces em { font-style: italic; color: var(--leaf); }
+  .type-spec .sample-inter {
+    font-family: 'Inter', sans-serif; font-weight: 400;
+    font-size: 17px; line-height: 1.5; color: var(--ink);
+    margin: 4px 0;
+  }
+  .type-spec .meta-row {
+    display: flex; gap: 24px; flex-wrap: wrap; margin-top: 10px;
+    font-size: 12.5px; color: var(--ink-mute);
+  }
+  .type-spec .meta-row strong { color: var(--ink-soft); font-weight: 500; }
+
+  /* Logo dos and don'ts */
+  .rules { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 18px 0 32px; }
+  @media (max-width: 600px) { .rules { grid-template-columns: 1fr; } }
+  .rule {
+    border: 1px solid var(--line); border-radius: 14px; padding: 20px;
+    background: var(--paper);
+  }
+  .rule.do    { border-color: color-mix(in srgb, var(--leaf) 35%, var(--line)); }
+  .rule.dont  { border-color: color-mix(in srgb, var(--rose, #b8584a) 35%, var(--line)); }
+  .rule .tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600;
+    padding: 3px 10px; border-radius: 999px; margin-bottom: 12px;
+  }
+  .rule.do .tag { background: color-mix(in srgb, var(--leaf-bright) 18%, transparent); color: var(--leaf-deep); }
+  @media (prefers-color-scheme: dark) { .rule.do .tag { color: var(--leaf-bright); } }
+  .rule.dont .tag { background: color-mix(in srgb, var(--rose, #b8584a) 18%, transparent); color: var(--rose, #b8584a); }
+  .rule .preview {
+    height: 80px; display: grid; place-items: center;
+    background: var(--bg-2); border-radius: 10px; margin-bottom: 12px;
+  }
+  .rule p { font-size: 13.5px; color: var(--ink-soft); margin: 0; line-height: 1.5; }
+
+  /* Bulk download */
+  .bulk-card {
+    background: var(--bg-2); border-radius: 16px; padding: 24px 28px;
+    display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+    margin: 20px 0 32px;
+  }
+  .bulk-card h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 18px; margin: 0 0 4px; letter-spacing: -0.005em; }
+  .bulk-card p { color: var(--ink-soft); font-size: 13.5px; margin: 0; }
+  .bulk-card .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 11px 20px; border-radius: 999px; text-decoration: none;
+    background: var(--ink); color: var(--bg);
+    font-weight: 500; font-size: 14px; cursor: pointer; border: 0; font-family: inherit;
+  }
+
+  /* About / press blurbs */
+  .blurb {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
+    padding: 20px 24px; margin: 14px 0;
+    font-family: 'Fraunces', serif; font-style: italic; font-size: 15px; line-height: 1.55;
+    color: var(--ink); position: relative;
+  }
+  .blurb .copy-btn {
+    position: absolute; top: 14px; right: 14px;
+    background: transparent; border: 0; cursor: pointer; color: var(--ink-mute);
+    padding: 4px; border-radius: 6px; opacity: 0; transition: opacity .15s, color .15s;
+    font-family: 'Inter', sans-serif; font-style: normal;
+  }
+  .blurb:hover .copy-btn { opacity: 1; }
+  .blurb .copy-btn:hover { color: var(--ink); background: var(--bg-2); }
+  .blurb .word-count { display: block; font-family: 'Inter', sans-serif; font-style: normal; color: var(--ink-mute); font-size: 11.5px; margin-top: 8px; }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: var(--bg); padding: 12px 20px; border-radius: 999px;
+    font-size: 14px; box-shadow: var(--shadow); z-index: 1000;
+    opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="row">
+    <a class="brand" href="index.html">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z"/><path d="M5 21c4-8 9-12 15-15"/>
+      </svg>
+      leaf
+    </a>
+    <div class="links">
+      <a href="about.html">About</a>
+      <a href="pricing.html">Pricing</a>
+      <a href="security.html">Security</a>
+      <a href="help.html">Help</a>
+      <a href="login.html">Sign in</a>
+    </div>
+  </div>
+</nav>
+
+<main class="doc">
+
+  <div class="brand-hero">
+    <div>
+      <span class="hero-eyebrow"><span class="dot"></span> Brand kit</span>
+      <h1>Use our <em>marks</em>, fairly.</h1>
+      <p>Everything you need to write about, link to, or partner with <span data-brand="name">Leaf</span> — logos, colors, type, and approved copy. Free to use; please attribute.</p>
+      <p class="small">Press inquiries: <a data-brand="support" href="mailto:hello@example.com" style="color: #c8dabc;">hello@example.com</a></p>
+    </div>
+    <svg class="glyph-big" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z"/>
+      <path d="M5 21c4-8 9-12 15-15"/>
+    </svg>
+  </div>
+
+  <div class="bulk-card">
+    <div>
+      <h3>Whole kit, one ZIP</h3>
+      <p>Logos (SVG + PNG), colors, type spec, and screenshots — bundled.</p>
+    </div>
+    <button class="btn" onclick="downloadAll()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+      Download brand kit
+    </button>
+  </div>
+
+  <h2>Logo</h2>
+  <p>Two marks: a wordmark (for headers) and a glyph (for favicons, app icons, social avatars). On dark backgrounds use the cream version.</p>
+
+  <div class="asset-grid">
+    <div class="asset">
+      <div class="preview light">
+        <svg viewBox="0 0 200 50" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(8, 10)">
+            <path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z M5 21c4-8 9-12 15-15" fill="none" stroke="#4f6b4f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+          <text x="42" y="35" font-family="Georgia, 'Fraunces', serif" font-size="32" font-weight="500" fill="#1c2b22" letter-spacing="-0.5">leaf</text>
+        </svg>
+      </div>
+      <div class="meta">
+        <div><strong>Wordmark · light</strong><small>For light backgrounds · SVG</small></div>
+        <div class="actions">
+          <button class="icon-btn" onclick="copySvg('logo-light')" title="Copy SVG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+          <button class="icon-btn" onclick="downloadSvg('logo-light', 'leaf-wordmark-light.svg')" title="Download SVG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="asset">
+      <div class="preview dark">
+        <svg viewBox="0 0 200 50" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(8, 10)">
+            <path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z M5 21c4-8 9-12 15-15" fill="none" stroke="#c8dabc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+          <text x="42" y="35" font-family="Georgia, 'Fraunces', serif" font-size="32" font-weight="500" fill="#f1efe3" letter-spacing="-0.5">leaf</text>
+        </svg>
+      </div>
+      <div class="meta">
+        <div><strong>Wordmark · cream</strong><small>For dark backgrounds · SVG</small></div>
+        <div class="actions">
+          <button class="icon-btn" onclick="copySvg('logo-dark')" title="Copy SVG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+          <button class="icon-btn" onclick="downloadSvg('logo-dark', 'leaf-wordmark-cream.svg')" title="Download SVG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="asset">
+      <div class="preview spot">
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(20, 20) scale(2.5)">
+            <path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z M5 21c4-8 9-12 15-15" fill="none" stroke="#4f6b4f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        </svg>
+      </div>
+      <div class="meta">
+        <div><strong>Glyph · spot</strong><small>Favicon, app icon, avatar · SVG</small></div>
+        <div class="actions">
+          <button class="icon-btn" onclick="copySvg('glyph-spot')" title="Copy SVG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+          <button class="icon-btn" onclick="downloadSvg('glyph-spot', 'leaf-glyph.svg')" title="Download SVG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="asset">
+      <div class="preview" style="background: linear-gradient(135deg, #4f6b4f, #2f4632);">
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(20, 20) scale(2.5)">
+            <path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z M5 21c4-8 9-12 15-15" fill="none" stroke="#f1efe3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        </svg>
+      </div>
+      <div class="meta">
+        <div><strong>Glyph · reversed</strong><small>For brand backgrounds · SVG</small></div>
+        <div class="actions">
+          <button class="icon-btn" onclick="copySvg('glyph-rev')" title="Copy SVG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+          <button class="icon-btn" onclick="downloadSvg('glyph-rev', 'leaf-glyph-reversed.svg')" title="Download SVG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Logo do's and don'ts</h2>
+
+  <div class="rules">
+    <div class="rule do">
+      <span class="tag">Do</span>
+      <div class="preview" style="background: #fdfcf7;">
+        <svg width="100" height="34" viewBox="0 0 200 50"><g transform="translate(8, 10)"><path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z M5 21c4-8 9-12 15-15" fill="none" stroke="#4f6b4f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g><text x="42" y="35" font-family="Georgia, 'Fraunces', serif" font-size="32" font-weight="500" fill="#1c2b22">leaf</text></svg>
+      </div>
+      <p>Use the marks at full opacity, on backgrounds with enough contrast. Leave at least the height of one letter as clear space around the mark.</p>
+    </div>
+    <div class="rule dont">
+      <span class="tag">Don't</span>
+      <div class="preview" style="background: #fdfcf7;">
+        <svg width="100" height="34" viewBox="0 0 200 50" style="transform: rotate(-12deg) scale(.85); opacity: 0.5;"><g transform="translate(8, 10)"><path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z M5 21c4-8 9-12 15-15" fill="none" stroke="#b8584a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g><text x="42" y="35" font-family="Comic Sans MS, sans-serif" font-size="32" font-weight="700" fill="#b8584a">leaf</text></svg>
+      </div>
+      <p>Don't rotate, recolor outside our palette, change the typeface, or lower the opacity. The lowercase wordmark is intentional — please don't capitalize.</p>
+    </div>
+  </div>
+
+  <h2>Color palette</h2>
+  <p>Six hues, used sparingly. Click any swatch to copy the hex.</p>
+
+  <div class="palette" id="palette"></div>
+
+  <h2>Typography</h2>
+  <div class="type-spec">
+    <h3>Display — Fraunces</h3>
+    <div class="sample-fraunces">It's about what you <em>leaf</em> behind.</div>
+    <div class="meta-row">
+      <span><strong>Family</strong> · Fraunces</span>
+      <span><strong>Weights used</strong> · 300, 400, 500, 600</span>
+      <span><strong>Italic</strong> · for accents only</span>
+      <span><strong>License</strong> · OFL · <a href="https://fonts.google.com/specimen/Fraunces" target="_blank" rel="noopener">Google Fonts</a></span>
+    </div>
+
+    <h3>Body — Inter</h3>
+    <div class="sample-inter">A digital executor for the words, photos, and videos that shouldn't disappear with you. Encrypted on your device, fragmented across three nodes, delivered when it matters.</div>
+    <div class="meta-row">
+      <span><strong>Family</strong> · Inter</span>
+      <span><strong>Weights used</strong> · 400, 500, 600</span>
+      <span><strong>Default size</strong> · 15–16px</span>
+      <span><strong>License</strong> · OFL · <a href="https://fonts.google.com/specimen/Inter" target="_blank" rel="noopener">Google Fonts</a></span>
+    </div>
+  </div>
+
+  <h2>Approved copy</h2>
+  <p>Use any of the following verbatim. Mix and match as needed.</p>
+
+  <div class="blurb">
+    <button class="copy-btn" onclick="copyText(this)">Copy</button>
+    <span class="quote-text">"Leaf is a digital executor for the messages and media that shouldn't disappear with you — encrypted on your device, fragmented across three independent storage nodes, delivered to the people you choose only when a verified release event fires."</span>
+    <span class="word-count">36 words · standard short description</span>
+  </div>
+
+  <div class="blurb">
+    <button class="copy-btn" onclick="copyText(this)">Copy</button>
+    <span class="quote-text">"It's about what you leaf behind."</span>
+    <span class="word-count">7 words · tagline</span>
+  </div>
+
+  <div class="blurb">
+    <button class="copy-btn" onclick="copyText(this)">Copy</button>
+    <span class="quote-text">"Leaf treats the moment things matter as the moment things should be safe. We use end-to-end encryption with passphrase-derived keys, three-way Shamir secret sharing for fragments, and a 90-day Stasis Clause that gives every account at least 15 months between a missed signal and any irreversible action."</span>
+    <span class="word-count">52 words · for security/technical contexts</span>
+  </div>
+
+  <div class="blurb">
+    <button class="copy-btn" onclick="copyText(this)">Copy</button>
+    <span class="quote-text">"Three-of-three cryptographic fragments, air-gapped across independent jurisdictions, sealed with a cold key only retrieved manually after a verified release. Every release is published to an append-only public ledger. Operators see metadata; they cannot decrypt user content."</span>
+    <span class="word-count">39 words · architecture summary</span>
+  </div>
+
+  <h2>Pronunciation, capitalization, naming</h2>
+  <ul>
+    <li><strong>"leaf"</strong> in body copy. Lowercase. Same as the leaf you'd find on a tree.</li>
+    <li><strong>"Leaf"</strong> at the start of a sentence. Use sentence case, not <em>LEAF</em> or <em>LEaf</em>.</li>
+    <li>The full company name is <strong data-brand="company">Leaf Vault Co.</strong> — use that for legal references and footers.</li>
+    <li>Don't write "Leafs" as a plural; write "Leaf accounts" or "Leaf vaults".</li>
+    <li>The product is "the vault" or "your vault" inside the app. The company is "Leaf".</li>
+  </ul>
+
+  <h2>Press inquiries</h2>
+  <p>For interviews, deeper architectural detail, or press releases under embargo, email <a data-brand="support" href="mailto:hello@example.com">hello@example.com</a> with "press" in the subject. We try to respond within one business day.</p>
+
+</main>
+
+<footer>
+  © <span data-brand="company">Leaf Vault Co.</span> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="security.html">Security</a> · <a href="status.html">Status</a> · <a href="help.html">Help</a>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(window._tt);
+    window._tt = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // ============ COLOR PALETTE ============
+  const COLORS = [
+    { name: 'Ink',       hex: '#1c2b22', use: 'Body text, primary buttons' },
+    { name: 'Leaf',      hex: '#4f6b4f', use: 'Glyph, primary accent, links' },
+    { name: 'Leaf deep', hex: '#2f4632', use: 'Brand backgrounds, hero' },
+    { name: 'Leaf bright', hex: '#7fa07a', use: 'Light accents, gradients' },
+    { name: 'Amber',     hex: '#b8854a', use: 'Warnings, highlights, badges' },
+    { name: 'Paper',     hex: '#fdfcf7', use: 'Card surfaces' },
+  ];
+
+  function renderPalette() {
+    const el = document.getElementById('palette');
+    el.innerHTML = COLORS.map(c => `
+      <button type="button" class="swatch" onclick="copyHex('${c.hex}')">
+        <div class="chip" style="background: ${c.hex};"></div>
+        <div class="label">
+          <strong>${c.name}</strong>
+          <code>${c.hex}</code>
+        </div>
+      </button>
+    `).join('');
+  }
+
+  function copyHex(hex) {
+    navigator.clipboard.writeText(hex).then(() => showToast(hex + ' copied'));
+  }
+  window.copyHex = copyHex;
+
+  // ============ COPY / DOWNLOAD ASSETS ============
+  const SVGS = {
+    'logo-light': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 50"><g transform="translate(8, 10)"><path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z M5 21c4-8 9-12 15-15" fill="none" stroke="#4f6b4f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g><text x="42" y="35" font-family="Georgia, 'Fraunces', serif" font-size="32" font-weight="500" fill="#1c2b22" letter-spacing="-0.5">leaf</text></svg>`,
+    'logo-dark':  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 50"><g transform="translate(8, 10)"><path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z M5 21c4-8 9-12 15-15" fill="none" stroke="#c8dabc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g><text x="42" y="35" font-family="Georgia, 'Fraunces', serif" font-size="32" font-weight="500" fill="#f1efe3" letter-spacing="-0.5">leaf</text></svg>`,
+    'glyph-spot': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#4f6b4f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z"/><path d="M5 21c4-8 9-12 15-15"/></svg>`,
+    'glyph-rev':  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#f1efe3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z"/><path d="M5 21c4-8 9-12 15-15"/></svg>`,
+  };
+
+  function copySvg(id) {
+    navigator.clipboard.writeText(SVGS[id]).then(() => showToast('SVG copied to clipboard'));
+  }
+  function downloadSvg(id, filename) {
+    const blob = new Blob([SVGS[id]], { type: 'image/svg+xml' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Downloaded ' + filename);
+  }
+  window.copySvg = copySvg;
+  window.downloadSvg = downloadSvg;
+
+  function copyText(btn) {
+    const text = btn.parentElement.querySelector('.quote-text').textContent;
+    navigator.clipboard.writeText(text).then(() => showToast('Copy copied — meta'));
+  }
+  window.copyText = copyText;
+
+  // ============ BULK DOWNLOAD ============
+  // Without a zip lib in the bundle, fall back to triggering each file
+  // individually with a confirmation. Operators can use 7-zip etc. to bundle.
+  function downloadAll() {
+    if (!confirm('This downloads 4 SVG files + a colors text file in quick succession. OK?')) return;
+    Object.entries(SVGS).forEach(([id, svg], i) => {
+      setTimeout(() => downloadSvg(id, 'leaf-' + id + '.svg'), i * 250);
+    });
+    setTimeout(() => {
+      const palette = COLORS.map(c => c.name + '\t' + c.hex + '\t' + c.use).join('\n');
+      const text = 'LEAF BRAND COLORS\n\n' + palette + '\n\nFonts: Fraunces (display, OFL), Inter (body, OFL)';
+      const blob = new Blob([text], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'leaf-brand-spec.txt'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Brand kit downloaded.');
+    }, 4 * 250 + 200);
+  }
+  window.downloadAll = downloadAll;
+
+  renderPalette();
+</script>
+
+</body>
+</html>

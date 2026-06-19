@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Help · Leaf</title>
+<meta name="description" content="Searchable answers to common questions about Leaf — how it works, how to recover, what to do when things go wrong." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="doc.css" />
+<script src="config.js"></script>
+<script src="cookie-consent.js" defer></script>
+<style>
+  main.doc { max-width: 880px; }
+
+  /* Hero search */
+  .help-hero {
+    background:
+      radial-gradient(40% 100% at 0% 100%, var(--brand-surface-glow-1), transparent 60%),
+      radial-gradient(40% 100% at 100% 0%, var(--brand-surface-glow-2), transparent 60%),
+      linear-gradient(135deg, var(--brand-surface), var(--brand-surface-end));
+    color: var(--brand-surface-text); border-radius: 22px;
+    padding: 48px 44px; margin: 0 0 36px;
+  }
+  @media (max-width: 600px) { .help-hero { padding: 36px 24px; } }
+  .help-hero h1 {
+    font-family: 'Fraunces', serif; font-weight: 400;
+    font-size: clamp(28px, 4.5vw, 40px); letter-spacing: -0.025em; line-height: 1.05;
+    margin: 12px 0 8px; color: var(--brand-surface-text);
+  }
+  .help-hero h1 em { font-style: italic; color: #c8dabc; }
+  .help-hero p { color: var(--brand-surface-text-soft); margin: 0 0 24px; max-width: 560px; line-height: 1.55; }
+  .help-eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: #c8dabc; font-weight: 600;
+  }
+  .help-eyebrow .dot { width: 6px; height: 6px; background: #c8dabc; border-radius: 50%; }
+
+  .help-search-wrap {
+    display: flex; align-items: center; gap: 12px;
+    background: rgba(241,239,227,.95); border: 1px solid rgba(241,239,227,.3); border-radius: 999px;
+    padding: 14px 22px; max-width: 560px;
+  }
+  .help-search-wrap svg { color: var(--leaf-deep); }
+  .help-search-wrap input {
+    flex: 1; background: transparent; border: 0; outline: none;
+    font: inherit; font-size: 15px; color: var(--leaf-deep);
+  }
+  .help-search-wrap input::placeholder { color: rgba(31,47,36,.55); }
+
+  /* Categories */
+  .cat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 0 0 36px; }
+  @media (max-width: 720px) { .cat-grid { grid-template-columns: 1fr; } }
+  .cat-card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
+    padding: 22px; cursor: pointer; text-align: left; font: inherit; color: var(--ink);
+    transition: transform .15s, border .15s, box-shadow .15s;
+  }
+  .cat-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--leaf) 30%, var(--line)); box-shadow: var(--shadow); }
+  .cat-card.on { border-color: var(--leaf); background: color-mix(in srgb, var(--leaf-bright) 10%, var(--paper)); }
+  .cat-card .ic { width: 32px; height: 32px; border-radius: 9px; background: color-mix(in srgb, var(--leaf-bright) 18%, transparent); color: var(--leaf-deep); display: grid; place-items: center; margin-bottom: 12px; }
+  @media (prefers-color-scheme: dark) { .cat-card .ic { color: var(--leaf-bright); } }
+  .cat-card .ic svg { width: 16px; height: 16px; }
+  .cat-card h4 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 15px; margin: 0 0 4px; }
+  .cat-card p { font-size: 12.5px; color: var(--ink-mute); margin: 0; line-height: 1.5; }
+  .cat-card .count { font-size: 11px; color: var(--ink-mute); margin-top: 8px; display: block; }
+
+  /* FAQ list */
+  .faq { display: flex; flex-direction: column; }
+  .faq h2.cat-head {
+    font-family: 'Fraunces', serif; font-weight: 500; font-size: 22px;
+    letter-spacing: -0.01em; margin: 32px 0 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .faq h2.cat-head svg { width: 20px; height: 20px; color: var(--leaf); }
+  .qa {
+    border-top: 1px solid var(--line);
+  }
+  .qa:last-child { border-bottom: 1px solid var(--line); }
+  .qa summary {
+    list-style: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 18px 4px;
+    font-family: 'Fraunces', serif; font-weight: 500; font-size: 17px; letter-spacing: -0.005em;
+  }
+  .qa summary::-webkit-details-marker { display: none; }
+  .qa .plus {
+    width: 22px; height: 22px;
+    border: 1px solid var(--line); border-radius: 50%;
+    display: grid; place-items: center; transition: transform .2s, background .2s;
+    color: var(--ink-soft); font-size: 14px; line-height: 1;
+  }
+  .qa[open] .plus { transform: rotate(45deg); background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .qa-body { padding: 0 4px 18px; color: var(--ink-soft); font-size: 14.5px; line-height: 1.6; }
+  .qa-body a { color: var(--leaf); }
+
+  .no-results {
+    padding: 48px 24px; text-align: center; color: var(--ink-soft);
+    border: 1.5px dashed var(--line); border-radius: 16px;
+    margin: 24px 0;
+  }
+  .no-results .seal {
+    width: 48px; height: 48px; border-radius: 14px; margin: 0 auto 16px;
+    background: color-mix(in srgb, var(--amber) 14%, transparent); color: var(--amber);
+    display: grid; place-items: center;
+  }
+  .no-results h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 18px; color: var(--ink); margin: 0 0 6px; }
+  .no-results p { font-size: 14px; margin: 0 0 16px; }
+
+  /* Highlight matching text */
+  mark { background: color-mix(in srgb, var(--amber) 30%, transparent); color: inherit; padding: 0 2px; border-radius: 2px; }
+
+  /* Contact card */
+  .contact-card {
+    background: var(--bg-2); border-radius: 16px; padding: 28px;
+    text-align: center; margin-top: 48px;
+  }
+  .contact-card h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 20px; margin: 0 0 8px; letter-spacing: -0.01em; }
+  .contact-card p { color: var(--ink-soft); margin: 0 0 18px; font-size: 14px; }
+  .contact-card .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .contact-card .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 11px 20px; border-radius: 999px; text-decoration: none;
+    font-weight: 500; font-size: 14px;
+  }
+  .contact-card .btn-leaf { background: var(--ink); color: var(--bg); }
+  .contact-card .btn-ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="row">
+    <a class="brand" href="index.html">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z"/><path d="M5 21c4-8 9-12 15-15"/>
+      </svg>
+      leaf
+    </a>
+    <div class="links">
+      <a href="pricing.html">Pricing</a>
+      <a href="security.html">Security</a>
+      <a href="status.html">Status</a>
+      <a href="login.html">Sign in</a>
+    </div>
+  </div>
+</nav>
+
+<main class="doc">
+
+  <div class="help-hero">
+    <span class="help-eyebrow"><span class="dot"></span> Help center</span>
+    <h1>Answers, in <em>plain language</em>.</h1>
+    <p>Type a question or browse by topic. If you don't find what you need, a real human reads every email we get.</p>
+
+    <div class="help-search-wrap">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="search" id="help-search" aria-label="Search help" placeholder="Search questions, words, or topics…" autofocus />
+    </div>
+  </div>
+
+  <div class="cat-grid" id="cat-grid"></div>
+
+  <div id="faq-results"></div>
+
+  <div class="contact-card">
+    <h3>Didn't find what you needed?</h3>
+    <p>Email us. A real person reads every message — usually replies within a day.</p>
+    <div class="actions">
+      <a class="btn btn-leaf" data-brand="support" href="mailto:hello@example.com">Email support</a>
+      <a class="btn btn-ghost" href="status.html">Check system status</a>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  © <span data-brand="company">Leaf Vault Co.</span> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="security.html">Security</a> · <a href="status.html">Status</a> · <a href="changelog.html">What's new</a>
+</footer>
+
+<script>
+  // ============ FAQ DATA ============
+  // Each entry: { cat, q, a } — 'a' is HTML.
+  const FAQS = [
+    // GETTING STARTED
+    { cat: 'getting-started', q: 'What is Leaf, exactly?', a: 'Leaf is a digital executor. You record what you want to leave behind — videos, photos, voice notes, written letters — and we deliver it on a verified release trigger to the people you choose. Think of it as a will, but for the things wills can\'t carry: voicemails, lullabies, the recipe you never wrote down.' },
+    { cat: 'getting-started', q: 'How do I record my first message?', a: 'Sign in, head to <a href="recorder.html">Compose</a>, and either drop a video file onto the page, click the camera button, or just start typing. Everything is encrypted on your device before we see it.' },
+    { cat: 'getting-started', q: 'Do my recipients need an account?', a: 'They\'ll get a one-time enrollment email when you add them. They set a passphrase (or enroll a passkey) and that\'s it — no full account, no marketing, no follow-ups until a vault is released to them.' },
+    { cat: 'getting-started', q: 'Can I record on my phone?', a: 'Yes. The composer works on iOS Safari and Android Chrome. The interface adapts to mobile and the camera/mic permissions work the same as in any browser. Tap the camera button to start.' },
+
+    // SECURITY
+    { cat: 'security', q: 'Can you read my vault?', a: 'No — and we publish proof every quarter. Your content is encrypted on your device with a key derived from your master passphrase. We hold three encrypted fragments and a wrapped key envelope. Without your passphrase, the data is mathematically inaccessible.' },
+    { cat: 'security', q: 'What if I forget my passphrase?', a: 'You\'ll need either a recovery sheet (a 24-word phrase you generate in <a href="settings.html#security">Settings</a>) or two of your named verifiers to authorize a key reset. If neither works, the data behind that passphrase is unrecoverable. This is by design — the same property that keeps it private from us also makes it impossible for us to recover.' },
+    { cat: 'security', q: 'What is Shamir Secret Sharing?', a: 'A cryptographic technique that splits a secret into N pieces such that you need M of them to reconstruct it. We use 3-of-3 — all three fragments must be retrieved before your vault can be decrypted. Any single fragment, even leaked to an attacker, reveals nothing.' },
+    { cat: 'security', q: 'Where do you store my data?', a: 'Encrypted fragments live in three independent storage providers (typically Cloudflare R2, Backblaze B2, and AWS S3) in three different regions and jurisdictions. The decryption key lives on offline hardware retrieved manually only after a verified release.' },
+    { cat: 'security', q: 'What if Leaf goes out of business?', a: 'The fragments live with three independent custodians on long-term retention contracts. If Leaf shuts down, you can either withdraw your full archive or transfer to a successor service. The wind-down plan is published.' },
+
+    // BILLING
+    { cat: 'billing', q: 'How do I cancel?', a: 'From <a href="settings.html#billing">Settings → Billing</a>, click "Manage in Stripe" and cancel from there. Cancellation begins the 90-day Stasis Clause — nothing changes immediately.' },
+    { cat: 'billing', q: 'Do recipients pay?', a: 'Never. Whatever tier you\'re on covers their delivery in full, including Sarcophagus couriers.' },
+    { cat: 'billing', q: 'What if I miss a payment?', a: 'A 90-day Stasis grace period begins. Vaults remain encrypted and untouched. We\'ll email and SMS multiple times during that window. If you don\'t resume by 12 months in, the long pause begins, then a 90-day final notice, then permanent purge.' },
+    { cat: 'billing', q: 'Can I gift a subscription to a parent?', a: 'Yes. Pay for the account, give them the credentials. They retain full account control; you only see the bill. We don\'t share account details with the payer.' },
+
+    // RECIPIENTS
+    { cat: 'recipients', q: 'How do I add a recipient?', a: 'In <a href="recipients.html">Recipients</a>, click "Add recipient". Their email gets an invitation. They enroll on their own, generating their own keypair on their device.' },
+    { cat: 'recipients', q: 'What happens when I vault for an unenrolled recipient?', a: 'Your vault is created and encrypted. When the recipient eventually enrolls, the per-recipient key envelope is added so they can decrypt. If a release fires before they\'ve enrolled, we email them an extended invitation.' },
+    { cat: 'recipients', q: 'Can a recipient refuse delivery?', a: 'Always. Recipients receive a notification that a vault is waiting; they\'re never forced to open it. Unopened vaults remain available for as long as you specify (most accounts choose "indefinitely").' },
+    { cat: 'recipients', q: 'Can I change recipient details after vaulting?', a: 'Yes — open <a href="recipients.html">Recipients</a> and edit any field. Re-encryption happens automatically if you change their identity verification method.' },
+
+    // SWITCH
+    { cat: 'switch', q: 'How does the dead man\'s switch work?', a: 'You set a check-in cadence (we recommend quarterly). When the window expires, we send up to four reminders. If we still don\'t hear from you, the 90-day <a href="stasis.html">Stasis Clause</a> begins. From a missed signal to anything irreversible is at least 15 months.' },
+    { cat: 'switch', q: 'What is a verifier?', a: 'A trusted person you name who can independently confirm your status. We require 2-of-3 verifiers to authorize any release. They can also rescue your account out of Stasis if you become incapacitated.' },
+    { cat: 'switch', q: 'Can I pre-schedule Stasis for a long trip?', a: 'Yes. In <a href="settings.html#checkin">Settings → Dead Man\'s Switch</a> you can pre-schedule a Stasis window of up to 24 months. We won\'t escalate during that window.' },
+    { cat: 'switch', q: 'What signals can trigger Stasis?', a: 'Three independent kinds: missed manual check-ins, billing failures, and public In Memoriam markers (when the social-signal scraper is enabled). All three must agree before any release fires.' },
+
+    // RECOVERY
+    { cat: 'recovery', q: 'I lost my phone — what happens?', a: 'Sign in from any other device and revoke the lost session in <a href="settings.html#security">Settings → Security → Active sessions</a>. Anything in the lost device\'s IndexedDB is encrypted ciphertext — useless without your passphrase.' },
+    { cat: 'recovery', q: 'I forgot my account password.', a: 'Use the <a href="recover.html">recovery flow</a>. We email a one-time link that signs you in and lets you set a new password. This recovers your account, not your vault — for that you need your passphrase or a recovery sheet.' },
+    { cat: 'recovery', q: 'How does the recovery sheet work?', a: 'It\'s a 24-word phrase generated on your device. Stored only on the printed sheet — never on our servers. To use: <a href="settings.html#security">Settings → Security → Use recovery phrase</a>. Enter the words, set a new passphrase, your vault re-keys.' },
+    { cat: 'recovery', q: 'My account is in Stasis — what do I do?', a: 'Just sign in. The check-in counter resets the moment we see you. Or use the <a href="recover.html">recovery page</a> for a wake-up link.' },
+  ];
+
+  const CATEGORIES = [
+    { id: 'getting-started', name: 'Getting started', desc: 'Recording, recipients, the basics', svg: '<path d="M12 5v14M5 12h14"/>' },
+    { id: 'security',        name: 'Security & privacy', desc: 'Encryption, fragments, what we can and can\'t see', svg: '<path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6Z"/><path d="m9 12 2 2 4-4"/>' },
+    { id: 'billing',         name: 'Billing & plans', desc: 'Subscriptions, cancellation, gifts', svg: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h2M11 15h2"/>' },
+    { id: 'recipients',      name: 'Recipients', desc: 'Adding people, invitations, delivery', svg: '<path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/>' },
+    { id: 'switch',          name: 'Dead Man\'s Switch', desc: 'Check-ins, Stasis, verifiers', svg: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>' },
+    { id: 'recovery',        name: 'Recovery & lockouts', desc: 'Lost passwords, devices, accounts', svg: '<path d="M3 12a9 9 0 1 0 9-9"/><path d="M3 4v5h5"/>' },
+  ];
+
+  let SELECTED_CAT = null;
+  let QUERY = '';
+
+  function renderCategories() {
+    const counts = {};
+    FAQS.forEach(f => counts[f.cat] = (counts[f.cat] || 0) + 1);
+    const grid = document.getElementById('cat-grid');
+    grid.innerHTML = CATEGORIES.map(c => `
+      <button type="button" class="cat-card ${SELECTED_CAT === c.id ? 'on' : ''}" data-cat="${c.id}">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${c.svg}</svg></div>
+        <h4>${c.name}</h4>
+        <p>${c.desc}</p>
+        <span class="count">${counts[c.id] || 0} answers</span>
+      </button>
+    `).join('');
+    grid.querySelectorAll('.cat-card').forEach(b => {
+      b.addEventListener('click', () => {
+        SELECTED_CAT = SELECTED_CAT === b.dataset.cat ? null : b.dataset.cat;
+        renderCategories();
+        renderFaqs();
+        document.getElementById('faq-results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+  }
+
+  function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  function highlight(text, q) {
+    if (!q) return text;
+    const re = new RegExp('(' + q.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&') + ')', 'gi');
+    return text.replace(re, '<mark>$1</mark>');
+  }
+
+  function matches(faq, q) {
+    if (!q) return true;
+    const ql = q.toLowerCase();
+    return faq.q.toLowerCase().includes(ql) || faq.a.toLowerCase().includes(ql);
+  }
+
+  function renderFaqs() {
+    const out = document.getElementById('faq-results');
+    let list = FAQS.filter(f => matches(f, QUERY));
+    if (SELECTED_CAT) list = list.filter(f => f.cat === SELECTED_CAT);
+
+    if (!list.length) {
+      out.innerHTML = `
+        <div class="no-results">
+          <div class="seal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div>
+          <h3>No matches${QUERY ? ' for "' + escapeHtml(QUERY) + '"' : ''}</h3>
+          <p>Try fewer words, browse a different category, or email us — we\'ll add an answer if it\'s missing.</p>
+        </div>
+      `;
+      return;
+    }
+
+    // Group by category
+    const byCat = new Map();
+    for (const f of list) {
+      if (!byCat.has(f.cat)) byCat.set(f.cat, []);
+      byCat.get(f.cat).push(f);
+    }
+
+    let html = '';
+    for (const [catId, items] of byCat) {
+      const cat = CATEGORIES.find(c => c.id === catId);
+      html += `
+        <div class="faq">
+          <h2 class="cat-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${cat.svg}</svg>${cat.name}</h2>
+          ${items.map(f => `
+            <details class="qa" ${QUERY ? 'open' : ''}>
+              <summary>${highlight(escapeHtml(f.q), QUERY)}<span class="plus">+</span></summary>
+              <div class="qa-body">${highlight(f.a, QUERY)}</div>
+            </details>
+          `).join('')}
+        </div>
+      `;
+    }
+    out.innerHTML = html;
+  }
+
+  // Search
+  let _searchTimer = null;
+  document.getElementById('help-search').addEventListener('input', (e) => {
+    const v = e.target.value.trim();
+    clearTimeout(_searchTimer);
+    _searchTimer = setTimeout(() => { QUERY = v; renderFaqs(); }, 150);
+  });
+  document.getElementById('help-search').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.target.value = ''; QUERY = ''; renderFaqs();
+    }
+  });
+
+  // Boot
+  renderCategories();
+  renderFaqs();
+
+  // Deep link via #term
+  if (location.hash) {
+    QUERY = decodeURIComponent(location.hash.slice(1));
+    document.getElementById('help-search').value = QUERY;
+    renderFaqs();
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Verifier portal · Leaf</title>
+<meta name="description" content="You've been named a verifier. Confirm someone's status, rescue an account, or sign a release event." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<script src="config.js"></script>
+<script src="passkeys.js" defer></script>
+<style>
+  :root {
+    --bg: #f6f4ee; --bg-2: #ecebe2; --ink: #1c2b22; --ink-soft: #4a594f; --ink-mute: #7d8a82;
+    --line: #d8d4c5; --leaf: #4f6b4f; --leaf-deep: #2f4632; --leaf-bright: #7fa07a;
+    --amber: #b8854a; --rose: #b8584a; --paper: #fdfcf7;
+    --shadow: 0 1px 0 rgba(28,43,34,.04), 0 14px 40px -20px rgba(28,43,34,.18);
+    --brand-surface: #2f4632; --brand-surface-end: #1a2418; --brand-surface-text: #f1efe3;
+    --brand-surface-text-soft: rgba(241,239,227,.78); --brand-surface-text-mute: rgba(241,239,227,.6);
+    --brand-avatar-start: #7fa07a; --brand-avatar-end: #2f4632;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #11160f; --bg-2: #161c14; --ink: #ebe7d8; --ink-soft: #b9bdaf; --ink-mute: #7a8276;
+      --line: #2a3127; --leaf: #8aa982; --leaf-deep: #b6cca9; --leaf-bright: #c8dabc; --amber: #d6a972; --rose: #d68872; --paper: #181d16; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.55;
+    min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto;
+  }
+  a { color: var(--leaf); text-decoration: none; }
+
+  header.top {
+    border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 80%, transparent);
+    backdrop-filter: blur(14px); padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-family: 'Fraunces', serif; font-weight: 500; font-size: 20px; letter-spacing: -0.01em; text-decoration: none; color: var(--ink); }
+  .brand .glyph { width: 22px; height: 22px; color: var(--leaf); }
+  .top .pill {
+    font-size: 11.5px; padding: 5px 11px; border-radius: 999px;
+    background: color-mix(in srgb, var(--amber) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--amber) 35%, var(--line));
+    color: var(--amber); font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.1em;
+  }
+
+  main { max-width: 880px; width: 100%; margin: 0 auto; padding: 48px 28px 60px; }
+  @media (max-width: 720px) { main { padding: 32px 22px 40px; } }
+
+  .doc-eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--leaf); font-weight: 600; }
+  .doc-eyebrow .dot { width: 6px; height: 6px; background: var(--leaf); border-radius: 50%; }
+  h1 { font-family: 'Fraunces', serif; font-weight: 400; font-size: clamp(30px, 5vw, 42px); letter-spacing: -0.025em; line-height: 1.05; margin: 18px 0 14px; }
+  h1 em { font-style: italic; color: var(--leaf); }
+  .lede { color: var(--ink-soft); font-size: 16px; max-width: 560px; line-height: 1.6; margin: 0 0 32px; }
+
+  /* ============ STAGES ============ */
+  .stage { display: none; }
+  .stage.on { display: block; animation: fadeIn .35s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .pulse-ring {
+    width: 48px; height: 48px; border-radius: 50%;
+    border: 3px solid color-mix(in srgb, var(--leaf) 25%, var(--line)); border-top-color: var(--leaf);
+    animation: spin 1s linear infinite; margin: 0 auto;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ============ SIGN-IN CARD ============ */
+  .signin-card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 22px;
+    padding: 44px 36px; box-shadow: var(--shadow); max-width: 480px; margin: 0 auto;
+  }
+  @media (max-width: 600px) { .signin-card { padding: 32px 24px; border-radius: 18px; } }
+  .signin-card .seal {
+    width: 56px; height: 56px; border-radius: 16px; margin-bottom: 22px;
+    background: color-mix(in srgb, var(--amber) 16%, transparent);
+    color: var(--amber); display: grid; place-items: center;
+  }
+  .signin-card .seal svg { width: 26px; height: 26px; }
+  .signin-card h2 { font-family: 'Fraunces', serif; font-weight: 400; font-size: 26px; letter-spacing: -0.02em; margin: 0 0 8px; }
+  .signin-card p { color: var(--ink-soft); margin: 0 0 20px; font-size: 14.5px; line-height: 1.55; }
+
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .field label { font-size: 13px; font-weight: 500; color: var(--ink-soft); }
+  .field input {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 14px; font-size: 15px; font-family: inherit; color: var(--ink);
+  }
+  .field input:focus { outline: none; border-color: var(--leaf); box-shadow: 0 0 0 3px color-mix(in srgb, var(--leaf) 18%, transparent); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 13px 22px; border-radius: 999px; text-decoration: none;
+    font-weight: 500; font-size: 14.5px; cursor: pointer; border: 1px solid transparent;
+    font-family: inherit; transition: transform .15s, background .15s, box-shadow .2s;
+  }
+  .btn-leaf { background: var(--brand-surface); color: var(--brand-surface-text); }
+  .btn-leaf:hover { transform: translateY(-1px); box-shadow: var(--shadow); background: var(--brand-surface-end); }
+  .btn-leaf:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+  .btn-ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+  .btn-ghost:hover { background: var(--bg-2); }
+  .btn-rose { background: var(--rose); color: #fff; }
+  .btn-rose:hover { transform: translateY(-1px); }
+  .btn-block { width: 100%; }
+
+  /* ============ DASHBOARD ============ */
+  .v-grid { display: grid; gap: 16px; }
+  .case-card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
+    overflow: hidden;
+  }
+  .case-head {
+    padding: 22px 26px 14px;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .case-head .who {
+    display: flex; align-items: center; gap: 14px;
+  }
+  .case-head .av {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--leaf-bright), var(--leaf-deep));
+    color: #fff; display: grid; place-items: center; font-size: 14px;
+    font-family: 'Fraunces', serif; font-weight: 500; flex-shrink: 0;
+  }
+  .case-head .name { font-family: 'Fraunces', serif; font-weight: 500; font-size: 19px; letter-spacing: -0.005em; }
+  .case-head .name small { display: block; color: var(--ink-mute); font-family: 'Inter', sans-serif; font-weight: 400; font-size: 12.5px; margin-top: 2px; }
+  .case-head .pill {
+    font-size: 11.5px; padding: 4px 10px; border-radius: 999px;
+    letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600;
+  }
+  .case-head .pill.amber { background: color-mix(in srgb, var(--amber) 14%, transparent); color: var(--amber); }
+  .case-head .pill.rose { background: color-mix(in srgb, var(--rose) 14%, transparent); color: var(--rose); }
+  .case-head .pill.leaf { background: color-mix(in srgb, var(--leaf-bright) 14%, transparent); color: var(--leaf-deep); }
+  @media (prefers-color-scheme: dark) { .case-head .pill.leaf { color: var(--leaf-bright); } }
+
+  .case-body { padding: 4px 26px 18px; color: var(--ink-soft); font-size: 14.5px; line-height: 1.6; }
+  .case-body p { margin: 6px 0; }
+
+  .case-timeline {
+    background: var(--bg-2); border-radius: 12px; padding: 14px 18px; margin: 14px 0;
+    font-size: 13px; color: var(--ink-soft);
+  }
+  .case-timeline .tl-row {
+    display: grid; grid-template-columns: 12px 1fr auto; gap: 10px; align-items: center;
+    padding: 6px 0; border-top: 1px solid color-mix(in srgb, var(--line) 50%, transparent);
+  }
+  .case-timeline .tl-row:first-child { border-top: 0; }
+  .case-timeline .pip { width: 7px; height: 7px; border-radius: 50%; background: var(--leaf); margin: 0 auto; }
+  .case-timeline .pip.amber { background: var(--amber); }
+  .case-timeline .pip.rose { background: var(--rose); }
+  .case-timeline .when { font-size: 12px; color: var(--ink-mute); white-space: nowrap; }
+
+  .case-actions {
+    padding: 14px 26px 22px; border-top: 1px solid var(--line);
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+  }
+  .case-actions .spacer { flex: 1; }
+
+  .empty {
+    text-align: center; padding: 64px 28px;
+    border: 1.5px dashed var(--line); border-radius: 18px;
+    color: var(--ink-soft);
+  }
+  .empty .seal {
+    width: 48px; height: 48px; border-radius: 14px; margin: 0 auto 18px;
+    background: color-mix(in srgb, var(--leaf-bright) 14%, transparent);
+    color: var(--leaf-deep); display: grid; place-items: center;
+  }
+  @media (prefers-color-scheme: dark) { .empty .seal { color: var(--leaf-bright); } }
+  .empty h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 20px; color: var(--ink); margin: 0 0 6px; }
+  .empty p { margin: 0 0 16px; font-size: 14.5px; }
+
+  /* ============ ATTESTATION MODAL ============ */
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 100; display: none; place-items: center; padding: 20px; }
+  .modal.on { display: grid; }
+  .modal-card { background: var(--paper); border-radius: 22px; padding: 36px; max-width: 520px; width: 100%; box-shadow: var(--shadow); max-height: 85vh; overflow-y: auto; }
+  .modal-card h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 22px; margin: 0 0 8px; letter-spacing: -0.01em; }
+  .modal-card p { color: var(--ink-soft); margin: 0 0 18px; font-size: 14px; line-height: 1.55; }
+
+  .att-options { display: grid; gap: 10px; margin: 18px 0; }
+  .att-option {
+    display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: flex-start;
+    padding: 14px 18px; border: 1px solid var(--line); border-radius: 12px;
+    cursor: pointer; background: var(--bg); transition: border .15s, background .15s;
+    text-align: left; font: inherit; color: var(--ink); width: 100%;
+  }
+  .att-option:hover { border-color: var(--leaf); background: var(--paper); }
+  .att-option input { margin-top: 2px; accent-color: var(--leaf); }
+  .att-option strong { font-family: 'Fraunces', serif; font-weight: 500; font-size: 14.5px; display: block; margin-bottom: 2px; }
+  .att-option small { color: var(--ink-mute); font-size: 12.5px; line-height: 1.5; display: block; }
+
+  .err, .ok {
+    display: none; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; margin-bottom: 14px;
+  }
+  .err.on, .ok.on { display: block; }
+  .err { background: color-mix(in srgb, var(--rose) 10%, transparent); color: var(--rose); border: 1px solid color-mix(in srgb, var(--rose) 30%, transparent); }
+  .ok { background: color-mix(in srgb, var(--leaf-bright) 14%, transparent); color: var(--leaf-deep); border: 1px solid color-mix(in srgb, var(--leaf) 30%, transparent); }
+  @media (prefers-color-scheme: dark) { .ok.on { color: var(--leaf-bright); } }
+
+  /* ============ INFO PANEL ============ */
+  .info-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 22px; margin-top: 32px; }
+  @media (max-width: 880px) { .info-grid { grid-template-columns: 1fr; } }
+
+  .info-card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+    padding: 22px 24px;
+  }
+  .info-card h4 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 16px; margin: 0 0 12px; }
+  .info-card .row {
+    display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: flex-start;
+    padding: 8px 0; font-size: 13.5px; color: var(--ink-soft); line-height: 1.55;
+  }
+  .info-card .row svg { width: 16px; height: 16px; color: var(--leaf); margin-top: 3px; }
+  .info-card .row b { color: var(--ink); font-weight: 500; }
+
+  footer { text-align: center; padding: 28px; color: var(--ink-mute); font-size: 12.5px; border-top: 1px solid var(--line); }
+  footer a { color: var(--ink-soft); }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: var(--bg); padding: 12px 20px; border-radius: 999px;
+    font-size: 14px; box-shadow: var(--shadow); z-index: 1000;
+    opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="index.html">
+    <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z"/><path d="M5 21c4-8 9-12 15-15"/>
+    </svg>
+    leaf
+  </a>
+  <span class="pill">Verifier portal</span>
+</header>
+
+<main>
+
+  <!-- LOADING -->
+  <div class="stage on" id="stage-loading">
+    <div style="text-align: center; padding: 80px 0;">
+      <div class="pulse-ring"></div>
+      <p style="margin-top: 22px; color: var(--ink-soft); font-size: 14.5px;">Looking up your verifier role…</p>
+    </div>
+  </div>
+
+  <!-- SIGN-IN -->
+  <div class="stage" id="stage-signin">
+    <div class="signin-card">
+      <div class="seal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>
+      </div>
+      <h2>Sign in to verify.</h2>
+      <p>You've been named as a verifier on <span data-brand="name">Leaf</span>. Sign in with the email the account holder gave us — we'll send you a one-tap link.</p>
+
+      <div class="ok" id="signin-ok"></div>
+      <div class="err" id="signin-err"></div>
+
+      <form onsubmit="event.preventDefault(); requestVerifierLink();">
+        <div class="field">
+          <label for="v-email">Email</label>
+          <input type="email" id="v-email" required placeholder="you@example.com" autofocus />
+        </div>
+        <button type="submit" class="btn btn-leaf btn-block">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2Z"/><path d="m22 6-10 7L2 6"/></svg>
+          Send me a sign-in link
+        </button>
+      </form>
+
+      <p style="font-size: 12.5px; color: var(--ink-mute); margin-top: 18px;">
+        Not a verifier? <a href="recover.html">Recovery options</a> · <a href="login.html">Account holder sign-in</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- DASHBOARD: pending cases -->
+  <div class="stage" id="stage-dashboard">
+    <span class="doc-eyebrow"><span class="dot"></span> Verifier dashboard</span>
+    <h1>You're a verifier for <em><span id="account-count">2</span> people</em>.</h1>
+    <p class="lede">Verifiers protect the people they care about by independently confirming their status. Below are any cases that need your attention. Most of the time this list will be empty — that's the point.</p>
+
+    <div class="v-grid" id="cases">
+      <!-- Populated dynamically. Falls back to a sample case in demo mode. -->
+    </div>
+
+    <div class="info-grid">
+      <div class="info-card">
+        <h4>What you can do</h4>
+        <div class="row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 12 2 2 4-4"/></svg>
+          <div><b>Confirm someone is well.</b> Pulls them out of Stasis and resets their check-in timer.</div>
+        </div>
+        <div class="row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          <div><b>Request more time.</b> Extend their Stasis window by 30, 90, or 180 days while you investigate.</div>
+        </div>
+        <div class="row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6Z"/></svg>
+          <div><b>Attest to a release event.</b> Sign that the conditions for release have been met. Requires quorum (2 of 3 verifiers).</div>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <h4>The promise</h4>
+        <div class="row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 11v3M9 8V6a3 3 0 0 1 6 0v2"/><rect x="6" y="11" width="12" height="9" rx="2"/></svg>
+          <div>You can <b>never read</b> their vault contents — only attest to status. The cryptography enforces this.</div>
+        </div>
+        <div class="row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m3 12 2-2 4 4 8-8 4 4"/></svg>
+          <div>Every action you take is <b>logged in the public ledger</b> with your verifier ID.</div>
+        </div>
+        <div class="row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <div>You can <b>resign</b> at any time. The account holder is notified and asked to name a replacement.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EMPTY STATE -->
+  <div class="stage" id="stage-empty">
+    <span class="doc-eyebrow"><span class="dot"></span> Verifier dashboard</span>
+    <h1>Nothing needs you <em>right now</em>.</h1>
+    <p class="lede">No verifier action is pending. We'll email you immediately if anything changes — Stasis escalations, release events, or anyone naming you as a verifier.</p>
+
+    <div class="empty">
+      <div class="seal">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+      </div>
+      <h3>All clear</h3>
+      <p>Take care of the people in front of you. We'll handle the watching.</p>
+    </div>
+  </div>
+
+</main>
+
+<!-- Attestation modal -->
+<div class="modal" id="modal" onclick="if(event.target===this) closeModal()">
+  <div class="modal-card">
+    <h3 id="m-title">Confirm what you know.</h3>
+    <p id="m-sub">Choose the most accurate option. Your attestation is timestamped and signed with your passkey.</p>
+
+    <form onsubmit="event.preventDefault(); submitAttestation();">
+      <div class="att-options" id="att-options">
+        <label class="att-option">
+          <input type="radio" name="att" value="alive-well" required />
+          <div>
+            <strong>I've spoken with them — they're alive and well.</strong>
+            <small>Pulls the account out of Stasis. Resets the check-in timer to zero.</small>
+          </div>
+        </label>
+        <label class="att-option">
+          <input type="radio" name="att" value="alive-incapacitated" />
+          <div>
+            <strong>They're alive but unable to check in (medical, travel, etc.).</strong>
+            <small>Extends their Stasis window for the duration you specify.</small>
+          </div>
+        </label>
+        <label class="att-option">
+          <input type="radio" name="att" value="unable-to-confirm" />
+          <div>
+            <strong>I can't reach them and don't know more.</strong>
+            <small>No state change. Logged so the council sees the gap. We'll keep trying.</small>
+          </div>
+        </label>
+        <label class="att-option">
+          <input type="radio" name="att" value="release" />
+          <div>
+            <strong>They have died. Authorize release.</strong>
+            <small>Counts as one of the 2-of-3 quorum signatures needed to fire any release. Requires evidence (obituary URL, death certificate, etc.) on the next step.</small>
+          </div>
+        </label>
+      </div>
+
+      <div class="err" id="m-err"></div>
+
+      <div style="display: flex; gap: 10px; margin-top: 22px;">
+        <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-leaf" style="flex: 1;">Sign with passkey</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<footer>
+  © <span data-brand="company">Leaf Vault Co.</span> · <a href="privacy.html">Privacy</a> · <a href="security.html">Security</a> · <a href="recover.html">Other recovery</a>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  function show(id) { document.querySelectorAll('.stage').forEach(s => s.classList.toggle('on', s.id === 'stage-' + id)); window.scrollTo(0, 0); }
+  function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.remove('show'), 2400); }
+
+  const params = new URLSearchParams(location.search);
+  const token = params.get('token');
+  const demo = params.get('demo');
+
+  let CURRENT_CASE = null;
+
+  async function bootstrap() {
+    show('loading');
+    await new Promise(r => setTimeout(r, 600));
+
+    if (demo) return showDemoCases();
+    if (!token) return show('signin');
+
+    // In production: POST to /api/verifier/redeem to validate the token
+    // and load this verifier's pending cases.
+    try {
+      const r = await fetch('/api/verifier/cases', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ token }),
+      });
+      if (!r.ok) throw new Error('invalid');
+      const { cases, accountCount } = await r.json();
+      if (!cases.length) return show('empty');
+      renderCases(cases, accountCount);
+    } catch {
+      // No backend or invalid token — show sign-in
+      show('signin');
+    }
+  }
+
+  function showDemoCases() {
+    const cases = [
+      {
+        id: 'case_demo_1',
+        accountName: 'Henry Wells',
+        accountInitials: 'HW',
+        relation: 'father',
+        state: 'stasis',
+        stateLabel: 'Stasis · 47 days in',
+        body: 'Henry has missed 4 quarterly check-ins despite reminders by email and SMS. As one of his named verifiers, please confirm what you know.',
+        timeline: [
+          { when: '47d ago', what: 'Stasis began (4 reminders missed)', kind: 'amber' },
+          { when: '21d ago', what: 'Verifier escalation sent to you and 1 other', kind: 'amber' },
+          { when: '7d ago',  what: 'Council notified — 5/7 quorum awaiting verifier input', kind: 'amber' },
+        ],
+      },
+    ];
+    renderCases(cases, 2);
+  }
+
+  function renderCases(cases, accountCount) {
+    show('dashboard');
+    document.getElementById('account-count').textContent = accountCount || cases.length;
+    const container = document.getElementById('cases');
+    container.innerHTML = cases.map(c => `
+      <article class="case-card">
+        <div class="case-head">
+          <div class="who">
+            <div class="av">${escapeHtml(c.accountInitials || c.accountName?.split(' ').map(s => s[0]).join('').slice(0,2) || '?')}</div>
+            <div class="name">${escapeHtml(c.accountName || 'Account holder')}<small>You're their ${escapeHtml(c.relation || 'verifier')}</small></div>
+          </div>
+          <span class="pill ${c.state === 'release-pending' ? 'rose' : (c.state === 'stasis' || c.state === 'long-pause' ? 'amber' : 'leaf')}">${escapeHtml(c.stateLabel || c.state)}</span>
+        </div>
+        <div class="case-body">
+          <p>${escapeHtml(c.body || '')}</p>
+          <div class="case-timeline">
+            ${(c.timeline || []).map(t => `
+              <div class="tl-row">
+                <span class="pip ${t.kind || ''}"></span>
+                <span>${escapeHtml(t.what)}</span>
+                <span class="when">${escapeHtml(t.when)}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="case-actions">
+          <span class="muted" style="font-size: 12.5px; color: var(--ink-mute);">Quorum so far: <strong>1 of 3</strong> verifiers responded</span>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost btn-sm" data-act="resign" data-case-id="${escapeHtml(c.id)}">Resign as verifier</button>
+          <button class="btn btn-leaf btn-sm" data-act="attest" data-case-id="${escapeHtml(c.id)}" data-account-name="${escapeHtml(c.accountName || '')}">Attest now</button>
+        </div>
+      </article>
+    `).join('');
+
+    // Event delegation. Inline onclick="openAttestation('${escapeHtml(c.accountName)}')"
+    // was a DOM-XSS path: escapeHtml is correct for HTML *content* but not for a
+    // JS *string literal*, so a name like `Bob'); alert(1); ('` would break out
+    // of the string and execute. Data-attributes round-trip safely.
+    container.querySelectorAll('button[data-act]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const caseId = btn.dataset.caseId;
+        if (btn.dataset.act === 'attest') openAttestation(caseId, btn.dataset.accountName || '');
+        else if (btn.dataset.act === 'resign') resign(caseId);
+      });
+    });
+  }
+
+  function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  // Sign-in
+  async function requestVerifierLink() {
+    const email = document.getElementById('v-email').value.trim();
+    const ok = document.getElementById('signin-ok'); const err = document.getElementById('signin-err');
+    ok.classList.remove('on'); err.classList.remove('on');
+    if (!email) { err.textContent = 'Please enter your email.'; err.classList.add('on'); return; }
+    try {
+      const r = await fetch('/api/verifier/sign-in', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      // Always show success even if email isn't enrolled (privacy — don't reveal who's a verifier)
+      ok.textContent = 'If ' + email + ' is enrolled as a verifier, a sign-in link is on its way.';
+      ok.classList.add('on');
+    } catch (e) {
+      ok.textContent = 'If ' + email + ' is enrolled as a verifier, a sign-in link is on its way.';
+      ok.classList.add('on');
+    }
+  }
+
+  // Attestation modal
+  function openAttestation(caseId, accountName) {
+    CURRENT_CASE = caseId;
+    document.getElementById('m-title').textContent = 'Confirm what you know about ' + accountName + '.';
+    document.getElementById('m-err').classList.remove('on');
+    document.querySelectorAll('input[name="att"]').forEach(i => i.checked = false);
+    document.getElementById('modal').classList.add('on');
+  }
+  function closeModal() { document.getElementById('modal').classList.remove('on'); }
+
+  async function submitAttestation() {
+    const choice = document.querySelector('input[name="att"]:checked');
+    const err = document.getElementById('m-err');
+    err.classList.remove('on');
+    if (!choice) { err.textContent = 'Please choose an option.'; err.classList.add('on'); return; }
+
+    if (!window.LeafPasskeys || !LeafPasskeys.isSupported()) {
+      err.textContent = 'Passkeys aren\'t supported here. Use a device with biometrics.';
+      err.classList.add('on');
+      return;
+    }
+
+    try {
+      // 1. Authenticate with passkey (proves you are the verifier).
+      //    Kept as supporting evidence — the server-side auth gate is the
+      //    magic-link token below, not this assertion (see R8 #54).
+      const auth = await LeafPasskeys.authenticate({ identifier: 'verifier-' + CURRENT_CASE });
+      // 2. POST the signed attestation. The verifier token from the
+      //    magic-link URL is the auth gate; the assertion rides along
+      //    for audit.
+      const r = await fetch('/api/verifier/attest', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          caseId: CURRENT_CASE,
+          choice: choice.value,
+          token,
+          assertion: auth,
+        }),
+      });
+      if (!r.ok) throw new Error((await r.json()).error || 'attestation failed');
+      closeModal();
+      showToast('Attestation recorded. Thank you.');
+      bootstrap(); // refresh
+    } catch (e) {
+      // Demo mode — just succeed
+      if (demo) {
+        closeModal();
+        showToast('Demo: would record the attestation now.');
+        return;
+      }
+      err.textContent = e.message || 'Could not submit.';
+      err.classList.add('on');
+    }
+  }
+
+  function resign(caseId) {
+    if (!confirm('Resign as verifier for this account? They will be notified and asked to name a replacement.')) return;
+    showToast('Resignation noted. They will be informed.');
+  }
+
+  window.openAttestation = openAttestation;
+  window.closeModal = closeModal;
+  window.submitAttestation = submitAttestation;
+  window.resign = resign;
+  window.requestVerifierLink = requestVerifierLink;
+
+  bootstrap();
+</script>
+
+</body>
+</html>

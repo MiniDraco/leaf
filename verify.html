@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Verifying email · Leaf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<script src="config.js"></script>
+<script src="supabase-client.js"></script>
+<style>
+  :root {
+    --bg: #f6f4ee; --bg-2: #ecebe2; --ink: #1c2b22; --ink-soft: #4a594f; --ink-mute: #7d8a82;
+    --line: #d8d4c5; --leaf: #4f6b4f; --leaf-deep: #2f4632; --leaf-bright: #7fa07a;
+    --amber: #b8854a; --rose: #b8584a; --paper: #fdfcf7;
+    --shadow: 0 1px 0 rgba(28,43,34,.04), 0 14px 40px -20px rgba(28,43,34,.18);
+    --brand-surface: #2f4632; --brand-surface-end: #1a2418; --brand-surface-text: #f1efe3;
+    --brand-surface-text-soft: rgba(241,239,227,.78); --brand-surface-text-mute: rgba(241,239,227,.6);
+    --brand-avatar-start: #7fa07a; --brand-avatar-end: #2f4632;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #11160f; --bg-2: #161c14; --ink: #ebe7d8; --ink-soft: #b9bdaf; --ink-mute: #7a8276;
+      --line: #2a3127; --leaf: #8aa982; --leaf-deep: #b6cca9; --leaf-bright: #c8dabc; --amber: #d6a972; --rose: #d68872; --paper: #181d16; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; min-height: 100vh; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.55;
+    display: grid; place-items: center; min-height: 100vh;
+    padding: 24px;
+  }
+  a { color: var(--leaf); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .card {
+    max-width: 480px; width: 100%;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 22px;
+    padding: 48px 40px; box-shadow: var(--shadow);
+    text-align: center;
+  }
+  @media (max-width: 480px) { .card { padding: 36px 24px; border-radius: 18px; } }
+
+  .seal {
+    width: 64px; height: 64px; border-radius: 18px; margin: 0 auto 22px;
+    display: grid; place-items: center;
+  }
+  .seal.loading {
+    background: color-mix(in srgb, var(--leaf-bright) 16%, transparent);
+    color: var(--leaf-deep);
+  }
+  @media (prefers-color-scheme: dark) { .seal.loading { color: var(--leaf-bright); } }
+  .seal.success {
+    background: linear-gradient(135deg, var(--leaf-bright), var(--leaf-deep));
+    color: #f1efe3;
+  }
+  .seal.error {
+    background: color-mix(in srgb, var(--rose) 16%, transparent);
+    color: var(--rose);
+  }
+  .seal svg { width: 28px; height: 28px; }
+
+  .pulse-ring {
+    width: 56px; height: 56px; border-radius: 50%;
+    border: 3px solid color-mix(in srgb, var(--leaf) 25%, var(--line));
+    border-top-color: var(--leaf);
+    animation: spin 1s linear infinite;
+    margin: 0 auto 22px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  h1 {
+    font-family: 'Fraunces', serif; font-weight: 400;
+    font-size: clamp(24px, 4vw, 30px); letter-spacing: -0.02em; line-height: 1.1;
+    margin: 0 0 12px;
+  }
+  h1 em { font-style: italic; color: var(--leaf); }
+  p { color: var(--ink-soft); margin: 0 0 24px; font-size: 15px; line-height: 1.6; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 13px 24px; border-radius: 999px; text-decoration: none;
+    font-weight: 500; font-size: 14.5px; cursor: pointer; border: 0;
+    font-family: inherit; transition: transform .15s, box-shadow .2s;
+  }
+  .btn-leaf { background: var(--brand-surface); color: var(--brand-surface-text); }
+  .btn-leaf:hover { transform: translateY(-1px); box-shadow: var(--shadow); background: var(--brand-surface-end); }
+  .btn-leaf:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+  .btn-ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .btn-ghost:hover { background: var(--bg-2); }
+
+  .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  small { display: block; margin-top: 18px; color: var(--ink-mute); font-size: 12.5px; }
+
+  .stage { display: none; }
+  .stage.on { display: block; animation: fadeIn .25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .resend-form { display: flex; gap: 8px; margin-top: 14px; }
+  .resend-form input {
+    flex: 1; background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 14px; font-size: 14px; font-family: inherit; color: var(--ink);
+  }
+  .resend-form input:focus { outline: none; border-color: var(--leaf); box-shadow: 0 0 0 3px color-mix(in srgb, var(--leaf) 18%, transparent); }
+</style>
+</head>
+<body>
+
+<div class="card">
+
+  <!-- LOADING — initial state while we check the URL -->
+  <div class="stage on" id="stage-loading">
+    <div class="pulse-ring"></div>
+    <h1>Verifying your email…</h1>
+    <p>One moment. We're confirming the link from your inbox.</p>
+  </div>
+
+  <!-- WAITING — user just signed up, hasn't clicked the email link yet -->
+  <div class="stage" id="stage-waiting">
+    <div class="seal loading">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2Z"/><path d="m22 6-10 7L2 6"/></svg>
+    </div>
+    <h1>Check your <em>inbox</em>.</h1>
+    <p>We sent a confirmation link to <strong id="waiting-email">your email</strong>. Click it from the same browser to finish setting up your vault.</p>
+    <div class="actions">
+      <button class="btn btn-leaf" onclick="resend()">Resend the email</button>
+      <a class="btn btn-ghost" href="login.html">Back to sign in</a>
+    </div>
+    <small>Check your spam folder if you don't see it within a couple of minutes. The link is good for 24 hours.</small>
+  </div>
+
+  <!-- SUCCESS — verified, signed in -->
+  <div class="stage" id="stage-success">
+    <div class="seal success">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m5 12 5 5L20 7"/></svg>
+    </div>
+    <h1>Email <em>verified</em>.</h1>
+    <p>You're signed in. We'll redirect you to set up your vault in a moment.</p>
+    <div class="actions">
+      <a class="btn btn-leaf" href="welcome.html">Continue to setup →</a>
+    </div>
+    <small>Auto-redirecting in <span id="countdown">5</span>…</small>
+  </div>
+
+  <!-- EXPIRED — token expired or already used -->
+  <div class="stage" id="stage-expired">
+    <div class="seal error">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+    </div>
+    <h1>This link <em>expired</em>.</h1>
+    <p>Verification links are good for 24 hours. Enter your email below and we'll send a fresh one.</p>
+    <form class="resend-form" onsubmit="event.preventDefault(); resend(this.querySelector('input').value);">
+      <input type="email" aria-label="Email address" placeholder="you@example.com" required />
+      <button type="submit" class="btn btn-leaf">Resend</button>
+    </form>
+    <small>If you're sure this link is recent, try opening it in the browser where you signed up.</small>
+  </div>
+
+  <!-- ERROR — something else went wrong -->
+  <div class="stage" id="stage-error">
+    <div class="seal error">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+    </div>
+    <h1>Something went wrong.</h1>
+    <p id="error-detail">We couldn't verify your email. The link may be malformed.</p>
+    <div class="actions">
+      <a class="btn btn-leaf" href="login.html">Try signing in</a>
+      <a class="btn btn-ghost" href="mailto:hello@example.com" data-brand="support">Email support</a>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  // Supabase puts auth callbacks in the URL hash, not the query string
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const explicitMode = params.get('mode'); // 'waiting' if redirected here from signup
+
+  function show(id) { document.querySelectorAll('.stage').forEach(s => s.classList.toggle('on', s.id === 'stage-' + id)); }
+  function showWithEmail(id, email) {
+    show(id);
+    if (email) {
+      const el = document.getElementById('waiting-email');
+      if (el) el.textContent = email;
+    }
+  }
+
+  async function bootstrap() {
+    // Mode 1: redirected here right after signup, no token yet — just show "check your inbox"
+    if (explicitMode === 'waiting') {
+      const email = params.get('email') || (JSON.parse(localStorage.getItem('leaf-session') || '{}').email);
+      return showWithEmail('waiting', email);
+    }
+
+    // Mode 2: error in the URL (Supabase passes ?error_description=...)
+    const err = params.get('error') || hash.get('error');
+    const errDesc = params.get('error_description') || hash.get('error_description');
+    if (err) {
+      if (/expired|invalid/.test((err + ' ' + errDesc).toLowerCase())) {
+        return show('expired');
+      }
+      document.getElementById('error-detail').textContent = errDesc || err;
+      return show('error');
+    }
+
+    // Mode 3: Supabase callback — access_token + refresh_token in the hash
+    const accessToken = hash.get('access_token');
+    if (accessToken) {
+      try {
+        await LeafDB.ready;
+        // The Supabase client auto-detects this URL and persists the session.
+        // Wait for it to settle, then show success.
+        let session = await LeafDB.auth.getSession();
+        let attempts = 0;
+        while (!session && attempts < 10) {
+          await new Promise(r => setTimeout(r, 200));
+          session = await LeafDB.auth.getSession();
+          attempts++;
+        }
+        if (session?.user) {
+          // Mirror to legacy localStorage session for old code paths
+          localStorage.setItem('leaf-session', JSON.stringify({
+            email: session.user.email,
+            name: session.user.name,
+            at: Date.now(),
+            verified: true,
+          }));
+          show('success');
+          startCountdown();
+          return;
+        }
+      } catch (e) {
+        document.getElementById('error-detail').textContent = e.message || 'Verification failed.';
+        return show('error');
+      }
+    }
+
+    // Mode 4: nothing useful in the URL — go to "check your inbox"
+    showWithEmail('waiting', JSON.parse(localStorage.getItem('leaf-session') || '{}').email);
+  }
+
+  function startCountdown() {
+    let n = 5;
+    const el = document.getElementById('countdown');
+    const tick = () => {
+      n--;
+      if (el) el.textContent = n;
+      if (n <= 0) location.href = 'welcome.html';
+      else setTimeout(tick, 1000);
+    };
+    setTimeout(tick, 1000);
+  }
+
+  async function resend(emailOverride) {
+    const email = emailOverride || document.getElementById('waiting-email')?.textContent || JSON.parse(localStorage.getItem('leaf-session') || '{}').email;
+    if (!email) { alert('No email on file. Try signing in first.'); return; }
+    try {
+      await LeafDB.ready;
+      if (LeafDB.mode === 'supabase') {
+        await LeafDB.auth.signInWithMagicLink({ email });
+      }
+      const card = document.querySelector('.card');
+      const note = document.createElement('div');
+      note.style.cssText = 'margin-top: 14px; padding: 10px 14px; background: color-mix(in srgb, var(--leaf-bright) 14%, transparent); color: var(--leaf-deep); border: 1px solid color-mix(in srgb, var(--leaf) 30%, transparent); border-radius: 10px; font-size: 13px;';
+      note.textContent = 'Sent. Check your inbox in a moment.';
+      card.appendChild(note);
+      setTimeout(() => note.remove(), 4000);
+    } catch (e) {
+      alert(e.message || 'Could not resend.');
+    }
+  }
+
+  window.resend = resend;
+
+  bootstrap();
+</script>
+
+</body>
+</html>

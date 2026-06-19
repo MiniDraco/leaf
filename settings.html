@@ -1,0 +1,1632 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Settings · Leaf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="app-shared.css" />
+<script src="config.js"></script>
+<script src="supabase-client.js"></script>
+<style>
+  .settings-grid { display: grid; grid-template-columns: 220px 1fr; gap: 32px; }
+  @media (max-width: 880px) { .settings-grid { grid-template-columns: 1fr; gap: 18px; } }
+
+  .settings-nav { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 24px; align-self: start; }
+  @media (max-width: 880px) { .settings-nav { flex-direction: row; flex-wrap: wrap; position: relative; top: 0; } }
+  .settings-nav a {
+    padding: 9px 14px; border-radius: 10px; font-size: 14px; font-weight: 500;
+    color: var(--ink-soft); text-decoration: none; transition: background .15s, color .15s;
+  }
+  .settings-nav a:hover { background: var(--bg-2); color: var(--ink); }
+  .settings-nav a.on { background: color-mix(in srgb, var(--leaf-bright) 16%, transparent); color: var(--leaf-deep); }
+  @media (prefers-color-scheme: dark) { .settings-nav a.on { color: var(--leaf-bright); } }
+
+  .panel-card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+    padding: 28px; margin-bottom: 22px;
+  }
+  .panel-card > h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 20px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .panel-card > .sub { color: var(--ink-soft); font-size: 14px; margin: 0 0 22px; }
+
+  .row {
+    display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: center;
+    padding: 18px 0; border-top: 1px solid var(--line-soft);
+  }
+  .row:first-of-type { border-top: 0; padding-top: 0; }
+  .row h4 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 16px; margin: 0 0 4px; letter-spacing: -0.005em; }
+  .row p { margin: 0; color: var(--ink-soft); font-size: 13.5px; max-width: 580px; }
+
+  /* Toggle switch */
+  .switch {
+    position: relative; width: 44px; height: 26px; background: var(--bg-2);
+    border-radius: 999px; border: 1px solid var(--line); cursor: pointer;
+    transition: background .2s;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px;
+    width: 20px; height: 20px; border-radius: 50%; background: var(--paper);
+    box-shadow: var(--shadow-sm); transition: transform .2s;
+  }
+  .switch.on { background: var(--leaf); border-color: var(--leaf); }
+  .switch.on::after { transform: translateX(18px); background: #fff; }
+
+  /* Notification matrix */
+  .notif-matrix {
+    width: 100%; border-collapse: collapse; margin-top: 4px;
+  }
+  .notif-matrix th {
+    text-align: left; font-weight: 500; font-size: 12px;
+    color: var(--ink-mute); padding: 10px 8px; border-bottom: 1px solid var(--line);
+    text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .notif-matrix th.ch { width: 56px; text-align: center; }
+  .notif-matrix th.ch svg { width: 16px; height: 16px; vertical-align: middle; }
+  .notif-matrix td {
+    padding: 14px 8px; border-bottom: 1px solid var(--line); vertical-align: middle;
+  }
+  .notif-matrix td.ev h4 { font-family: 'Inter', system-ui; font-weight: 500; font-size: 14.5px; margin: 0 0 2px; }
+  .notif-matrix td.ev p  { font-size: 12.5px; color: var(--ink-soft); margin: 0; }
+  .notif-matrix td.ch { text-align: center; }
+  .notif-matrix tr:last-child td { border-bottom: 0; }
+  .notif-matrix .switch-sm {
+    position: relative; display: inline-block; width: 34px; height: 20px;
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 999px;
+    cursor: pointer; vertical-align: middle; transition: background .2s, border .2s;
+  }
+  .notif-matrix .switch-sm::after {
+    content: ""; position: absolute; top: 1px; left: 1px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--paper); box-shadow: var(--shadow-sm); transition: transform .2s;
+  }
+  .notif-matrix .switch-sm.on { background: var(--leaf); border-color: var(--leaf); }
+  .notif-matrix .switch-sm.on::after { transform: translateX(14px); background: #fff; }
+  .notif-matrix .switch-sm.disabled { opacity: 0.35; cursor: not-allowed; }
+
+  /* Active sessions list */
+  .sessions-list { display: grid; gap: 8px; }
+  .session-row {
+    display: grid; grid-template-columns: 36px 1fr auto; gap: 14px;
+    align-items: center; padding: 12px 14px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
+  }
+  .session-row.current {
+    border-color: var(--leaf);
+    background: color-mix(in srgb, var(--leaf-bright) 8%, var(--bg));
+  }
+  .session-row .ic {
+    width: 36px; height: 36px; border-radius: 9px;
+    background: color-mix(in srgb, var(--leaf-bright) 14%, transparent);
+    color: var(--leaf-deep); display: grid; place-items: center;
+  }
+  @media (prefers-color-scheme: dark) { .session-row .ic { color: var(--leaf-bright); } }
+  .session-row .ic svg { width: 16px; height: 16px; }
+  .session-row .info { min-width: 0; }
+  .session-row .info .name { font-weight: 500; font-size: 14px; margin-bottom: 2px; display: flex; align-items: center; gap: 8px; }
+  .session-row .info .name .you {
+    font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase;
+    background: var(--leaf); color: var(--bg); padding: 2px 7px; border-radius: 999px; font-weight: 600;
+  }
+  .session-row .info .meta { font-size: 12.5px; color: var(--ink-mute); }
+  .session-row .signout {
+    font: inherit; font-size: 12px; cursor: pointer;
+    padding: 6px 12px; border-radius: 999px;
+    background: transparent; color: var(--rose, #b8584a);
+    border: 1px solid color-mix(in srgb, var(--rose, #b8584a) 30%, transparent);
+  }
+  .session-row .signout:hover { background: color-mix(in srgb, var(--rose, #b8584a) 10%, transparent); }
+  .session-row.current .signout { display: none; }
+
+  /* Delivery message editor */
+  #delivery .input {
+    width: 100%; box-sizing: border-box;
+    font: inherit; font-size: 14px;
+    padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--bg); color: var(--ink);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  #delivery textarea.input {
+    font-family: 'Fraunces', Georgia, serif; font-size: 15px; line-height: 1.55;
+    resize: vertical; min-height: 120px;
+  }
+  #delivery .input:focus {
+    outline: none; border-color: var(--leaf);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--leaf) 18%, transparent);
+  }
+  #delivery code {
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: 12px; background: color-mix(in srgb, var(--leaf-bright) 14%, transparent);
+    color: var(--leaf-deep); padding: 1px 6px; border-radius: 4px;
+  }
+  @media (prefers-color-scheme: dark) { #delivery code { color: var(--leaf-bright); } }
+  .dm-preview {
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .dm-prev-subject {
+    font-family: 'Inter', sans-serif; font-weight: 500; font-size: 14px;
+    color: var(--ink-soft); margin-bottom: 12px; padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .dm-prev-body {
+    font-family: 'Fraunces', Georgia, serif; font-size: 15.5px; line-height: 1.65;
+    color: var(--ink); white-space: pre-wrap;
+  }
+
+  /* Audit log viewer */
+  .audit-list { display: grid; gap: 6px; max-height: 540px; overflow-y: auto; }
+  .audit-list::-webkit-scrollbar { width: 8px; }
+  .audit-list::-webkit-scrollbar-thumb { background: var(--bg-2); border-radius: 4px; }
+  .audit-row {
+    display: grid; grid-template-columns: 28px 1fr auto; gap: 12px;
+    align-items: start; padding: 10px 14px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
+    font-size: 13px;
+  }
+  .audit-row .audit-ic {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: color-mix(in srgb, var(--leaf-bright) 14%, transparent);
+    color: var(--leaf-deep);
+    display: grid; place-items: center; font-size: 11px; font-weight: 600;
+  }
+  @media (prefers-color-scheme: dark) { .audit-row .audit-ic { color: var(--leaf-bright); } }
+  .audit-row .audit-ic.warn { background: color-mix(in srgb, var(--amber, #b8884a) 18%, transparent); color: var(--amber, #b8884a); }
+  .audit-row .audit-ic.danger { background: color-mix(in srgb, var(--rose, #b8584a) 18%, transparent); color: var(--rose, #b8584a); }
+  .audit-row .audit-info { min-width: 0; }
+  .audit-row .audit-event {
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: 11.5px; font-weight: 600; color: var(--ink-soft);
+    margin-bottom: 2px;
+  }
+  .audit-row .audit-detail {
+    color: var(--ink); line-height: 1.4;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .audit-row .audit-when {
+    font-size: 11.5px; color: var(--ink-mute);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+
+  /* Cadence selector */
+  .cadence {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px;
+  }
+  .cadence label {
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px;
+    cursor: pointer; text-align: center; transition: background .15s, border .15s;
+  }
+  .cadence label:hover { background: var(--bg-2); }
+  .cadence input { display: none; }
+  .cadence input:checked + .cad-card { color: var(--leaf-deep); }
+  .cadence label:has(input:checked) { border-color: var(--leaf); background: color-mix(in srgb, var(--leaf-bright) 10%, transparent); }
+  @media (prefers-color-scheme: dark) { .cadence input:checked + .cad-card { color: var(--leaf-bright); } }
+  .cad-card { display: block; }
+  .cad-card .big { font-family: 'Fraunces', serif; font-size: 22px; line-height: 1; letter-spacing: -0.01em; margin-bottom: 4px; }
+  .cad-card .lab { font-size: 12px; color: var(--ink-mute); }
+  @media (max-width: 720px) { .cadence { grid-template-columns: repeat(2, 1fr); } }
+
+  /* Verifiers grid */
+  .verifier-list { display: grid; gap: 10px; margin-top: 12px; }
+  .verifier {
+    display: flex; align-items: center; gap: 12px; padding: 12px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
+  }
+  .verifier .av-sm {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--brand-avatar-start), var(--brand-avatar-end));
+    color: #fff; display: grid; place-items: center; font-size: 12px;
+    font-family: 'Fraunces', serif; font-weight: 500;
+  }
+
+  /* Plan tile */
+  .plan-tile {
+    display: flex; align-items: center; gap: 18px; padding: 18px;
+    border: 1px solid var(--leaf); border-radius: 14px;
+    background: color-mix(in srgb, var(--leaf-bright) 10%, transparent);
+  }
+  .plan-tile .seal {
+    width: 48px; height: 48px; border-radius: 12px;
+    background: var(--brand-surface); color: var(--brand-surface-text);
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .plan-tile h4 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 18px; margin: 0; }
+  .plan-tile p { margin: 2px 0 0; font-size: 13.5px; color: var(--ink-soft); }
+
+  /* Danger zone */
+  .danger {
+    border-color: color-mix(in srgb, var(--rose) 50%, var(--line));
+    background: color-mix(in srgb, var(--rose) 5%, var(--paper));
+  }
+  .danger > h3 { color: var(--rose); }
+
+  .key-card {
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 12px;
+    padding: 18px; font-family: ui-monospace, monospace; font-size: 12.5px; color: var(--ink-soft);
+    word-break: break-all;
+  }
+  .key-card .k { color: var(--leaf); margin-right: 8px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="main">
+    <div class="page-head">
+      <div>
+        <span class="page-eyebrow">Settings</span>
+        <h1 class="page-title">The quiet machinery.</h1>
+        <p class="page-sub">Tune how your switch behaves, who can verify you, and what happens at the edges.</p>
+      </div>
+    </div>
+
+    <div class="settings-grid">
+      <nav class="settings-nav">
+        <a href="#account" class="on">Account</a>
+        <a href="#checkin">Dead Man's Switch</a>
+        <a href="#verifiers">Verifiers</a>
+        <a href="#security">Security &amp; keys</a>
+        <a href="#billing">Billing &amp; plan</a>
+        <a href="#notifications">Notifications</a>
+        <a href="#delivery">Delivery message</a>
+        <a href="#audit">Audit log</a>
+        <a href="#legal">Legal &amp; estate</a>
+        <a href="#export">Export &amp; close</a>
+      </nav>
+
+      <div>
+        <!-- ACCOUNT -->
+        <section class="panel-card" id="account">
+          <h3>Account</h3>
+          <p class="sub">The basics. We use this to reach you for check-ins.</p>
+
+          <div class="field-row" style="margin-bottom: 14px;">
+            <div class="field"><label for="acc-name">Full name</label><input type="text" id="acc-name" /></div>
+            <div class="field"><label for="acc-dob">Date of birth</label><input type="date" id="acc-dob" /></div>
+          </div>
+          <div class="field-row" style="margin-bottom: 14px;">
+            <div class="field"><label for="acc-email">Email</label><input type="email" id="acc-email" /></div>
+            <div class="field"><label for="acc-phone">Phone (for SMS check-ins)</label><input type="tel" id="acc-phone" placeholder="+1 …" /></div>
+          </div>
+          <div class="field" style="margin-bottom: 14px;">
+            <label for="acc-address">Mailing address (for Sentinel/Sarcophagus deliveries)</label>
+            <input type="text" id="acc-address" placeholder="Street, city, postal code, country" />
+          </div>
+          <button class="btn btn-leaf btn-sm" onclick="toast('Account saved.')">Save changes</button>
+        </section>
+
+        <!-- DEAD MAN'S SWITCH -->
+        <section class="panel-card" id="checkin">
+          <h3>Dead Man's Switch</h3>
+          <p class="sub">Configure how often we ask you to confirm you're here.</p>
+
+          <h4 class="serif" style="margin: 6px 0 4px; font-weight: 500;">Check-in cadence</h4>
+          <p class="muted" style="font-size: 13px; margin: 0 0 8px;">Pick the rhythm that suits your life. You can always come check in earlier.</p>
+          <div class="cadence">
+            <label><input type="radio" name="cad" /><span class="cad-card"><span class="big">Weekly</span><span class="lab">More peace of mind</span></span></label>
+            <label><input type="radio" name="cad" /><span class="cad-card"><span class="big">Monthly</span><span class="lab">Most popular</span></span></label>
+            <label><input type="radio" name="cad" checked /><span class="cad-card"><span class="big">Quarterly</span><span class="lab">Your current setting</span></span></label>
+            <label><input type="radio" name="cad" /><span class="cad-card"><span class="big">Yearly</span><span class="lab">Lightest touch</span></span></label>
+          </div>
+
+          <div class="row" style="margin-top: 22px;">
+            <div>
+              <h4>Stasis Clause grace period</h4>
+              <p>How long we hold quietly after a missed check-in before initiating any release sequence. Minimum 30 days; default 90.</p>
+            </div>
+            <div class="field" style="width: 200px;">
+              <select aria-label="Stasis Clause grace period">
+                <option>30 days</option>
+                <option>60 days</option>
+                <option selected>90 days (default)</option>
+                <option>180 days</option>
+                <option>365 days</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <h4>Use social signals</h4>
+              <p>Cross-reference public In Memoriam markers and obituary scrapers. Disabled means only manual check-ins matter.</p>
+            </div>
+            <div class="switch on" onclick="this.classList.toggle('on')"></div>
+          </div>
+
+          <div class="row">
+            <div>
+              <h4>Subscription lapse triggers Stasis</h4>
+              <p>If billing fails for 90+ days and you don't respond to outreach, enter Stasis automatically.</p>
+            </div>
+            <div class="switch on" onclick="this.classList.toggle('on')"></div>
+          </div>
+
+          <div class="row">
+            <div>
+              <h4>Allow 1-tap deferral</h4>
+              <p>Send a daily snooze link during Stasis so a single tap from any device resets the timer.</p>
+            </div>
+            <div class="switch on" onclick="this.classList.toggle('on')"></div>
+          </div>
+
+          <div class="hstack" style="margin-top: 20px;">
+            <button class="btn btn-leaf btn-sm" onclick="toast('Switch settings saved.')">Save switch settings</button>
+            <button class="btn btn-ghost btn-sm" onclick="toast('Check-in confirmed. Timer reset.')">Check in now</button>
+          </div>
+        </section>
+
+        <!-- VERIFIERS -->
+        <section class="panel-card" id="verifiers">
+          <h3>Cross-verifiers</h3>
+          <p class="sub">People who can independently confirm your status. We require at least two to agree before any release.</p>
+
+          <div class="verifier-list">
+            <div class="verifier">
+              <div class="av-sm">EP</div>
+              <div style="flex:1;"><strong>Eleanor Pike</strong><div class="muted" style="font-size: 12.5px;">e.pike@example.com · primary executor · enrolled</div></div>
+              <span class="chip chip-leaf"><span class="pip"></span>active</span>
+            </div>
+            <div class="verifier">
+              <div class="av-sm">HW</div>
+              <div style="flex:1;"><strong>Henry Wells</strong><div class="muted" style="font-size: 12.5px;">dad@example.com · father · pending biometric</div></div>
+              <span class="chip chip-amber"><span class="pip"></span>pending</span>
+            </div>
+            <div class="verifier">
+              <div class="av-sm">DL</div>
+              <div style="flex:1;"><strong>Davis &amp; Lin LLP</strong><div class="muted" style="font-size: 12.5px;">estates@davislin.law · legal counsel</div></div>
+              <span class="chip chip-leaf"><span class="pip"></span>active</span>
+            </div>
+          </div>
+
+          <div class="hstack" style="margin-top: 16px;">
+            <button class="btn btn-ghost btn-sm">+ Add verifier</button>
+            <span class="muted" style="font-size: 12.5px;">Quorum: 2 of 3 must agree</span>
+          </div>
+        </section>
+
+        <!-- SECURITY -->
+        <section class="panel-card" id="security">
+          <h3>Security &amp; keys</h3>
+          <p class="sub">Your master key encrypts every byte before it leaves this device. Set a passphrase to derive the key cryptographically — without it, the demo key sits next to the data.</p>
+
+          <div class="row">
+            <div>
+              <h4>Master passphrase</h4>
+              <p id="pp-status">Loading…</p>
+            </div>
+            <button class="btn btn-leaf btn-sm" id="pp-btn" onclick="passphraseAction()">Set passphrase</button>
+          </div>
+
+          <div class="row">
+            <div>
+              <h4>Lock vault now</h4>
+              <p>Wipe the in-memory key. You'll be asked to unlock again next time you open a vault.</p>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="lockVault()">Lock</button>
+          </div>
+
+          <div class="row">
+            <div>
+              <h4>Passkeys</h4>
+              <p id="passkey-status">Loading enrolled passkeys…</p>
+            </div>
+            <button class="btn btn-leaf btn-sm" onclick="enrollPasskey()" id="enroll-passkey-btn">Add a passkey</button>
+          </div>
+          <div id="passkey-list" style="display: none; margin-top: -10px;"></div>
+
+          <div class="row">
+            <div>
+              <h4>Two-factor authentication</h4>
+              <p>Authenticator app + SMS fallback. Used at sign-in and to authorize destructive actions.</p>
+            </div>
+            <div class="switch on" onclick="this.classList.toggle('on')"></div>
+          </div>
+
+          <div class="row">
+            <div>
+              <h4>Recovery sheet</h4>
+              <p>A printed 24-word phrase that recovers your vault if you forget your passphrase. Generated on this device — never transmitted, never stored on our servers.</p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-leaf btn-sm" onclick="generateRecoverySheet()">Generate sheet</button>
+              <button class="btn btn-ghost btn-sm" onclick="useRecoveryPhrase()">Use recovery phrase</button>
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <h4>Cold key fingerprint</h4>
+              <p>The public fingerprint of your offline hardware key. Verify this matches your custodian's records.</p>
+            </div>
+          </div>
+          <div class="key-card">
+            <span class="k">leaf-coldkey:</span>9f3a 4c81 12b7 dd09 5e6a 3f4e 8b2c 7a91 · 0e6d c4f0 5512 a83b
+          </div>
+
+          <div class="row" style="display:block;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+              <div>
+                <h4>Trusted devices</h4>
+                <p id="sessions-summary">Loading sessions…</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" onclick="signOutOthers()">Sign out everyone else</button>
+            </div>
+            <div id="sessions-list" class="sessions-list" style="margin-top: 14px;"></div>
+          </div>
+        </section>
+
+        <!-- BILLING -->
+        <section class="panel-card" id="billing">
+          <h3>Billing &amp; plan</h3>
+          <p class="sub">Your subscription state directly affects the Stasis timer.</p>
+
+          <div class="plan-tile">
+            <div class="seal">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6Z"/></svg>
+            </div>
+            <div style="flex: 1;">
+              <h4>Sentinel — $24/month</h4>
+              <p>Hybrid delivery · printed letters with QR · video playback. Billed monthly.</p>
+            </div>
+            <button class="btn btn-ghost btn-sm">Change plan</button>
+          </div>
+
+          <div class="row" style="margin-top: 18px;">
+            <div>
+              <h4>Payment method &amp; invoices</h4>
+              <p>Update your card, change tier, download invoices, or cancel — all in Stripe's secure portal.</p>
+            </div>
+            <button class="btn btn-leaf btn-sm" onclick="openStripePortal()">Manage in Stripe →</button>
+          </div>
+
+          <div class="row">
+            <div>
+              <h4>Next renewal</h4>
+              <p>2026-06-04 · we'll email you 7 days before.</p>
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <h4>Billing history</h4>
+              <p>14 receipts available. Downloadable as PDF.</p>
+            </div>
+            <button class="btn btn-ghost btn-sm">View receipts</button>
+          </div>
+        </section>
+
+        <!-- NOTIFICATIONS -->
+        <section class="panel-card" id="notifications">
+          <h3>Notifications</h3>
+          <p class="sub">How we reach you when it matters. Choose channel per event — your call.</p>
+
+          <table class="notif-matrix" aria-label="Per-event notification preferences">
+            <thead>
+              <tr>
+                <th scope="col">Event</th>
+                <th scope="col" class="ch" title="Email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m2 7 10 6 10-6"/></svg></th>
+                <th scope="col" class="ch" title="SMS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg></th>
+                <th scope="col" class="ch" title="Push"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></th>
+              </tr>
+            </thead>
+            <tbody id="notif-rows">
+              <!-- Hydrated by JS so each toggle is wired to localStorage -->
+            </tbody>
+          </table>
+
+          <div class="row" style="display: block; margin-top: 18px;">
+            <div style="margin-bottom: 12px;"><h4>Browser push notifications</h4><p>Per-device toggle for the channel above. Without this enabled, push events fall back to email if email is on.</p></div>
+            <div id="push-panel"></div>
+          </div>
+
+          <div class="row" id="quiet-hours-row" style="display:block;">
+            <div style="margin-bottom: 10px;"><h4>Quiet hours</h4><p>Suppress all push and SMS during this window. Critical alerts (vault breach, fragment loss) still come through.</p></div>
+            <div class="hstack" style="gap:10px; flex-wrap: wrap;">
+              <div class="switch" id="quiet-toggle" onclick="toggleQuiet()"></div>
+              <label style="font-size:13px; color:var(--ink-mute);" for="quiet-from">From</label>
+              <input type="time" id="quiet-from" class="input" style="width:110px;" value="22:00" onchange="saveQuietHours()" />
+              <label style="font-size:13px; color:var(--ink-mute);" for="quiet-to">until</label>
+              <input type="time" id="quiet-to" class="input" style="width:110px;" value="07:00" onchange="saveQuietHours()" />
+            </div>
+          </div>
+        </section>
+
+        <!-- DELIVERY MESSAGE -->
+        <section class="panel-card" id="delivery">
+          <h3>Delivery message</h3>
+          <p class="sub">The very first words your recipients see when their vault is delivered. Tokens like <code>{{recipient_name}}</code>, <code>{{your_name}}</code>, and <code>{{vault_count}}</code> are filled in for you. Plain text only — no formatting.</p>
+
+          <div class="row" style="display:block;">
+            <label for="dm-subject" style="display:block; font-size:13px; font-weight:500; color:var(--ink-soft); margin-bottom:6px;">Email subject</label>
+            <input type="text" id="dm-subject" class="input" maxlength="120" placeholder="Something from {{your_name}}, kept for you." />
+            <div style="font-size:11.5px; color:var(--ink-mute); margin-top:4px; display:flex; justify-content:space-between;">
+              <span>Keep it short. Recipients will only see the first 60 characters in their inbox preview.</span>
+              <span><span id="dm-subject-count">0</span>/120</span>
+            </div>
+          </div>
+
+          <div class="row" style="display:block;">
+            <label for="dm-greeting" style="display:block; font-size:13px; font-weight:500; color:var(--ink-soft); margin-bottom:6px;">Greeting line</label>
+            <input type="text" id="dm-greeting" class="input" maxlength="120" placeholder="Hello, {{recipient_name}}." />
+          </div>
+
+          <div class="row" style="display:block;">
+            <label for="dm-body" style="display:block; font-size:13px; font-weight:500; color:var(--ink-soft); margin-bottom:6px;">Message body</label>
+            <textarea id="dm-body" class="input" rows="6" maxlength="2000" placeholder="A short note from {{your_name}}. Speak plainly — recipients are reading this in a hard moment."></textarea>
+            <div style="font-size:11.5px; color:var(--ink-mute); margin-top:4px; text-align:right;"><span id="dm-body-count">0</span>/2000</div>
+          </div>
+
+          <div class="row" style="display:block;">
+            <label for="dm-signoff" style="display:block; font-size:13px; font-weight:500; color:var(--ink-soft); margin-bottom:6px;">Sign-off</label>
+            <input type="text" id="dm-signoff" class="input" maxlength="60" placeholder="With love, {{your_name}}" />
+          </div>
+
+          <div class="row" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-leaf btn-sm" onclick="saveDeliveryMessage()">Save</button>
+              <button class="btn btn-ghost btn-sm" onclick="resetDeliveryMessage()">Reset to default</button>
+              <a class="btn btn-ghost btn-sm" href="email-preview.html" target="_blank" rel="noopener">Preview email</a>
+            </div>
+            <span id="dm-saved" style="font-size:12px; color:var(--ink-mute);"></span>
+          </div>
+
+          <div class="row" style="display:block; padding-top:18px; border-top:1px solid var(--line);">
+            <h4 style="margin:0 0 8px;">Live preview</h4>
+            <div class="dm-preview">
+              <div class="dm-prev-subject" id="dm-prev-subject">—</div>
+              <div class="dm-prev-body" id="dm-prev-body">—</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- AUDIT LOG -->
+        <section class="panel-card" id="audit">
+          <h3>Audit log</h3>
+          <p class="sub">Every meaningful event on your account — sign-ins, vault edits, recipient changes, release signals, system actions. Read-only and append-only.</p>
+
+          <div style="display:flex; gap:10px; align-items:center; margin-bottom:14px; flex-wrap:wrap;">
+            <input type="search" id="audit-search" class="input" aria-label="Filter audit log" style="flex:1; min-width:240px; max-width:360px;" placeholder="Filter events… (e.g. recipient, passphrase, release)" />
+            <select id="audit-filter" class="input" aria-label="Audit category filter" style="width:auto;">
+              <option value="all">All categories</option>
+              <option value="auth">Auth</option>
+              <option value="recipient">Recipients</option>
+              <option value="vault">Vault</option>
+              <option value="release">Release</option>
+              <option value="state">State changes</option>
+              <option value="account">Account</option>
+            </select>
+            <button class="btn btn-ghost btn-sm" onclick="refreshAudit()">Refresh</button>
+            <button class="btn btn-ghost btn-sm" onclick="exportAuditViewerCsv()" title="Download visible rows as CSV">CSV</button>
+          </div>
+
+          <div id="audit-list" class="audit-list">
+            <div class="muted" style="font-size:13px; color:var(--ink-mute); padding:8px 0;">Loading…</div>
+          </div>
+        </section>
+
+        <!-- LEGAL -->
+        <section class="panel-card" id="legal">
+          <h3>Legal &amp; estate</h3>
+          <p class="sub">Documents we'll hand to your executor or to a probate court when asked.</p>
+          <div class="row">
+            <div><h4>Notarized release statement</h4><p>Pre-signed declaration that authorizes Leaf to release on switch trigger.</p></div>
+            <button class="btn btn-ghost btn-sm">Download</button>
+          </div>
+          <div class="row">
+            <div><h4>Estate executor letter</h4><p>Plain-English summary of how Leaf integrates with your existing will.</p></div>
+            <button class="btn btn-ghost btn-sm">Download</button>
+          </div>
+          <div class="row">
+            <div><h4>Custodian agreement</h4><p>The legal binding between you and the three independent custodians.</p></div>
+            <button class="btn btn-ghost btn-sm">Download</button>
+          </div>
+        </section>
+
+        <!-- EXPORT / DANGER -->
+        <section class="panel-card danger" id="export">
+          <h3>Export &amp; close</h3>
+          <p class="sub">You always own your data. You can leave whenever you want.</p>
+
+          <div class="row">
+            <div><h4>Export everything</h4><p>GDPR-compliant archive of every account row, recipient, post, media manifest, and audit entry — as a single JSON file. Post bodies remain encrypted; you'll need your passphrase to read them.</p></div>
+            <button class="btn btn-ghost btn-sm" onclick="exportArchive()">Export archive</button>
+          </div>
+          <div class="row">
+            <div><h4>Plain-text backup</h4><p>Download every post as readable Markdown files in a ZIP — your words, decrypted, ready to read in any editor. Requires unlock. Media is not included; use the JSON archive for that.</p></div>
+            <button class="btn btn-ghost btn-sm" onclick="exportMarkdown()">Download .md ZIP</button>
+          </div>
+          <div class="row">
+            <div><h4>Audit log (CSV)</h4><p>Every authentication, share, and recipient enrollment from this account, exported for compliance review or your own records.</p></div>
+            <button class="btn btn-ghost btn-sm" onclick="exportAuditCsv()">Download CSV</button>
+          </div>
+          <div class="row">
+            <div><h4>Pause my account</h4><p>Suspend the switch indefinitely. Vaults remain encrypted and stored. No releases will fire.</p></div>
+            <button class="btn btn-ghost btn-sm">Pause</button>
+          </div>
+          <div class="row">
+            <div><h4>Close my account</h4><p>Begin the immediate purge. After a 24-hour confirmation window, all fragments are wiped from every node and the cold key is destroyed. Cannot be undone.</p></div>
+            <button class="btn btn-danger btn-sm" onclick="closeAccount()">Close…</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app-nav.js"></script>
+<script src="vault-crypto.js"></script>
+<script src="unlock-prompt.js"></script>
+<script src="passkeys.js"></script>
+<script src="recovery-sheet.js"></script>
+<script src="push.js"></script>
+<script>
+  if (!localStorage.getItem('leaf-session')) location.href = 'login.html';
+
+  // Passphrase status
+  async function refreshPassphraseStatus() {
+    const has = await LeafVault.hasPassphrase();
+    const unlocked = await LeafVault.isUnlocked();
+    const s = document.getElementById('pp-status');
+    const b = document.getElementById('pp-btn');
+    if (!has) {
+      s.textContent = 'Not set — running in demo mode (key stored next to data). Set a passphrase to enable real cold-key encryption.';
+      b.textContent = 'Set passphrase';
+      b.className = 'btn btn-leaf btn-sm';
+    } else {
+      s.textContent = unlocked ? 'Set · vault is unlocked. Key cached for 30 minutes.' : 'Set · vault is locked. Open a vault to unlock.';
+      b.textContent = 'Change passphrase';
+      b.className = 'btn btn-ghost btn-sm';
+    }
+  }
+  async function passphraseAction() {
+    const has = await LeafVault.hasPassphrase();
+    if (has) {
+      const ok = await ensureUnlocked();
+      if (!ok) return;
+      if (!confirm('Changing your passphrase will re-key everything. Make sure no one else has a session open.')) return;
+    }
+    await setupPassphraseFlow();
+    refreshPassphraseStatus();
+    toast(has ? 'Passphrase changed.' : 'Passphrase set. Your vault is now cryptographically protected.');
+  }
+  function lockVault() {
+    LeafVault.lock();
+    toast('Vault locked. Key wiped from memory.');
+    refreshPassphraseStatus();
+  }
+  refreshPassphraseStatus();
+
+  // GDPR export
+  async function exportArchive() {
+    toast('Preparing archive…');
+    try {
+      const session = await LeafDB.auth.getSession();
+      if (LeafDB.mode === 'supabase' && session?.accessToken) {
+        const r = await fetch('/api/account/export', { headers: { authorization: 'Bearer ' + session.accessToken } });
+        if (!r.ok) throw new Error('export-api unavailable');
+        const blob = await r.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'leaf-archive-' + Date.now() + '.json'; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        toast('Archive downloaded.');
+        return;
+      }
+      // Demo mode: client-side export from local data
+      const posts = await LeafVault.postList();
+      const recipients = await LeafRecipients.listAsync?.();
+      const archive = {
+        _meta: { format: 'leaf-archive', version: 1, mode: 'demo', generatedAt: new Date().toISOString() },
+        session, posts, recipients,
+      };
+      const blob = new Blob([JSON.stringify(archive, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'leaf-archive-demo-' + Date.now() + '.json'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast('Demo archive downloaded (local data only).');
+    } catch (e) {
+      toast('Export failed: ' + e.message);
+    }
+  }
+  window.exportArchive = exportArchive;
+
+  // Plain-text Markdown backup — every post decrypted, packaged as a .zip of .md files.
+  // Uses a hand-rolled store-only ZIP encoder (no library dep) since posts are pure text.
+  async function exportMarkdown() {
+    try {
+      if (!await LeafVault.isUnlocked()) {
+        await window.ensureUnlocked?.();
+        if (!await LeafVault.isUnlocked()) { toast('Unlock required.'); return; }
+      }
+      const all = await LeafVault.postList();
+      if (!all.length) { toast('No posts to export.'); return; }
+      const files = [];
+      const seenNames = new Set();
+      for (const stub of all) {
+        const p = await LeafVault.postRetrieve(stub.id);
+        if (!p) continue;
+        files.push({ name: mdFilename(p, seenNames), data: encodeMarkdown(p) });
+      }
+      files.push({ name: 'README.md', data: encodeReadme(files.length) });
+      const zip = makeZip(files);
+      const blob = new Blob([zip], { type: 'application/zip' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'leaf-writings-' + new Date().toISOString().slice(0, 10) + '.zip';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      toast('Exported ' + (files.length - 1) + ' posts.');
+    } catch (e) {
+      toast('Export failed: ' + (e?.message || 'unknown error'));
+    }
+  }
+  window.exportMarkdown = exportMarkdown;
+
+  function mdFilename(p, seen) {
+    const date = (p.createdAt || new Date().toISOString()).slice(0, 10);
+    const slug = (p.title || 'untitled').toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'untitled';
+    let name = date + '-' + slug + '.md';
+    let n = 2;
+    while (seen.has(name)) { name = date + '-' + slug + '-' + (n++) + '.md'; }
+    seen.add(name);
+    return name;
+  }
+  function encodeMarkdown(p) {
+    const lines = [];
+    lines.push('# ' + (p.title || 'Untitled'));
+    lines.push('');
+    const meta = [];
+    if (p.meta?.recipient) meta.push('**For:** ' + p.meta.recipient);
+    if (p.meta?.release)   meta.push('**Release:** ' + p.meta.release);
+    if (p.meta?.package)   meta.push('**Package:** ' + p.meta.package);
+    if (p.createdAt)       meta.push('**Created:** ' + new Date(p.createdAt).toLocaleString());
+    if (p.updatedAt)       meta.push('**Updated:** ' + new Date(p.updatedAt).toLocaleString());
+    if (meta.length) { lines.push(meta.join('  \n')); lines.push(''); lines.push('---'); lines.push(''); }
+    for (const b of (p.blocks || [])) {
+      if (b.type === 'heading')  lines.push('## ' + stripTags(b.html));
+      else if (b.type === 'text') lines.push(htmlToMd(b.html));
+      else if (b.type === 'quote') lines.push('> ' + htmlToMd(b.html).split('\n').join('\n> '));
+      else if (b.type === 'list')  lines.push(htmlToMd(b.html));
+      else if (b.type === 'divider') lines.push('---');
+      else if (b.type === 'photo') lines.push('![photo](photo' + (b.caption ? ' "' + b.caption + '"' : '') + ')');
+      else if (b.type === 'video') lines.push('🎬 *(video' + (b.caption ? ': ' + b.caption : '') + ')*');
+      else if (b.type === 'audio') lines.push('🎙 *(audio' + (b.caption ? ': ' + b.caption : '') + ')*');
+      lines.push('');
+    }
+    return new TextEncoder().encode(lines.join('\n'));
+  }
+  function encodeReadme(n) {
+    const txt =
+'# Leaf — Plain-text backup\n\n' +
+'This archive contains ' + n + ' decrypted posts, one per Markdown file.\n\n' +
+'Filenames are date-prefixed so they sort chronologically. Open them in any\n' +
+'editor — Obsidian, VS Code, Notion, even Notepad. Media (photo, video,\n' +
+'audio) is referenced by placeholder, not embedded; for the full archive\n' +
+'with media use the JSON export.\n\n' +
+'Exported ' + new Date().toISOString() + '\n';
+    return new TextEncoder().encode(txt);
+  }
+  function stripTags(s) { return String(s || '').replace(/<[^>]+>/g, ''); }
+  function htmlToMd(s) {
+    return String(s || '')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/p>/gi, '\n\n').replace(/<p[^>]*>/gi, '')
+      .replace(/<strong>(.*?)<\/strong>/gi, '**$1**')
+      .replace(/<em>(.*?)<\/em>/gi, '*$1*')
+      .replace(/<li>(.*?)<\/li>/gi, '- $1\n')
+      .replace(/<\/?(ul|ol)>/gi, '')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+      .trim();
+  }
+
+  // Hand-rolled store-only ZIP. Each file: local header + raw bytes + central
+  // directory entry, then end-of-central-directory record. CRC-32 computed in JS.
+  function makeZip(files) {
+    const enc = new TextEncoder();
+    const local = []; const central = []; let offset = 0;
+    const u32 = (n) => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, n, true); return b; };
+    const u16 = (n) => { const b = new Uint8Array(2); new DataView(b.buffer).setUint16(0, n, true); return b; };
+    const concat = (...arrs) => {
+      const len = arrs.reduce((a, x) => a + x.length, 0);
+      const out = new Uint8Array(len); let i = 0;
+      for (const a of arrs) { out.set(a, i); i += a.length; }
+      return out;
+    };
+    const crcTable = (() => {
+      const t = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        t[i] = c >>> 0;
+      }
+      return t;
+    })();
+    const crc32 = (bytes) => {
+      let c = 0xffffffff;
+      for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+      return (c ^ 0xffffffff) >>> 0;
+    };
+    for (const f of files) {
+      const nameBytes = enc.encode(f.name);
+      const data = f.data;
+      const crc = crc32(data);
+      const localHeader = concat(
+        u32(0x04034b50), u16(20), u16(0), u16(0), u16(0), u16(0),
+        u32(crc), u32(data.length), u32(data.length),
+        u16(nameBytes.length), u16(0), nameBytes
+      );
+      local.push(localHeader, data);
+      const centralEntry = concat(
+        u32(0x02014b50), u16(20), u16(20), u16(0), u16(0), u16(0), u16(0),
+        u32(crc), u32(data.length), u32(data.length),
+        u16(nameBytes.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(offset),
+        nameBytes
+      );
+      central.push(centralEntry);
+      offset += localHeader.length + data.length;
+    }
+    const centralBytes = concat(...central);
+    const eocd = concat(
+      u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length),
+      u32(centralBytes.length), u32(offset), u16(0)
+    );
+    return concat(...local, centralBytes, eocd);
+  }
+
+  // Audit log → CSV
+  async function exportAuditCsv() {
+    try {
+      let rows = [];
+      try {
+        if (window.LeafDB?.from) {
+          rows = await LeafDB.from('audit_log').list({ order: 'created_at:desc', limit: 5000 });
+        }
+      } catch {}
+      if (!rows || !rows.length) {
+        const local = JSON.parse(localStorage.getItem('leaf-audit-log') || '[]');
+        rows = local;
+      }
+      if (!rows.length) { toast('No audit entries yet.'); return; }
+      const headers = ['timestamp', 'event', 'actor', 'detail', 'ip', 'user_agent'];
+      const csvLines = [headers.join(',')];
+      for (const r of rows) {
+        const cells = [
+          r.created_at || r.timestamp || '',
+          r.event || r.type || '',
+          r.actor || r.user || '',
+          (typeof r.detail === 'object' ? JSON.stringify(r.detail) : (r.detail || r.message || '')),
+          r.ip || '',
+          r.user_agent || r.userAgent || '',
+        ];
+        csvLines.push(cells.map(csvCell).join(','));
+      }
+      const blob = new Blob([csvLines.join('\n')], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'leaf-audit-' + new Date().toISOString().slice(0, 10) + '.csv';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      toast('Audit log exported (' + rows.length + ' rows).');
+    } catch (e) {
+      toast('Export failed: ' + (e?.message || 'unknown error'));
+    }
+  }
+  function csvCell(v) {
+    const s = String(v ?? '');
+    if (/[",\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  window.exportAuditCsv = exportAuditCsv;
+
+  // Account deletion (24-hour cancellable window)
+  async function closeAccount() {
+    const confirmed = window.prompt('Type DELETE to confirm. You will have 24 hours to cancel by signing in again.');
+    if (confirmed !== 'DELETE') { toast('Cancelled. Account is unchanged.'); return; }
+    try {
+      const session = await LeafDB.auth.getSession();
+      if (LeafDB.mode === 'supabase' && session?.accessToken) {
+        const r = await fetch('/api/account/delete', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + session.accessToken },
+          body: JSON.stringify({ confirm: 'DELETE' }),
+        });
+        if (!r.ok) throw new Error((await r.json()).error || 'delete failed');
+        const data = await r.json();
+        toast('Purge scheduled for ' + new Date(data.scheduledPurgeAt).toLocaleString() + '. Sign in to cancel.');
+        return;
+      }
+      // Demo mode: just clear localStorage
+      if (confirm('Demo mode: this will clear all local data immediately. OK?')) {
+        localStorage.clear();
+        indexedDB.deleteDatabase?.('leaf-vault');
+        location.href = 'index.html?account=closed';
+      }
+    } catch (e) {
+      toast('Could not initiate close: ' + e.message);
+    }
+  }
+  window.closeAccount = closeAccount;
+
+  async function openStripePortal() {
+    try {
+      const session = await LeafDB.auth.getSession();
+      if (LeafDB.mode !== 'supabase' || !session?.accessToken) {
+        toast('Bake the site to enable real Stripe portal.');
+        return;
+      }
+      const r = await fetch('/api/stripe/portal', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + session.accessToken },
+      });
+      if (!r.ok) throw new Error((await r.json()).error || 'portal unavailable');
+      const { url } = await r.json();
+      window.location.href = url;
+    } catch (e) {
+      toast('Could not open portal: ' + e.message);
+    }
+  }
+  window.openStripePortal = openStripePortal;
+
+  // ============ PASSKEYS ============
+  async function refreshPasskeys() {
+    const status = document.getElementById('passkey-status');
+    const list = document.getElementById('passkey-list');
+    const btn = document.getElementById('enroll-passkey-btn');
+    if (!LeafPasskeys.isSupported()) {
+      status.textContent = 'Passkeys aren\'t supported on this device or this connection (HTTPS required).';
+      btn.disabled = true; btn.textContent = 'Unsupported';
+      return;
+    }
+    if (LeafDB.mode !== 'supabase') {
+      status.textContent = 'Passkeys require a configured backend. Bake the site to enable.';
+      btn.disabled = true; btn.textContent = 'Unavailable in demo';
+      return;
+    }
+    try {
+      const session = await LeafDB.auth.getSession();
+      if (!session) return;
+      const rows = await LeafDB.from('webauthn_credentials').list({ where: { account_id: session.user.id } });
+      if (!rows.length) {
+        status.textContent = 'No passkeys yet. Add one to make sign-in faster and more secure.';
+        list.style.display = 'none';
+      } else {
+        status.textContent = rows.length + ' enrolled — used for sign-in and to authorize destructive actions.';
+        list.style.display = 'block';
+        list.innerHTML = rows.map(c => `
+          <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); margin-top: 10px; font-size: 13.5px;">
+            <div>
+              <strong>${escapeHtml(c.device_name || 'Unknown device')}</strong>
+              <div class="muted" style="font-size: 12px; margin-top: 2px;">Enrolled ${new Date(c.enrolled_at).toLocaleDateString()}${c.last_used_at ? ' · last used ' + new Date(c.last_used_at).toLocaleDateString() : ''}</div>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="removePasskey('${c.id}')">Remove</button>
+          </div>
+        `).join('');
+      }
+    } catch (e) {
+      status.textContent = 'Could not load passkeys: ' + e.message;
+    }
+  }
+  async function enrollPasskey() {
+    const btn = document.getElementById('enroll-passkey-btn');
+    btn.disabled = true; btn.textContent = 'Tap your device…';
+    try {
+      const deviceName = window.prompt('Name this device (e.g. "iPhone 15")', '') || undefined;
+      await LeafPasskeys.enroll({ deviceName });
+      toast('Passkey enrolled.');
+      refreshPasskeys();
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Add a passkey';
+    }
+  }
+  async function removePasskey(id) {
+    if (!confirm('Remove this passkey? You\'ll need another way to sign in.')) return;
+    try {
+      await LeafDB.from('webauthn_credentials').delete(id);
+      toast('Passkey removed.');
+      refreshPasskeys();
+    } catch (e) { toast('Could not remove: ' + e.message); }
+  }
+  function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  window.enrollPasskey = enrollPasskey;
+  window.removePasskey = removePasskey;
+  refreshPasskeys();
+
+  // ============ PUSH NOTIFICATIONS ============
+  if (window.LeafPush) {
+    LeafPush.openSettings('#push-panel');
+  }
+
+  // ============ RECOVERY SHEET ============
+  async function generateRecoverySheet() {
+    const session = await LeafDB.auth.getSession();
+    const cfg = LeafConfig.loadConfig();
+    if (!confirm('Generate a new recovery sheet? Print it immediately and store it somewhere physical. Anyone who has this sheet can recover your vault.')) return;
+    const result = LeafRecoverySheet.generateAndPrint({
+      accountName: session?.user?.name,
+      accountEmail: session?.user?.email,
+      brandName: cfg.brand?.name || 'Leaf',
+      supportEmail: cfg.meta?.supportEmail,
+    });
+    if (result?.sheetGenerated) {
+      toast('Recovery sheet opened in a new window. Print it now.');
+    }
+  }
+  window.generateRecoverySheet = generateRecoverySheet;
+
+  async function useRecoveryPhrase() {
+    if (!window.LeafRecoverySheet?.openResetFromPhrase) {
+      toast('Recovery flow unavailable.');
+      return;
+    }
+    const ok = await LeafRecoverySheet.openResetFromPhrase();
+    if (ok) {
+      toast('Vault restored. New passphrase set — please print a fresh recovery sheet.');
+      refreshPassphraseStatus();
+    }
+  }
+  window.useRecoveryPhrase = useRecoveryPhrase;
+
+  // Hydrate name/email
+  (function () {
+    const s = JSON.parse(localStorage.getItem('leaf-session') || 'null');
+    if (s) {
+      document.getElementById('acc-name').value = s.name || '';
+      document.getElementById('acc-email').value = s.email || '';
+    }
+  })();
+
+  // ============ NOTIFICATION PREFERENCES ============
+  // Per-event channel matrix (email/SMS/push). Persisted to localStorage so
+  // every device sees the same preferences once we wire it to Supabase.
+  const NOTIF_KEY = 'leaf-notif-prefs';
+  const QUIET_KEY = 'leaf-quiet-hours';
+  const NOTIF_EVENTS = [
+    {
+      key: 'checkin',
+      title: 'Check-in reminders',
+      desc: '7 days, 1 day, and morning-of your scheduled cadence.',
+      defaults: { email: true, sms: true, push: true },
+    },
+    {
+      key: 'health',
+      title: 'Vault health alerts',
+      desc: 'Fragment verification failures or storage anomalies.',
+      defaults: { email: true, sms: false, push: true },
+    },
+    {
+      key: 'release',
+      title: 'Release events',
+      desc: 'When your switch fires or a recipient unlocks something.',
+      defaults: { email: true, sms: true, push: true },
+      criticalSms: true,
+    },
+    {
+      key: 'council',
+      title: 'Council activity',
+      desc: 'Quarterly attestation summaries and any escalations.',
+      defaults: { email: false, sms: false, push: false },
+    },
+    {
+      key: 'recipient',
+      title: 'Recipient changes',
+      desc: 'When a recipient confirms, declines, or updates contact info.',
+      defaults: { email: true, sms: false, push: false },
+    },
+    {
+      key: 'security',
+      title: 'Security events',
+      desc: 'New device sign-in, passphrase change, recovery initiated.',
+      defaults: { email: true, sms: true, push: true },
+    },
+    {
+      key: 'product',
+      title: 'Product updates',
+      desc: 'Twice a year, plain-English release notes. No marketing.',
+      defaults: { email: true, sms: false, push: false },
+    },
+  ];
+
+  function loadNotifPrefs() {
+    try { return JSON.parse(localStorage.getItem(NOTIF_KEY) || 'null') || {}; }
+    catch { return {}; }
+  }
+  function saveNotifPrefs(prefs) {
+    try { localStorage.setItem(NOTIF_KEY, JSON.stringify(prefs)); } catch {}
+  }
+  function getEventPref(key) {
+    const all = loadNotifPrefs();
+    const ev = NOTIF_EVENTS.find(e => e.key === key);
+    return all[key] || ev?.defaults || { email: false, sms: false, push: false };
+  }
+  function setEventChannel(key, channel, on) {
+    const all = loadNotifPrefs();
+    all[key] = { ...getEventPref(key), [channel]: on };
+    saveNotifPrefs(all);
+  }
+
+  function renderNotifMatrix() {
+    const tbody = document.getElementById('notif-rows');
+    if (!tbody) return;
+    tbody.innerHTML = NOTIF_EVENTS.map(ev => {
+      const p = getEventPref(ev.key);
+      return `
+        <tr data-ev="${ev.key}">
+          <td class="ev"><h4>${ev.title}</h4><p>${ev.desc}</p></td>
+          <td class="ch"><span class="switch-sm${p.email ? ' on' : ''}" data-ch="email"></span></td>
+          <td class="ch"><span class="switch-sm${p.sms ? ' on' : ''}${ev.criticalSms ? '' : ''}" data-ch="sms"></span></td>
+          <td class="ch"><span class="switch-sm${p.push ? ' on' : ''}" data-ch="push"></span></td>
+        </tr>
+      `;
+    }).join('');
+    tbody.querySelectorAll('.switch-sm').forEach(sw => {
+      sw.addEventListener('click', (e) => {
+        if (sw.classList.contains('disabled')) return;
+        sw.classList.toggle('on');
+        const tr = sw.closest('tr');
+        setEventChannel(tr.dataset.ev, sw.dataset.ch, sw.classList.contains('on'));
+        toast('Saved.');
+      });
+    });
+  }
+  renderNotifMatrix();
+
+  // Quiet hours
+  function loadQuiet() {
+    try { return JSON.parse(localStorage.getItem(QUIET_KEY) || 'null') || { on: false, from: '22:00', to: '07:00' }; }
+    catch { return { on: false, from: '22:00', to: '07:00' }; }
+  }
+  function saveQuietHours() {
+    const q = {
+      on: document.getElementById('quiet-toggle').classList.contains('on'),
+      from: document.getElementById('quiet-from').value,
+      to: document.getElementById('quiet-to').value,
+    };
+    try { localStorage.setItem(QUIET_KEY, JSON.stringify(q)); } catch {}
+    toast('Quiet hours saved.');
+  }
+  function toggleQuiet() {
+    document.getElementById('quiet-toggle').classList.toggle('on');
+    saveQuietHours();
+  }
+  window.toggleQuiet = toggleQuiet;
+  window.saveQuietHours = saveQuietHours;
+  (function hydrateQuiet() {
+    const q = loadQuiet();
+    document.getElementById('quiet-toggle').classList.toggle('on', !!q.on);
+    document.getElementById('quiet-from').value = q.from || '22:00';
+    document.getElementById('quiet-to').value = q.to || '07:00';
+  })();
+
+  // ============ ACTIVE SESSIONS / TRUSTED DEVICES ============
+  // Pulls from Supabase `sessions` table when available, falls back to a
+  // demo-mode list reconstructed from localStorage so the UI is never empty.
+  // The current device is identified by a stable per-browser id.
+  const DEVICE_ID_KEY = 'leaf-device-id';
+  function getDeviceId() {
+    let id = '';
+    try { id = localStorage.getItem(DEVICE_ID_KEY) || ''; } catch {}
+    if (!id) {
+      id = 'd_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+      try { localStorage.setItem(DEVICE_ID_KEY, id); } catch {}
+    }
+    return id;
+  }
+  function detectPlatform() {
+    const ua = navigator.userAgent;
+    let os = 'Unknown';
+    if (/Windows/i.test(ua)) os = 'Windows';
+    else if (/Mac OS X|Macintosh/i.test(ua)) os = 'macOS';
+    else if (/Android/i.test(ua)) os = 'Android';
+    else if (/iPhone|iPad|iPod/i.test(ua)) os = 'iOS';
+    else if (/Linux/i.test(ua)) os = 'Linux';
+    let browser = 'Browser';
+    if (/Edg\//i.test(ua)) browser = 'Edge';
+    else if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua)) browser = 'Chrome';
+    else if (/Firefox\//i.test(ua)) browser = 'Firefox';
+    else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) browser = 'Safari';
+    return { os, browser };
+  }
+  function deviceIcon(os) {
+    if (os === 'iOS' || os === 'Android') {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>';
+    }
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>';
+  }
+  function fmtSessionAgo(iso) {
+    if (!iso) return 'now';
+    const diff = Date.now() - new Date(iso).getTime();
+    const m = Math.floor(diff / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return m + ' min ago';
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + ' h ago';
+    const d = Math.floor(h / 24);
+    if (d < 30) return d + ' day' + (d === 1 ? '' : 's') + ' ago';
+    return new Date(iso).toLocaleDateString();
+  }
+
+  async function loadSessions() {
+    const myId = getDeviceId();
+    let rows = [];
+    try {
+      if (window.LeafDB?.from && LeafDB.mode === 'supabase') {
+        const session = await LeafDB.auth.getSession();
+        if (session) {
+          rows = await LeafDB.from('sessions').list({
+            where: { account_id: session.user.id },
+            order: { column: 'last_seen_at', ascending: false },
+            limit: 30,
+          }) || [];
+        }
+      }
+    } catch {}
+    if (!rows.length) {
+      // Demo / first-run: seed a list of plausible sessions if none exists,
+      // always including the current device.
+      try {
+        const stored = JSON.parse(localStorage.getItem('leaf-sessions-demo') || 'null');
+        if (stored?.length) rows = stored;
+      } catch {}
+      if (!rows.length) {
+        const me = detectPlatform();
+        rows = [
+          { id: myId, device_name: 'This browser', os: me.os, browser: me.browser, location: 'This network', last_seen_at: new Date().toISOString(), current: true },
+          { id: 'd_iphone_demo', device_name: 'iPhone — Safari', os: 'iOS', browser: 'Safari', location: 'San Francisco, CA', last_seen_at: new Date(Date.now() - 3600000 * 6).toISOString() },
+          { id: 'd_macbook_demo', device_name: 'MacBook — Chrome', os: 'macOS', browser: 'Chrome', location: 'San Francisco, CA', last_seen_at: new Date(Date.now() - 3600000 * 24 * 3).toISOString() },
+        ];
+        try { localStorage.setItem('leaf-sessions-demo', JSON.stringify(rows)); } catch {}
+      }
+    }
+    return rows.map(r => ({ ...r, current: r.id === myId || r.current }));
+  }
+
+  async function renderSessions() {
+    const list = document.getElementById('sessions-list');
+    const summary = document.getElementById('sessions-summary');
+    if (!list || !summary) return;
+    list.innerHTML = '<div class="muted" style="font-size:13px; color:var(--ink-mute); padding:8px 0;">Loading sessions…</div>';
+    const rows = await loadSessions();
+    summary.textContent = rows.length === 1
+      ? '1 device signed in. Sign others out if anything looks unfamiliar.'
+      : rows.length + ' devices signed in. Sign others out if anything looks unfamiliar.';
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    list.innerHTML = rows.map(r => {
+      const name = r.device_name || (r.os + ' — ' + r.browser);
+      return `
+        <div class="session-row${r.current ? ' current' : ''}" data-id="${esc(r.id)}">
+          <div class="ic">${deviceIcon(r.os)}</div>
+          <div class="info">
+            <div class="name">${esc(name)}${r.current ? '<span class="you">This device</span>' : ''}</div>
+            <div class="meta">${esc(r.location || 'Unknown')} · last active ${esc(fmtSessionAgo(r.last_seen_at))}</div>
+          </div>
+          ${r.current ? '' : '<button class="signout" data-id="' + esc(r.id) + '">Sign out</button>'}
+        </div>
+      `;
+    }).join('');
+    list.querySelectorAll('.signout').forEach(btn => {
+      btn.addEventListener('click', () => signOutSession(btn.dataset.id));
+    });
+  }
+
+  async function signOutSession(id) {
+    if (!confirm('Sign this device out? It will need to authenticate again.')) return;
+    try {
+      if (window.LeafDB?.from && LeafDB.mode === 'supabase') {
+        await LeafDB.from('sessions').delete(id);
+      }
+    } catch {}
+    try {
+      const stored = JSON.parse(localStorage.getItem('leaf-sessions-demo') || '[]');
+      const filtered = stored.filter(s => s.id !== id);
+      localStorage.setItem('leaf-sessions-demo', JSON.stringify(filtered));
+    } catch {}
+    toast('Device signed out.');
+    renderSessions();
+  }
+  function signOutOthers() {
+    if (!confirm('Sign out every device except this one? They\'ll need to authenticate again.')) return;
+    const myId = getDeviceId();
+    (async () => {
+      try {
+        if (window.LeafDB?.from && LeafDB.mode === 'supabase') {
+          const session = await LeafDB.auth.getSession();
+          if (session) {
+            const all = await LeafDB.from('sessions').list({ where: { account_id: session.user.id } });
+            for (const s of all) if (s.id !== myId) await LeafDB.from('sessions').delete(s.id);
+          }
+        }
+      } catch {}
+      try {
+        const stored = JSON.parse(localStorage.getItem('leaf-sessions-demo') || '[]');
+        const onlyMe = stored.filter(s => s.id === myId || s.current);
+        localStorage.setItem('leaf-sessions-demo', JSON.stringify(onlyMe));
+      } catch {}
+      toast('Everyone else signed out.');
+      renderSessions();
+    })();
+  }
+  window.signOutOthers = signOutOthers;
+  renderSessions();
+
+  // ============ DELIVERY MESSAGE EDITOR ============
+  const DM_KEY = 'leaf-delivery-message';
+  const DM_DEFAULT = {
+    subject: 'Something from {{your_name}}, kept for you.',
+    greeting: 'Hello, {{recipient_name}}.',
+    body: "If you're reading this, it means I wanted you to have these — {{vault_count}} message{{plural}} I set aside specifically for you. There's no rush. Open them in any order, when you're ready.",
+    signoff: 'With love, {{your_name}}',
+  };
+
+  function loadDeliveryMessage() {
+    try { return { ...DM_DEFAULT, ...(JSON.parse(localStorage.getItem(DM_KEY) || 'null') || {}) }; }
+    catch { return { ...DM_DEFAULT }; }
+  }
+  function fillTokens(s, ctx) {
+    return String(s || '')
+      .replace(/\{\{your_name\}\}/g, ctx.your_name)
+      .replace(/\{\{recipient_name\}\}/g, ctx.recipient_name)
+      .replace(/\{\{vault_count\}\}/g, ctx.vault_count)
+      .replace(/\{\{plural\}\}/g, ctx.vault_count === '1' ? '' : 's');
+  }
+  function previewContext() {
+    const sess = JSON.parse(localStorage.getItem('leaf-session') || '{}');
+    return {
+      your_name: (sess.name || 'Your name').split(' ')[0],
+      recipient_name: 'Maya',
+      vault_count: '7',
+    };
+  }
+  function renderPreview() {
+    const dm = {
+      subject: document.getElementById('dm-subject').value || DM_DEFAULT.subject,
+      greeting: document.getElementById('dm-greeting').value || DM_DEFAULT.greeting,
+      body: document.getElementById('dm-body').value || DM_DEFAULT.body,
+      signoff: document.getElementById('dm-signoff').value || DM_DEFAULT.signoff,
+    };
+    const ctx = previewContext();
+    document.getElementById('dm-prev-subject').textContent = fillTokens(dm.subject, ctx);
+    document.getElementById('dm-prev-body').textContent =
+      fillTokens(dm.greeting, ctx) + '\n\n' + fillTokens(dm.body, ctx) + '\n\n' + fillTokens(dm.signoff, ctx);
+    document.getElementById('dm-subject-count').textContent = document.getElementById('dm-subject').value.length;
+    document.getElementById('dm-body-count').textContent = document.getElementById('dm-body').value.length;
+  }
+  async function saveDeliveryMessage() {
+    const dm = {
+      subject:  document.getElementById('dm-subject').value.trim()  || DM_DEFAULT.subject,
+      greeting: document.getElementById('dm-greeting').value.trim() || DM_DEFAULT.greeting,
+      body:     document.getElementById('dm-body').value.trim()     || DM_DEFAULT.body,
+      signoff:  document.getElementById('dm-signoff').value.trim()  || DM_DEFAULT.signoff,
+    };
+    try { localStorage.setItem(DM_KEY, JSON.stringify(dm)); } catch {}
+    document.getElementById('dm-saved').textContent = 'Saving…';
+    renderPreview();
+
+    // Push to backend if signed in (Supabase mode)
+    let serverOk = null;
+    try {
+      if (window.LeafDB?.mode === 'supabase') {
+        const sess = await LeafDB.auth.getSession();
+        if (sess?.accessToken) {
+          const r = await fetch('/api/account/delivery-message', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', authorization: 'Bearer ' + sess.accessToken },
+            body: JSON.stringify(dm),
+          });
+          serverOk = r.ok;
+        }
+      }
+    } catch { serverOk = false; }
+
+    document.getElementById('dm-saved').textContent =
+      serverOk === false
+        ? 'Saved locally — server sync failed'
+        : 'Saved at ' + new Date().toLocaleTimeString();
+    toast(serverOk === false ? 'Saved locally only.' : 'Delivery message saved.');
+  }
+  async function resetDeliveryMessage() {
+    if (!confirm('Reset to the default message? Your customizations will be discarded.')) return;
+    try { localStorage.removeItem(DM_KEY); } catch {}
+    try {
+      if (window.LeafDB?.mode === 'supabase') {
+        const sess = await LeafDB.auth.getSession();
+        if (sess?.accessToken) {
+          await fetch('/api/account/delivery-message', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', authorization: 'Bearer ' + sess.accessToken },
+            body: JSON.stringify({}),
+          });
+        }
+      }
+    } catch {}
+    hydrateDeliveryMessage();
+    toast('Reset to default.');
+  }
+  async function hydrateDeliveryMessage() {
+    // Prefer server copy when signed in; fall back to localStorage.
+    let dm = loadDeliveryMessage();
+    try {
+      if (window.LeafDB?.mode === 'supabase') {
+        const sess = await LeafDB.auth.getSession();
+        if (sess?.accessToken) {
+          const r = await fetch('/api/account/delivery-message', {
+            headers: { authorization: 'Bearer ' + sess.accessToken },
+          });
+          if (r.ok) {
+            const j = await r.json();
+            if (j?.message) dm = { ...DM_DEFAULT, ...j.message };
+          }
+        }
+      }
+    } catch {}
+    document.getElementById('dm-subject').value = dm.subject;
+    document.getElementById('dm-greeting').value = dm.greeting;
+    document.getElementById('dm-body').value = dm.body;
+    document.getElementById('dm-signoff').value = dm.signoff;
+    renderPreview();
+  }
+  ['dm-subject','dm-greeting','dm-body','dm-signoff'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', renderPreview);
+  });
+  window.saveDeliveryMessage = saveDeliveryMessage;
+  window.resetDeliveryMessage = resetDeliveryMessage;
+  hydrateDeliveryMessage();
+
+  // ============ AUDIT LOG VIEWER ============
+  // Pulls from /api/audit/log (GET, added in this round). Falls back to
+  // localStorage `leaf-audit-log` so the panel renders something even
+  // before the user is signed in / when the backend is unreachable.
+  const AUDIT_ICONS = {
+    auth: '🔑', recipient: '✉', vault: '🌿', release: '⚡',
+    state: '◐', account: '⚙', subscription: '💳', settings: '⚙',
+    support: '?', verifier: '◇', purge: '✕', checkin: '✓', push: '📱',
+  };
+
+  function categoryFromEvent(t) {
+    if (!t) return 'state';
+    const head = String(t).split('.')[0];
+    if (head in AUDIT_ICONS) return head;
+    return 'state';
+  }
+
+  function severityFromEvent(t) {
+    if (!t) return '';
+    if (/(\.purg|\.delete|\.released|\.refused|\.failed|\.expired)/.test(t)) return 'danger';
+    if (/(\.canceled|\.past_due|\.delayed|\.complain|\.bounce)/.test(t)) return 'warn';
+    return '';
+  }
+
+  function fmtAuditAgo(iso) {
+    if (!iso) return '';
+    const diff = Date.now() - new Date(iso).getTime();
+    const m = Math.floor(diff / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return m + 'm';
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + 'h';
+    const d = Math.floor(h / 24);
+    if (d < 30) return d + 'd';
+    return new Date(iso).toLocaleDateString();
+  }
+
+  let AUDIT_ROWS = [];
+
+  async function loadAuditEntries() {
+    try {
+      if (window.LeafDB?.mode === 'supabase') {
+        const sess = await LeafDB.auth.getSession();
+        if (sess?.accessToken) {
+          const r = await fetch('/api/audit/log?limit=200', {
+            headers: { authorization: 'Bearer ' + sess.accessToken },
+          });
+          if (r.ok) {
+            const j = await r.json();
+            return j.entries || [];
+          }
+        }
+      }
+    } catch {}
+    // Demo / offline fallback
+    try { return JSON.parse(localStorage.getItem('leaf-audit-log') || '[]'); }
+    catch { return []; }
+  }
+
+  function renderAuditRows() {
+    const list = document.getElementById('audit-list');
+    if (!list) return;
+    const q = (document.getElementById('audit-search')?.value || '').toLowerCase().trim();
+    const cat = document.getElementById('audit-filter')?.value || 'all';
+    let rows = AUDIT_ROWS;
+    if (cat !== 'all') rows = rows.filter(r => categoryFromEvent(r.event_type) === cat);
+    if (q) rows = rows.filter(r =>
+      (r.event_type || '').toLowerCase().includes(q) ||
+      (r.detail || '').toLowerCase().includes(q),
+    );
+    if (!rows.length) {
+      list.innerHTML = '<div class="muted" style="font-size:13px; color:var(--ink-mute); padding:16px 0; text-align:center;">No matching events.</div>';
+      return;
+    }
+    const escape = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    list.innerHTML = rows.map(r => {
+      const cat = categoryFromEvent(r.event_type);
+      const sev = severityFromEvent(r.event_type);
+      const ic = AUDIT_ICONS[cat] || '·';
+      return `
+        <div class="audit-row">
+          <div class="audit-ic ${sev}">${ic}</div>
+          <div class="audit-info">
+            <div class="audit-event">${escape(r.event_type || 'unknown')}</div>
+            <div class="audit-detail">${escape(r.detail || '—')}</div>
+          </div>
+          <div class="audit-when" title="${escape(r.recorded_at || '')}">${escape(fmtAuditAgo(r.recorded_at))}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function refreshAudit() {
+    const list = document.getElementById('audit-list');
+    if (list) list.innerHTML = '<div class="muted" style="font-size:13px; color:var(--ink-mute); padding:8px 0;">Loading…</div>';
+    AUDIT_ROWS = await loadAuditEntries();
+    renderAuditRows();
+  }
+  window.refreshAudit = refreshAudit;
+
+  function exportAuditViewerCsv() {
+    if (!AUDIT_ROWS.length) { toast('Nothing to export yet.'); return; }
+    const headers = ['recorded_at', 'event_type', 'detail', 'ip'];
+    const csvCell = (v) => {
+      const s = String(v ?? '');
+      return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    };
+    const lines = [headers.join(',')].concat(AUDIT_ROWS.map(r =>
+      [r.recorded_at, r.event_type, r.detail, r.ip].map(csvCell).join(',')
+    ));
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'leaf-audit-' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    toast('Exported ' + AUDIT_ROWS.length + ' entries.');
+  }
+  window.exportAuditViewerCsv = exportAuditViewerCsv;
+
+  document.getElementById('audit-search')?.addEventListener('input', renderAuditRows);
+  document.getElementById('audit-filter')?.addEventListener('change', renderAuditRows);
+  refreshAudit();
+
+  // Settings nav highlight on scroll
+  const links = document.querySelectorAll('.settings-nav a');
+  const targets = [...links].map(a => document.querySelector(a.getAttribute('href')));
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const id = '#' + e.target.id;
+        links.forEach(l => l.classList.toggle('on', l.getAttribute('href') === id));
+      }
+    });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  targets.forEach(t => t && io.observe(t));
+
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(window._tt);
+    window._tt = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Security · Leaf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="app-shared.css" />
+<script src="config.js"></script>
+<script src="supabase-client.js"></script>
+<style>
+  .layout { display: grid; grid-template-columns: 1fr 320px; gap: 28px; }
+  @media (max-width: 1080px) { .layout { grid-template-columns: 1fr; } }
+
+  .panel-card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+    padding: 24px; margin-bottom: 18px;
+  }
+  .panel-card h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 19px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .panel-card .sub { color: var(--ink-soft); font-size: 13.5px; margin: 0 0 18px; }
+
+  /* Posture grid */
+  .posture {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
+  }
+  @media (max-width: 720px) { .posture { grid-template-columns: 1fr; } }
+  .pos-card {
+    border: 1px solid var(--line); border-radius: 14px; padding: 18px;
+    background: var(--bg);
+  }
+  .pos-card .head-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .pos-card h4 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 15px; margin: 0; }
+  .pos-card p { font-size: 13px; color: var(--ink-soft); margin: 0; line-height: 1.5; }
+  .pos-card .ic {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: color-mix(in srgb, var(--leaf-bright) 18%, transparent); color: var(--leaf-deep);
+    display: grid; place-items: center;
+  }
+  @media (prefers-color-scheme: dark) { .pos-card .ic { color: var(--leaf-bright); } }
+  .pos-card .ic svg { width: 14px; height: 14px; }
+
+  /* Audit log */
+  .log-row {
+    display: grid; grid-template-columns: 24px 1fr auto; gap: 14px; align-items: center;
+    padding: 12px 0; border-top: 1px solid var(--line-soft);
+    font-size: 13.5px;
+  }
+  .log-row:first-child { border-top: 0; }
+  .log-row .dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--leaf); margin: 0 8px;
+  }
+  .log-row .dot.amber { background: var(--amber); }
+  .log-row .dot.rose { background: var(--rose); }
+  .log-row .what strong { font-family: 'Fraunces', serif; font-weight: 500; }
+  .log-row .what small { display: block; color: var(--ink-mute); font-size: 12px; margin-top: 2px; }
+  .log-row .when { font-size: 12.5px; color: var(--ink-mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .log-filters { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .log-filter {
+    padding: 5px 12px; font-size: 12.5px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--paper); cursor: pointer; color: var(--ink-soft); font-family: inherit;
+  }
+  .log-filter.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  /* Verifier list */
+  .verifier {
+    display: flex; align-items: center; gap: 12px; padding: 12px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--bg); margin-bottom: 8px;
+  }
+  .verifier .av-sm {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--brand-avatar-start), var(--brand-avatar-end));
+    color: #fff; display: grid; place-items: center; font-size: 12px;
+    font-family: 'Fraunces', serif; font-weight: 500;
+  }
+
+  /* Cold key card */
+  .keycard {
+    background: var(--ink); color: #f1efe3; padding: 18px 22px; border-radius: 12px;
+    font-family: ui-monospace, monospace; font-size: 12.5px; line-height: 1.65;
+    word-break: break-all;
+    margin-top: 10px;
+  }
+  .keycard .k { color: #c8dabc; }
+  .keycard .c { color: rgba(241,239,227,.5); }
+
+  /* Health dots */
+  .node-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line-soft); }
+  .node-row:first-child { border-top: 0; }
+  .node-row .ic-node {
+    width: 32px; height: 32px; border-radius: 9px;
+    background: color-mix(in srgb, var(--leaf-bright) 16%, transparent);
+    color: var(--leaf-deep); display: grid; place-items: center;
+  }
+  @media (prefers-color-scheme: dark) { .node-row .ic-node { color: var(--leaf-bright); } }
+  .node-row .ic-node svg { width: 14px; height: 14px; }
+  .node-row .meta { flex: 1; }
+  .node-row .meta strong { font-family: 'Fraunces', serif; font-size: 14.5px; font-weight: 500; }
+  .node-row .meta small { display: block; color: var(--ink-mute); font-size: 12px; margin-top: 2px; }
+
+  /* Public ledger code */
+  .ledger {
+    font-family: ui-monospace, monospace; font-size: 12px;
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px 16px; color: var(--ink-soft); margin-top: 6px;
+  }
+  .ledger .row { display: flex; justify-content: space-between; padding: 4px 0; }
+  .ledger .row + .row { border-top: 1px dashed var(--line); }
+  .ledger .ok { color: var(--leaf); }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="main">
+    <div class="page-head" data-glossary>
+      <div>
+        <span class="page-eyebrow">Security</span>
+        <h1 class="page-title">Your security posture, on one page.</h1>
+        <p class="page-sub">Everything we know about how protected your vault is — encryption, fragments, verifiers, audit trail. None of this leaves your browser unless you're configured against a real backend.</p>
+      </div>
+      <a class="btn btn-leaf btn-sm" href="settings.html#security">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        Manage in settings
+      </a>
+    </div>
+
+    <div class="metrics" style="margin-bottom: 24px;">
+      <div class="metric">
+        <div class="label">Encryption</div>
+        <div class="val" style="color: var(--leaf); font-size: 22px; line-height: 1.3;" id="m-enc">AES-GCM 256</div>
+        <div class="delta" id="m-enc-mode">Demo key (set passphrase to upgrade)</div>
+      </div>
+      <div class="metric">
+        <div class="label">Fragment health</div>
+        <div class="val" style="color: var(--leaf);">3 / 3</div>
+        <div class="delta">All nodes verified · 14m ago</div>
+      </div>
+      <div class="metric">
+        <div class="label">Cold key</div>
+        <div class="val" style="font-size: 22px; line-height: 1.3;" id="m-key">Sealed</div>
+        <div class="delta">Last rotated 84d ago</div>
+      </div>
+      <div class="metric">
+        <div class="label">Active verifiers</div>
+        <div class="val">2 <span style="font-size:18px; color: var(--ink-mute);">of 3</span></div>
+        <div class="delta">Quorum: 2 of 3 to release</div>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div>
+        <!-- Posture grid -->
+        <section class="panel-card">
+          <h3>Security posture</h3>
+          <p class="sub">A live read on the protections currently in place for your account.</p>
+          <div class="posture">
+            <div class="pos-card">
+              <div class="head-row"><h4>End-to-end encryption</h4><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 11v3M9 8V6a3 3 0 0 1 6 0v2"/><rect x="6" y="11" width="12" height="9" rx="2" fill="none"/></svg></div></div>
+              <p>Every block is AES-GCM-256 encrypted on this device before transmission. Nothing decryptable ever leaves you.</p>
+            </div>
+            <div class="pos-card">
+              <div class="head-row"><h4>Passphrase-derived key</h4><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v6M12 17v6"/></svg></div></div>
+              <p id="pos-kdf">Set a master passphrase in <a href="settings.html#security" style="color: var(--leaf); text-decoration: none;">Settings</a> to derive your key with PBKDF2-SHA256 (600,000 iterations).</p>
+            </div>
+            <div class="pos-card">
+              <div class="head-row"><h4>3-of-3 fragmentation</h4><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div></div>
+              <p>Ciphertext is split into three independent fragments. No single fragment can be decrypted alone.</p>
+            </div>
+            <div class="pos-card">
+              <div class="head-row"><h4>Air-gapped storage</h4><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6Z"/></svg></div></div>
+              <p>Three independent custodians, three regions, three operators. Different power grids, different jurisdictions.</p>
+            </div>
+            <div class="pos-card">
+              <div class="head-row"><h4>Cold-key custody</h4><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6Z"/><path d="m9 12 2 2 4-4"/></svg></div></div>
+              <p>The decryption key lives on offline hardware. Retrieved manually only after a verified release event.</p>
+            </div>
+            <div class="pos-card">
+              <div class="head-row"><h4>RAM-only reassembly</h4><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="10"/></svg></div></div>
+              <p>On a verified release, fragments converge briefly in volatile memory. The reconstructed archive never touches disk in plaintext.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Fragment health -->
+        <section class="panel-card">
+          <h3>Fragment health</h3>
+          <p class="sub">Each node confirms it still holds its fragment, on a rolling schedule. Green means recent, healthy.</p>
+          <div class="node-row">
+            <div class="ic-node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+            <div class="meta"><strong>Fragment F1 · Node A · Reykjavík</strong><small>Cloudflare R2 · attestation hash 0x7c3f…a142</small></div>
+            <span class="chip chip-leaf"><span class="pip"></span>healthy · 14m</span>
+          </div>
+          <div class="node-row">
+            <div class="ic-node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+            <div class="meta"><strong>Fragment F2 · Node B · Zurich</strong><small>Backblaze B2 · attestation hash 0x9d12…b837</small></div>
+            <span class="chip chip-leaf"><span class="pip"></span>healthy · 2h</span>
+          </div>
+          <div class="node-row">
+            <div class="ic-node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+            <div class="meta"><strong>Fragment F3 · Node C · Singapore</strong><small>AWS S3 · attestation hash 0x4b8e…cf2a</small></div>
+            <span class="chip chip-leaf"><span class="pip"></span>healthy · 47m</span>
+          </div>
+        </section>
+
+        <!-- Audit log -->
+        <section class="panel-card" id="log">
+          <h3>Audit log</h3>
+          <p class="sub">Every meaningful event on your account, append-only. Includes signal events, releases, fragment verifications, and account changes.</p>
+          <div class="log-filters" id="log-filters">
+            <button class="log-filter on" data-lf="all">All</button>
+            <button class="log-filter" data-lf="auth">Auth</button>
+            <button class="log-filter" data-lf="vault">Vault</button>
+            <button class="log-filter" data-lf="switch">Switch</button>
+            <button class="log-filter" data-lf="release">Release</button>
+          </div>
+          <div id="log-list"></div>
+        </section>
+
+        <!-- Public ledger -->
+        <section class="panel-card">
+          <h3>Public release ledger</h3>
+          <p class="sub">Every release event — and every refused release — is committed to an append-only log. Recipients and watchdogs can verify any vault was opened only when its conditions were met.</p>
+          <div class="ledger">
+            <div class="row"><span>2026-04-29 · 14:02 UTC</span><span class="ok">RELEASED · ghost · acct ****a91</span></div>
+            <div class="row"><span>2026-04-22 · 09:18 UTC</span><span class="ok">RELEASED · sentinel · acct ****c41</span></div>
+            <div class="row"><span>2026-04-19 · 22:41 UTC</span><span>REFUSED · check-in resumed · acct ****1f8</span></div>
+            <div class="row"><span>2026-04-11 · 06:30 UTC</span><span class="ok">RELEASED · sarcophagus · acct ****77b</span></div>
+            <div class="row"><span>2026-04-02 · 18:55 UTC</span><span>STASIS · subscription lapse · acct ****d24</span></div>
+            <div class="row"><span>2026-03-28 · 10:14 UTC</span><span class="ok">PURGED · 12mo elapsed · acct ****6e0</span></div>
+          </div>
+          <p class="muted" style="font-size: 12px; margin-top: 8px;">View the full ledger and verify integrity at <a href="https://github.com/example/leaf-ledger" rel="noopener">github.com/example/leaf-ledger</a>.</p>
+        </section>
+      </div>
+
+      <aside>
+        <!-- Verifiers -->
+        <div class="panel-card">
+          <h3>Cross-verifiers</h3>
+          <p class="sub">People who can confirm your status independently. Quorum: 2 of 3.</p>
+          <div class="verifier">
+            <div class="av-sm">EP</div>
+            <div style="flex:1;"><strong style="font-size:13.5px;">Eleanor Pike</strong><div class="muted" style="font-size: 12px;">primary executor</div></div>
+            <span class="chip chip-leaf"><span class="pip"></span>active</span>
+          </div>
+          <div class="verifier">
+            <div class="av-sm">HW</div>
+            <div style="flex:1;"><strong style="font-size:13.5px;">Henry Wells</strong><div class="muted" style="font-size: 12px;">father</div></div>
+            <span class="chip chip-amber"><span class="pip"></span>pending</span>
+          </div>
+          <div class="verifier">
+            <div class="av-sm">DL</div>
+            <div style="flex:1;"><strong style="font-size:13.5px;">Davis &amp; Lin LLP</strong><div class="muted" style="font-size: 12px;">legal counsel</div></div>
+            <span class="chip chip-leaf"><span class="pip"></span>active</span>
+          </div>
+        </div>
+
+        <!-- Cold key -->
+        <div class="panel-card">
+          <h3>Cold key fingerprint</h3>
+          <p class="sub">The public fingerprint of your offline hardware key. Verify this matches your custodian's records.</p>
+          <div class="keycard">
+            <span class="k">leaf-coldkey:</span>9f3a 4c81 12b7 dd09<br/>
+            <span style="margin-left:88px;">5e6a 3f4e 8b2c 7a91</span><br/>
+            <span class="c">// rotated 2026-02-12 · sealed in HQ vault</span>
+          </div>
+        </div>
+
+        <!-- Active sessions -->
+        <div class="panel-card">
+          <h3>Active sessions</h3>
+          <p class="sub">Devices currently signed in.</p>
+          <div class="node-row">
+            <div class="ic-node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+            <div class="meta"><strong>This browser</strong><small>Windows · just now</small></div>
+            <span class="chip chip-leaf"><span class="pip"></span>current</span>
+          </div>
+          <div class="node-row">
+            <div class="ic-node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></div>
+            <div class="meta"><strong>iPhone 15</strong><small>Lisbon · 2 days ago</small></div>
+            <button class="btn btn-ghost btn-sm">Revoke</button>
+          </div>
+          <div class="node-row">
+            <div class="ic-node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+            <div class="meta"><strong>MacBook Pro</strong><small>Lisbon · 4 days ago</small></div>
+            <button class="btn btn-ghost btn-sm">Revoke</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app-nav.js"></script>
+<script src="vault-crypto.js"></script>
+<script>
+  if (!localStorage.getItem('leaf-session')) location.href = 'login.html';
+
+  // Detect KDF mode
+  (async function () {
+    const has = await LeafVault.hasPassphrase();
+    if (has) {
+      document.getElementById('m-enc-mode').textContent = 'PBKDF2-SHA256 · 600k iterations · key in memory only';
+      document.getElementById('m-enc-mode').style.color = 'var(--leaf)';
+      document.getElementById('m-key').textContent = 'Sealed';
+      document.getElementById('pos-kdf').innerHTML = 'Active. Your key is derived from your master passphrase via <strong>PBKDF2-SHA256 · 600,000 iterations</strong>. The raw key never persists to disk.';
+    } else {
+      document.getElementById('m-key').textContent = 'Demo';
+      document.getElementById('m-key').style.color = 'var(--amber)';
+    }
+  })();
+
+  // Generate a believable audit log
+  const session = JSON.parse(localStorage.getItem('leaf-session') || '{}');
+  const now = Date.now();
+  const events = [
+    { kind: 'auth',    color: '',      what: 'Signed in', detail: (session.email || 'you@leaf.vault') + ' · this browser', ago: 5 * 60 * 1000 },
+    { kind: 'vault',   color: '',      what: 'Vaulted post', detail: 'Title hidden · 2 media blocks · encrypted on device, fragmented to A·B·C', ago: 2 * 3600 * 1000 },
+    { kind: 'switch',  color: '',      what: 'Manual check-in', detail: 'Identity verified via passkey · Stasis timer reset', ago: 4 * 86400 * 1000 },
+    { kind: 'vault',   color: '',      what: 'Fragment F2 reverified', detail: 'Node B · Zurich · attestation hash 0x9d12…b837', ago: 5 * 86400 * 1000 },
+    { kind: 'auth',    color: '',      what: 'New device enrolled', detail: 'iPhone 15 · Lisbon · biometric enrolled', ago: 14 * 86400 * 1000 },
+    { kind: 'switch',  color: 'amber', what: 'Verifier added', detail: 'Davis & Lin LLP · pending firm-letter verification', ago: 22 * 86400 * 1000 },
+    { kind: 'vault',   color: '',      what: 'Recipient added', detail: 'Henry Wells · marked as backup verifier', ago: 30 * 86400 * 1000 },
+    { kind: 'release', color: '',      what: 'Release dry-run', detail: 'Quarterly attestation · 5/7 council quorum · ledger entry #214', ago: 84 * 86400 * 1000 },
+  ];
+
+  function fmtAgo(ms) {
+    const m = Math.floor(ms / 60000);
+    if (m < 60) return m + 'm ago';
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + 'h ago';
+    const d = Math.floor(h / 24);
+    if (d < 30) return d + 'd ago';
+    return Math.floor(d / 30) + 'mo ago';
+  }
+
+  let LF = 'all';
+  function renderLog() {
+    const list = document.getElementById('log-list');
+    const filtered = LF === 'all' ? events : events.filter(e => e.kind === LF);
+    if (!filtered.length) {
+      list.innerHTML = '<div class="muted" style="padding: 24px; text-align: center; font-size: 13.5px;">No events match this filter.</div>';
+      return;
+    }
+    list.innerHTML = filtered.map(e => `
+      <div class="log-row">
+        <span class="dot ${e.color}"></span>
+        <div class="what"><strong>${e.what}</strong><small>${e.detail}</small></div>
+        <span class="when">${fmtAgo(e.ago)}</span>
+      </div>
+    `).join('');
+  }
+
+  document.querySelectorAll('.log-filter').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.log-filter').forEach(x => x.classList.toggle('on', x === b));
+      LF = b.dataset.lf;
+      renderLog();
+    });
+  });
+
+  renderLog();
+</script>
+
+</body>
+</html>

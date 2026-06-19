@@ -1,0 +1,14 @@
+<h1>A new device just signed in.</h1>
+<p>Hi {{firstName}},</p>
+<p>We noticed a sign-in to your {{brandName}} account from a device we haven't seen before. Here's what we recorded:</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%; margin:18px 0; font-size:14px; color:#1c2b22;">
+  <tr><td style="padding:6px 0; color:#7d8a82; width:120px;">Device</td><td style="padding:6px 0;"><strong>{{deviceName}}</strong></td></tr>
+  <tr><td style="padding:6px 0; color:#7d8a82;">Approx. location</td><td style="padding:6px 0;">{{location}}</td></tr>
+  <tr><td style="padding:6px 0; color:#7d8a82;">When</td><td style="padding:6px 0;">{{signedInAt}}</td></tr>
+  <tr><td style="padding:6px 0; color:#7d8a82;">IP</td><td style="padding:6px 0; font-family:ui-monospace,monospace; font-size:12.5px;">{{ip}}</td></tr>
+</table>
+<p>If that was you, you don't need to do anything. We'll stop sending notices for this device unless something else changes.</p>
+<p>If it wasn't you:</p>
+<p><a class="btn btn-leaf" href="{{settingsUrl}}#security">Sign that device out</a></p>
+<p>From <a href="{{settingsUrl}}#security">Settings → Trusted devices</a>, you can revoke any session you don't recognize. We strongly recommend rotating your passphrase right after.</p>
+<p class="small">Approximate location is derived from the IP and may be off by hundreds of kilometres — VPNs, mobile networks, and corporate proxies all distort it. The device name comes from the browser's user-agent string, which can be edited.</p>

@@ -1,0 +1,44 @@
+[build]
+  publish = "."
+  functions = "api"
+
+[[redirects]]
+  from = "/setup"
+  to   = "/config.html"
+  status = 302
+
+[[redirects]]
+  from = "/app"
+  to   = "/dashboard.html"
+  status = 302
+
+[[redirects]]
+  from = "/compose"
+  to   = "/recorder.html"
+  status = 302
+
+# 404 fallback
+[[redirects]]
+  from = "/*"
+  to   = "/404.html"
+  status = 404
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(self), microphone=(self), geolocation=()"
+    Strict-Transport-Security = "max-age=63072000; includeSubDomains; preload"
+    Cross-Origin-Opener-Policy = "same-origin"
+    Cross-Origin-Resource-Policy = "same-origin"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://js.stripe.com https://*.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.resend.com https://api.stripe.com https://*.r2.cloudflarestorage.com https://s3.amazonaws.com https://*.amazonaws.com https://*.backblazeb2.com https://*.wasabisys.com; frame-src https://js.stripe.com https://hooks.stripe.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Cache-Control = "no-store, max-age=0"
+
+# Scheduled functions are configured in the Netlify dashboard or via individual
+# function exports. See: https://docs.netlify.com/functions/scheduled-functions/

@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>What's new · Leaf</title>
+<meta name="description" content="Plain-English release notes for every meaningful change to Leaf — sorted newest first." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="doc.css" />
+<script src="config.js"></script>
+<script src="cookie-consent.js" defer></script>
+<style>
+  main.doc { max-width: 820px; }
+
+  .cl-hero {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 22px;
+    padding: 44px 40px; margin: 0 0 36px;
+    display: flex; align-items: center; justify-content: space-between; gap: 28px; flex-wrap: wrap;
+  }
+  @media (max-width: 600px) { .cl-hero { padding: 32px 24px; } }
+  .cl-hero h1 { font-family: 'Fraunces', serif; font-weight: 400; font-size: clamp(28px, 4vw, 36px); letter-spacing: -0.025em; margin: 8px 0; }
+  .cl-hero h1 em { font-style: italic; color: var(--leaf); }
+  .cl-hero p { color: var(--ink-soft); margin: 0; max-width: 480px; line-height: 1.55; }
+  .cl-hero a {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 18px; border-radius: 999px; text-decoration: none;
+    background: var(--bg-2); color: var(--ink-soft); font-weight: 500; font-size: 13.5px;
+  }
+  .cl-hero a:hover { background: var(--ink); color: var(--bg); }
+  .cl-hero a svg { width: 14px; height: 14px; }
+
+  /* Filter pills */
+  .cl-filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 28px; }
+  .cl-filter {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 999px;
+    padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer;
+    color: var(--ink-soft); display: inline-flex; align-items: center; gap: 6px;
+  }
+  .cl-filter:hover { background: var(--bg-2); }
+  .cl-filter.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .cl-filter .pip { width: 6px; height: 6px; border-radius: 50%; background: var(--leaf-bright); }
+  .cl-filter[data-tag="security"] .pip { background: var(--leaf); }
+  .cl-filter[data-tag="composer"] .pip { background: var(--amber); }
+  .cl-filter[data-tag="recipients"] .pip { background: var(--leaf-bright); }
+  .cl-filter[data-tag="performance"] .pip { background: #6e7b8b; }
+  .cl-filter[data-tag="bugfix"] .pip { background: var(--rose, #b8584a); }
+
+  /* Release entry */
+  .release {
+    border-left: 2px solid var(--line);
+    padding: 0 0 36px 28px; position: relative;
+  }
+  .release::before {
+    content: ""; position: absolute; left: -7px; top: 4px;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--paper); border: 2px solid var(--leaf);
+  }
+  .release.major::before {
+    background: var(--leaf); width: 14px; height: 14px; left: -8px; top: 4px;
+  }
+  .release-head {
+    display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 6px;
+  }
+  .release-head .version {
+    font-family: 'Fraunces', serif; font-weight: 500; font-size: 22px;
+    letter-spacing: -0.01em; color: var(--ink);
+  }
+  .release-head .date {
+    font-size: 12.5px; color: var(--ink-mute); font-variant-numeric: tabular-nums;
+  }
+  .release-head .badge {
+    font-size: 11px; padding: 2px 9px; border-radius: 999px;
+    background: color-mix(in srgb, var(--leaf-bright) 16%, transparent);
+    color: var(--leaf-deep); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  @media (prefers-color-scheme: dark) { .release-head .badge { color: var(--leaf-bright); } }
+  .release-head .badge.major { background: var(--brand-surface); color: var(--brand-surface-text); }
+
+  .release-tag {
+    font-size: 13px; color: var(--ink-soft); margin-bottom: 18px; font-style: italic;
+    font-family: 'Fraunces', serif;
+  }
+  .release-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 14px; }
+  .release-item {
+    display: grid; grid-template-columns: 18px 1fr; gap: 12px;
+    font-size: 14px; color: var(--ink-soft); line-height: 1.55;
+  }
+  .release-item .pip {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--leaf-bright);
+    margin: 8px 0 0 4px;
+  }
+  .release-item.security .pip { background: var(--leaf); }
+  .release-item.composer .pip { background: var(--amber); }
+  .release-item.recipients .pip { background: var(--leaf-bright); }
+  .release-item.performance .pip { background: #6e7b8b; }
+  .release-item.bugfix .pip { background: var(--rose, #b8584a); }
+  .release-item strong { color: var(--ink); font-family: 'Fraunces', serif; font-weight: 500; }
+  .release-item code {
+    font-family: ui-monospace, monospace; font-size: 12.5px;
+    background: var(--bg-2); padding: 1px 6px; border-radius: 4px;
+  }
+  .release-item .tag {
+    display: inline-block; font-size: 10px; padding: 2px 7px; border-radius: 999px;
+    background: var(--bg-2); color: var(--ink-mute); margin-right: 6px;
+    letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600;
+    vertical-align: 1px;
+  }
+
+  /* Empty state */
+  .cl-empty {
+    border: 1.5px dashed var(--line); border-radius: 16px;
+    padding: 36px 24px; text-align: center; color: var(--ink-soft);
+  }
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="row">
+    <a class="brand" href="index.html">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z"/><path d="M5 21c4-8 9-12 15-15"/>
+      </svg>
+      leaf
+    </a>
+    <div class="links">
+      <a href="about.html">About</a>
+      <a href="pricing.html">Pricing</a>
+      <a href="security.html">Security</a>
+      <a href="status.html">Status</a>
+      <a href="help.html">Help</a>
+    </div>
+  </div>
+</nav>
+
+<main class="doc">
+
+  <div class="cl-hero">
+    <div>
+      <span class="doc-eyebrow"><span class="dot"></span> What's new</span>
+      <h1>Quiet, useful <em>releases</em>.</h1>
+      <p>We ship updates twice a month — sometimes more. Big changes get an announcement; everything else lives here.</p>
+    </div>
+    <a href="changelog.xml">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>
+      RSS feed
+    </a>
+  </div>
+
+  <div class="cl-filters" id="cl-filters">
+    <button class="cl-filter on" data-tag="all"><span class="pip"></span>Everything</button>
+    <button class="cl-filter" data-tag="security"><span class="pip"></span>Security</button>
+    <button class="cl-filter" data-tag="composer"><span class="pip"></span>Composer</button>
+    <button class="cl-filter" data-tag="recipients"><span class="pip"></span>Recipients</button>
+    <button class="cl-filter" data-tag="performance"><span class="pip"></span>Performance</button>
+    <button class="cl-filter" data-tag="bugfix"><span class="pip"></span>Bug fixes</button>
+  </div>
+
+  <div id="cl-list"></div>
+
+</main>
+
+<footer>
+  © <span data-brand="company">Leaf Vault Co.</span> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="security.html">Security</a> · <a href="status.html">Status</a> · <a href="help.html">Help</a>
+</footer>
+
+<script>
+  // ============ RELEASES ============
+  // Newest first. Tags drive the filter pills.
+  const RELEASES = [
+    {
+      version: '1.0.0',
+      date: '2026-05-06',
+      tagline: 'First major release. Everything is real.',
+      major: true,
+      items: [
+        { tag: 'security',    title: 'Real Shamir Secret Sharing', body: 'Per-file Data Encryption Keys are now split into 3-of-3 Shamir shares. A single fragment in the wrong hands reveals nothing about your content — mathematically.' },
+        { tag: 'security',    title: 'WebAuthn passkeys for sign-in and verifier attestation', body: 'Touch ID, Face ID, Windows Hello — the standard. No passwords for the things that matter.' },
+        { tag: 'recipients',  title: 'ECIES envelope encryption per recipient', body: 'Each recipient gets a P-256 keypair on enrollment. The content key is wrapped to their public key — only they can unwrap it.' },
+        { tag: 'composer',    title: 'Block-based composer with drag-drop ingest', body: 'Drop any video, audio, or photo file anywhere on the page. Mix prose and media freely. Markdown shortcuts (#, >, -) and slash menu both work.' },
+        { tag: 'composer',    title: 'Auto-saved drafts', body: 'Your work is saved every 800ms while you type. A refresh, a closed tab, a browser crash — none of it loses anything.' },
+        { tag: '',            title: 'Operator console + bake wizard', body: 'A turnkey deploy: pick brand, paste service keys, click bake. Generates leaf-config.json + .env.example + DEPLOY.md.' },
+      ],
+    },
+    {
+      version: '0.9.4',
+      date: '2026-04-28',
+      tagline: 'Polish across recipient and verifier flows.',
+      items: [
+        { tag: 'recipients',  title: 'Real recipient invite + enrollment flow', body: 'Adding a recipient now sends them an invitation email. They land on /invite.html, set a passphrase, and generate their keypair on-device.' },
+        { tag: 'recipients',  title: 'CSV import / export for bulk operations', body: 'Move recipients in or out as a proper RFC-4180 CSV file. Validates on import, dedupes by email, reports added/skipped counts.' },
+        { tag: '',            title: 'Verifier portal', body: 'A dedicated sign-in flow at /verifier.html with attestation modal — alive-well, alive-incapacitated, can\'t-confirm, or authorize-release.' },
+        { tag: 'bugfix',      title: 'Composer recipient ID round-trip', body: 'The composer dropdown now stores the recipient ID rather than the display string, so per-recipient envelope encryption fires reliably at media-upload time.' },
+      ],
+    },
+    {
+      version: '0.9.3',
+      date: '2026-04-19',
+      tagline: 'Onboarding, recovery, and the help center.',
+      items: [
+        { tag: '',            title: 'Welcome wizard for new users', body: 'A 5-step flow after signup: passphrase, style preference, first recipient, check-in cadence, done.' },
+        { tag: 'security',    title: 'Recovery sheet generator + reset modal', body: 'Print a 24-word recovery phrase on-device. Lose your passphrase? Enter the words to re-key the vault under a new one.' },
+        { tag: '',            title: 'Searchable help center', body: 'Six categories, 24 questions, live highlight-as-you-type search. Cmd/Ctrl+K to focus from anywhere.' },
+        { tag: 'composer',    title: 'Schedule date picker with annual repeats', body: 'Releases can now be on a specific date, annually on a date, on switch trigger, or kept as a draft. Calendar (.ics) export from /schedule.html.' },
+      ],
+    },
+    {
+      version: '0.9.2',
+      date: '2026-04-11',
+      tagline: 'Mobile-first composer + iOS Safari camera/mic compat.',
+      items: [
+        { tag: 'composer',    title: 'iOS Safari MIME-type fallback', body: 'Recorder now negotiates video/webm and falls back to video/mp4 (H.264) on iOS Safari 14.1+. Permission errors are surfaced clearly.' },
+        { tag: 'composer',    title: 'Mobile drawer for Recipient & Release settings', body: 'On phones, the right rail collapses into a sheet that opens with a tap. Cleaner thumb-zone composition.' },
+        { tag: 'performance', title: 'Service worker + offline draft buffer', body: 'Static assets cached. Vault uploads attempted while offline are queued and replayed on reconnect.' },
+        { tag: 'bugfix',      title: 'Permission denied error states', body: 'When camera/mic permission is denied, we now explain how to re-enable it from the browser address bar instead of a silent failure.' },
+      ],
+    },
+    {
+      version: '0.9.1',
+      date: '2026-04-02',
+      tagline: 'Notifications, theme picker, and the calendar view.',
+      items: [
+        { tag: '',            title: 'In-app notification bell', body: 'Reads recent audit_log entries, badges unread count, click-through to the security page.' },
+        { tag: '',            title: 'Light / dark / system theme picker', body: 'Persisted across sessions in localStorage. Honors prefers-color-scheme by default.' },
+        { tag: '',            title: '/schedule.html calendar + timeline view', body: 'See every scheduled release, check-in window, and quarterly attestation. Click an empty day to schedule a release for it.' },
+        { tag: 'recipients',  title: 'Recipient detail page', body: 'Full timeline of what each recipient will receive, when, in what order. Resend invite + edit + remove from one place.' },
+      ],
+    },
+    {
+      version: '0.9.0',
+      date: '2026-03-22',
+      tagline: 'Public beta opens.',
+      items: [
+        { tag: 'security',    title: 'Three-of-three air-gapped fragmentation', body: 'Encrypted ciphertext is split across three independent storage providers in three jurisdictions. The cold key is held offline.' },
+        { tag: '',            title: 'Three delivery packages', body: 'Ghost (digital link), Sentinel (printed letter + QR), Sarcophagus (hardware-encrypted USB by courier).' },
+        { tag: '',            title: 'Dead Man\'s Switch with Stasis Clause', body: 'Configurable check-in cadence (weekly to yearly), 90-day Stasis grace, escalation to verifiers, and a published 12-month minimum from missed signal to anything irreversible.' },
+        { tag: '',            title: 'Quarterly cryptographic attestations', body: 'Every quarter, every fragment is independently verified by the council and the proof is published to a public append-only ledger.' },
+      ],
+    },
+  ];
+
+  let SELECTED_TAG = 'all';
+
+  function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  function fmtDate(iso) {
+    const d = new Date(iso + 'T00:00:00');
+    return d.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+  }
+
+  function render() {
+    const out = document.getElementById('cl-list');
+    let filtered = RELEASES;
+    if (SELECTED_TAG !== 'all') {
+      filtered = RELEASES
+        .map(r => ({ ...r, items: r.items.filter(i => i.tag === SELECTED_TAG) }))
+        .filter(r => r.items.length > 0);
+    }
+    if (!filtered.length) {
+      out.innerHTML = '<div class="cl-empty">Nothing in this category yet.</div>';
+      return;
+    }
+    out.innerHTML = filtered.map(r => `
+      <div class="release ${r.major ? 'major' : ''}">
+        <div class="release-head">
+          <span class="version">v${escapeHtml(r.version)}</span>
+          <span class="date">${fmtDate(r.date)}</span>
+          ${r.major ? '<span class="badge major">Major</span>' : ''}
+        </div>
+        ${r.tagline ? `<div class="release-tag">${escapeHtml(r.tagline)}</div>` : ''}
+        <ul class="release-list">
+          ${r.items.map(i => `
+            <li class="release-item ${i.tag}">
+              <span class="pip"></span>
+              <div>${i.tag ? `<span class="tag">${escapeHtml(i.tag)}</span>` : ''}<strong>${escapeHtml(i.title)}</strong> — ${escapeHtml(i.body)}</div>
+            </li>
+          `).join('')}
+        </ul>
+      </div>
+    `).join('');
+  }
+
+  document.querySelectorAll('.cl-filter').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.cl-filter').forEach(x => x.classList.toggle('on', x === b));
+      SELECTED_TAG = b.dataset.tag;
+      render();
+    });
+  });
+
+  // Track last-seen version so the "what's new" badge in the app can clear
+  if (RELEASES.length) {
+    localStorage.setItem('leaf-changelog-seen', RELEASES[0].version);
+  }
+
+  render();
+</script>
+
+</body>
+</html>

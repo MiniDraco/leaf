@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Recipients · Leaf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="app-shared.css" />
+<script src="config.js"></script>
+<script src="supabase-client.js"></script>
+<style>
+  .layout { display: grid; grid-template-columns: 1.6fr 1fr; gap: 22px; }
+  @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
+
+  .r-list { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  table.list .role { font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--leaf); font-weight: 600; }
+  table.list .pkg { font-family: 'Fraunces', serif; font-size: 13px; font-style: italic; }
+  table.list .msgs { font-variant-numeric: tabular-nums; }
+  table.list tr { cursor: pointer; }
+  table.list tr.active td { background: color-mix(in srgb, var(--leaf-bright) 10%, transparent); }
+
+  .panel-card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+    padding: 24px; margin-bottom: 16px;
+  }
+  .panel-card h4 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 18px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .panel-card .sub { color: var(--ink-soft); font-size: 13.5px; margin: 0 0 18px; }
+
+  .recipient-detail .head {
+    display: flex; align-items: center; gap: 16px; margin-bottom: 18px;
+  }
+  .recipient-detail .av {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--brand-avatar-start), var(--brand-avatar-end));
+    color: #fff; display: grid; place-items: center;
+    font-family: 'Fraunces', serif; font-weight: 500; font-size: 22px;
+  }
+  .recipient-detail h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+  .recipient-detail .role-tag { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--leaf); font-weight: 600; }
+
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0 18px; }
+  .stat-mini {
+    background: var(--bg-2); border-radius: 10px; padding: 12px; text-align: center;
+  }
+  .stat-mini .v { font-family: 'Fraunces', serif; font-size: 22px; line-height: 1; letter-spacing: -0.01em; margin-bottom: 4px; }
+  .stat-mini .l { font-size: 11px; color: var(--ink-mute); letter-spacing: 0.06em; text-transform: uppercase; }
+
+  .add-form { display: flex; flex-direction: column; gap: 14px; }
+  .role-radio { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .role-radio label {
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+    font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 8px;
+    transition: background .15s, border .15s;
+  }
+  .role-radio label:hover { background: var(--bg-2); }
+  .role-radio input { accent-color: var(--leaf); }
+  .role-radio label:has(input:checked) { border-color: var(--leaf); background: color-mix(in srgb, var(--leaf-bright) 10%, transparent); }
+
+  .empty {
+    border: 1.5px dashed var(--line); border-radius: 16px; padding: 36px 24px;
+    text-align: center; color: var(--ink-soft); font-size: 14px;
+  }
+  .empty h4 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 18px; color: var(--ink); margin: 0 0 6px; }
+  .empty p { margin: 0; }
+
+  /* Split button — Import CSV + Template downloader */
+  .import-split { display: inline-flex; align-items: stretch; }
+  .import-split .btn { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .import-split .import-tpl-btn {
+    width: 32px; padding: 0 8px;
+    border-top-left-radius: 0; border-bottom-left-radius: 0;
+    border-left: 0;
+  }
+  .import-split .import-tpl-btn svg { width: 13px; height: 13px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="main">
+    <div class="page-head">
+      <div>
+        <span class="page-eyebrow">Recipients</span>
+        <h1 class="page-title">The people who'll receive what you've vaulted.</h1>
+        <p class="page-sub">Each recipient has a delivery package, a verification method, and a release rule. They're notified only when a vault is released — never before.</p>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+        <div id="r-search-wrap" style="display:flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:7px 14px;min-width:220px;transition:border .15s,box-shadow .15s;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--ink-mute);"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="search" id="r-search" aria-label="Search recipients" placeholder="Search recipients…" style="background:transparent;border:0;outline:none;font:inherit;color:var(--ink);width:100%;font-size:13.5px;" />
+          <button id="r-search-clear" style="display:none;background:transparent;border:0;cursor:pointer;color:var(--ink-mute);padding:0;" onclick="clearRecipientSearch()" title="Clear">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>
+          </button>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="exportCsv()" title="Download all recipients as CSV">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          Export CSV
+        </button>
+        <div class="import-split">
+          <button class="btn btn-ghost btn-sm" onclick="document.getElementById('csv-input').click()" title="Bulk-add from CSV">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+            Import CSV
+          </button>
+          <button class="btn btn-ghost btn-sm import-tpl-btn" onclick="downloadCsvTemplate()" title="Download a blank CSV template" aria-label="Download CSV template">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg>
+          </button>
+        </div>
+        <input type="file" id="csv-input" accept=".csv,text/csv" style="display:none" onchange="importCsv(event)" />
+        <button class="btn btn-leaf" onclick="document.getElementById('add-form').scrollIntoView({behavior:'smooth'})">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Add recipient
+        </button>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div>
+        <div class="r-list" id="r-list-wrap">
+          <table class="list" id="r-table">
+            <thead>
+              <tr>
+                <th>Recipient</th>
+                <th>Role</th>
+                <th>Package</th>
+                <th>Messages</th>
+                <th>Verification</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="r-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <aside>
+        <div class="panel-card recipient-detail" id="r-detail" style="display:none;">
+          <div class="head">
+            <div class="av" id="d-av">—</div>
+            <div>
+              <h3 id="d-name">—</h3>
+              <span class="role-tag" id="d-role">—</span>
+            </div>
+          </div>
+
+          <div class="stats-row">
+            <div class="stat-mini"><div class="v" id="d-msgs">0</div><div class="l">Messages</div></div>
+            <div class="stat-mini"><div class="v serif" id="d-pkg">—</div><div class="l">Package</div></div>
+            <div class="stat-mini"><div class="v serif" id="d-rel">—</div><div class="l">Release</div></div>
+          </div>
+
+          <div class="vstack" style="gap: 14px;">
+            <div>
+              <div class="muted" style="font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 4px;">Email</div>
+              <p style="margin: 0; font-size: 14px;" id="d-email">—</p>
+            </div>
+            <div>
+              <div class="muted" style="font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 4px;">Verification</div>
+              <p style="margin: 0; font-size: 14px;" id="d-verify">—</p>
+            </div>
+            <div>
+              <div class="muted" style="font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 4px;">Notes</div>
+              <p style="margin: 0; font-size: 14px;" id="d-notes">—</p>
+            </div>
+          </div>
+
+          <div class="hstack" style="margin-top: 22px;">
+            <a class="btn btn-ghost btn-sm" href="inbox.html?demo=1" id="d-preview">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              Preview their inbox
+            </a>
+            <span class="spacer"></span>
+            <button class="btn btn-ghost btn-sm" onclick="editRecipient()">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteRecipient()">Remove</button>
+          </div>
+        </div>
+
+        <div id="r-empty" class="panel-card" style="text-align: center; padding: 28px 18px;">
+          <p class="muted" style="margin: 0; font-size: 13.5px;">Click a recipient to see details, or add a new one below.</p>
+        </div>
+
+        <div class="panel-card" id="add-form">
+          <h4 id="form-title">Add a recipient</h4>
+          <p class="sub">They won't be contacted now — only on a verified release.</p>
+          <form class="add-form" onsubmit="submitForm(event)">
+            <div class="field">
+              <label for="f-name">Full name</label>
+              <input type="text" id="f-name" required />
+            </div>
+            <div class="field">
+              <label for="f-email">Email</label>
+              <input type="email" id="f-email" required />
+            </div>
+            <div class="field">
+              <label for="f-rel">Relationship</label>
+              <input type="text" id="f-rel" placeholder="daughter, friend, executor…" />
+            </div>
+            <div class="field">
+              <label for="f-pkg">Default package</label>
+              <select id="f-pkg">
+                <option value="ghost">Ghost — digital link</option>
+                <option value="sentinel" selected>Sentinel — letter + QR</option>
+                <option value="sarcophagus">Sarcophagus — physical drive</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Identity verification</label>
+              <div class="role-radio" id="f-verify">
+                <label><input type="radio" name="ver" value="passphrase" checked /><span>Passphrase</span></label>
+                <label><input type="radio" name="ver" value="id" /><span>Government ID</span></label>
+                <label><input type="radio" name="ver" value="passkey" /><span>Passkey</span></label>
+                <label><input type="radio" name="ver" value="notary" /><span>In-person notary</span></label>
+              </div>
+            </div>
+            <div class="field">
+              <label for="f-release">Release rule</label>
+              <select id="f-release">
+                <option value="on-trigger">On switch trigger</option>
+                <option value="scheduled">On scheduled dates</option>
+                <option value="on-request">When they request it</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-notes">Notes (private)</label>
+              <textarea id="f-notes" placeholder="Reminders for your future self — never shared with the recipient."></textarea>
+            </div>
+            <div class="hstack">
+              <button type="submit" class="btn btn-leaf" id="form-submit">Add recipient</button>
+              <button type="button" class="btn btn-ghost" onclick="resetForm()" id="form-cancel" style="display:none;">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app-nav.js"></script>
+<script src="vault-crypto.js"></script>
+<script src="recipients-store.js"></script>
+<script>
+  if (!localStorage.getItem('leaf-session')) location.href = 'login.html';
+
+  let SELECTED = null;
+  let EDITING = null;
+  let R_SEARCH = '';
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(window._tt);
+    window._tt = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  function pkgLabel(p) { return ({ ghost: 'Ghost', sentinel: 'Sentinel', sarcophagus: 'Sarcophagus' })[p] || 'Sentinel'; }
+  function verifyLabel(v) { return ({ passphrase: 'Passphrase', id: 'Government ID', passkey: 'Passkey', notary: 'In-person notary' })[v] || 'Passphrase'; }
+  function verifyChip(v) {
+    const verified = v === 'passkey' || v === 'notary';
+    const cls = verified ? 'chip-leaf' : 'chip-amber';
+    return `<span class="chip ${cls}"><span class="pip"></span>${verifyLabel(v).toLowerCase()}</span>`;
+  }
+
+  async function render() {
+    const tbody = document.getElementById('r-tbody');
+
+    // Skeleton while loading
+    tbody.innerHTML = Array(3).fill().map(() => `
+      <tr>
+        <td><div class="who"><div class="skel skel-circle"></div><div style="flex:1; min-width:140px;"><div class="skel skel-line w70"></div><div class="skel skel-line sm w50"></div></div></div></td>
+        <td><div class="skel skel-line w50"></div></td>
+        <td><div class="skel skel-line w50"></div></td>
+        <td><div class="skel skel-line w30"></div></td>
+        <td><div class="skel skel-line w50"></div></td>
+        <td></td>
+      </tr>
+    `).join('');
+
+    let list, counts;
+    try {
+      list = (await LeafRecipients.listAsync());
+      counts = await LeafRecipients.messageCounts();
+      // Apply search filter — across name, email, relationship, notes, package, verify method
+      if (R_SEARCH) {
+        const q = R_SEARCH.toLowerCase();
+        list = list.filter(r =>
+          (r.name || '').toLowerCase().includes(q) ||
+          (r.email || '').toLowerCase().includes(q) ||
+          (r.relationship || '').toLowerCase().includes(q) ||
+          (r.notes || '').toLowerCase().includes(q) ||
+          (r.pkg || '').toLowerCase().includes(q) ||
+          (r.verify || '').toLowerCase().includes(q)
+        );
+      }
+    } catch (e) {
+      tbody.innerHTML = `
+        <tr><td colspan="6">
+          <div class="err-box" style="margin: 24px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+            <div><b>Couldn't load your recipients.</b>${e.message || 'Network error.'}<button class="retry" onclick="render()">Try again</button></div>
+          </div>
+        </td></tr>
+      `;
+      return;
+    }
+
+    if (!list.length) {
+      const emptyHeading = R_SEARCH ? 'No matches' : 'No recipients yet';
+      const emptyBody = R_SEARCH
+        ? 'Nothing matches "' + escapeHtml(R_SEARCH) + '". Try fewer words or clear the search.'
+        : "Add the first person you'd want to leave something for. They'll receive an invitation to enroll.";
+      const emptyAction = R_SEARCH
+        ? '<button class="btn btn-ghost btn-sm" onclick="clearRecipientSearch()">Clear search</button>'
+        : '<button class="btn btn-leaf btn-sm" onclick="document.getElementById(\'add-form\').scrollIntoView({behavior:\'smooth\'})">Add your first recipient</button>';
+      tbody.innerHTML = `
+        <tr><td colspan="6">
+          <div style="padding: 48px 24px; text-align: center; color: var(--ink-soft);">
+            <div style="width:48px; height:48px; border-radius:14px; margin: 0 auto 16px; background: color-mix(in srgb, var(--leaf-bright) 14%, transparent); color: var(--leaf-deep); display: grid; place-items: center;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <h3 class="serif" style="font-weight: 500; font-size: 18px; color: var(--ink); margin: 0 0 6px;">${emptyHeading}</h3>
+            <p style="font-size: 14px; margin: 0 0 16px;">${emptyBody}</p>
+            ${emptyAction}
+          </div>
+        </td></tr>
+      `;
+      return;
+    }
+    tbody.innerHTML = list.map(r => {
+      const matched = Object.keys(counts).find(k => k.startsWith(r.name)) || r.name;
+      const n = counts[matched] || 0;
+      return `
+        <tr data-id="${r.id}" onclick="select('${r.id}')" class="${SELECTED === r.id ? 'active' : ''}">
+          <td><div class="who"><div class="av">${escapeHtml(r.initials)}</div><div><strong>${escapeHtml(r.name)}</strong><div class="muted" style="font-size:12px;">${escapeHtml(r.email)}</div></div></div></td>
+          <td><span class="role">${escapeHtml(r.relationship || '—')}</span></td>
+          <td><span class="pkg">${pkgLabel(r.pkg)}</span></td>
+          <td class="msgs">${n}</td>
+          <td>${verifyChip(r.verify)}</td>
+          <td>
+            <a href="recipient.html?id=${r.id}" class="btn btn-ghost btn-sm" onclick="event.stopPropagation()" title="Open detail page">Open</a>
+            <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation(); editById('${r.id}')">Edit</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  async function select(id) {
+    SELECTED = id;
+    const r = await LeafRecipients.getAsync(id);
+    if (!r) return;
+    document.getElementById('r-empty').style.display = 'none';
+    const d = document.getElementById('r-detail');
+    d.style.display = 'block';
+    document.getElementById('d-av').textContent = r.initials;
+    document.getElementById('d-name').textContent = r.name;
+    document.getElementById('d-role').textContent = r.relationship || '—';
+    document.getElementById('d-email').textContent = r.email || '—';
+    document.getElementById('d-verify').textContent = verifyLabel(r.verify);
+    document.getElementById('d-notes').textContent = r.notes || '—';
+    document.getElementById('d-pkg').textContent = pkgLabel(r.pkg);
+    document.getElementById('d-rel').textContent = r.release === 'scheduled' ? 'scheduled' : r.release === 'on-request' ? 'on request' : 'on trigger';
+
+    const counts = await LeafRecipients.messageCounts();
+    const matched = Object.keys(counts).find(k => k.startsWith(r.name)) || r.name;
+    document.getElementById('d-msgs').textContent = counts[matched] || 0;
+
+    document.querySelectorAll('#r-tbody tr').forEach(tr => tr.classList.toggle('active', tr.dataset.id === id));
+  }
+
+  async function editById(id) {
+    const r = await LeafRecipients.getAsync(id);
+    if (!r) return;
+    EDITING = id;
+    document.getElementById('form-title').textContent = 'Edit recipient';
+    document.getElementById('form-submit').textContent = 'Save changes';
+    document.getElementById('form-cancel').style.display = 'inline-flex';
+    document.getElementById('f-name').value = r.name;
+    document.getElementById('f-email').value = r.email;
+    document.getElementById('f-rel').value = r.relationship;
+    document.getElementById('f-pkg').value = r.pkg;
+    document.getElementById('f-release').value = r.release;
+    document.getElementById('f-notes').value = r.notes;
+    document.querySelectorAll('#f-verify input').forEach(i => i.checked = i.value === r.verify);
+    document.getElementById('add-form').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function editRecipient() { if (SELECTED) editById(SELECTED); }
+
+  async function deleteRecipient() {
+    if (!SELECTED) return;
+    const r = await LeafRecipients.getAsync(SELECTED);
+    if (!confirm(`Remove ${r.name} from your recipients? Their messages will become unassigned but won't be deleted.`)) return;
+    await LeafRecipients.remove(SELECTED);
+    SELECTED = null;
+    document.getElementById('r-detail').style.display = 'none';
+    document.getElementById('r-empty').style.display = 'block';
+    showToast('Recipient removed.');
+    render();
+  }
+
+  function resetForm() {
+    EDITING = null;
+    document.getElementById('form-title').textContent = 'Add a recipient';
+    document.getElementById('form-submit').textContent = 'Add recipient';
+    document.getElementById('form-cancel').style.display = 'none';
+    document.querySelectorAll('#add-form input, #add-form textarea').forEach(el => { if (el.type === 'radio') el.checked = el.value === 'passphrase'; else el.value = ''; });
+    document.getElementById('f-pkg').value = 'sentinel';
+    document.getElementById('f-release').value = 'on-trigger';
+  }
+
+  async function submitForm(e) {
+    e.preventDefault();
+    const verify = [...document.querySelectorAll('#f-verify input')].find(i => i.checked)?.value || 'passphrase';
+    const data = {
+      name: document.getElementById('f-name').value,
+      email: document.getElementById('f-email').value,
+      relationship: document.getElementById('f-rel').value,
+      pkg: document.getElementById('f-pkg').value,
+      release: document.getElementById('f-release').value,
+      notes: document.getElementById('f-notes').value,
+      verify,
+    };
+    try {
+      if (EDITING) {
+        await LeafRecipients.update(EDITING, data);
+        showToast('Recipient updated.');
+        const id = EDITING;
+        resetForm();
+        await render();
+        select(id);
+      } else {
+        const r = await LeafRecipients.create(data);
+        showToast('Recipient added.');
+        resetForm();
+        await render();
+        select(r.id);
+      }
+    } catch (err) {
+      showToast('Save failed: ' + err.message);
+    }
+  }
+
+  // ============ CSV IMPORT / EXPORT ============
+  function csvEscape(v) {
+    const s = String(v == null ? '' : v);
+    if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  async function exportCsv() {
+    const list = await LeafRecipients.listAsync();
+    if (!list.length) { showToast('No recipients to export.'); return; }
+    const headers = ['name', 'email', 'relationship', 'package', 'verify_method', 'release_rule', 'notes', 'added_at'];
+    const rows = [headers.join(',')];
+    for (const r of list) {
+      rows.push([r.name, r.email, r.relationship, r.pkg, r.verify, r.release, r.notes || '', r.addedAt || ''].map(csvEscape).join(','));
+    }
+    const blob = new Blob([rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'leaf-recipients-' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(list.length + ' recipients exported.');
+  }
+  window.exportCsv = exportCsv;
+
+  // Tiny CSV parser (handles quoted fields with commas + escaped quotes)
+  function parseCsv(text) {
+    const rows = [];
+    let row = [], cell = '', inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i], next = text[i + 1];
+      if (inQuotes) {
+        if (c === '"' && next === '"') { cell += '"'; i++; }
+        else if (c === '"') { inQuotes = false; }
+        else { cell += c; }
+      } else {
+        if (c === '"') { inQuotes = true; }
+        else if (c === ',') { row.push(cell); cell = ''; }
+        else if (c === '\n' || c === '\r') {
+          if (cell || row.length) { row.push(cell); rows.push(row); row = []; cell = ''; }
+          if (c === '\r' && next === '\n') i++;
+        } else { cell += c; }
+      }
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+
+  async function importCsv(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = '';
+    let text;
+    try { text = await file.text(); }
+    catch (err) { showToast('Could not read file.'); return; }
+
+    const rows = parseCsv(text).filter(r => r.some(c => c.trim()));
+    if (rows.length < 2) { showToast('CSV is empty or has no data rows.'); return; }
+
+    const headers = rows[0].map(h => h.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_'));
+    const idx = (name) => headers.indexOf(name);
+    const iName    = idx('name');
+    const iEmail   = idx('email');
+    const iRel     = idx('relationship');
+    const iPkg     = idx('package');
+    const iVerify  = idx('verify_method') >= 0 ? idx('verify_method') : idx('verify');
+    const iRelease = idx('release_rule') >= 0 ? idx('release_rule') : idx('release');
+    const iNotes   = idx('notes');
+
+    if (iName < 0 || iEmail < 0) {
+      showToast('CSV must have at least "name" and "email" columns.');
+      return;
+    }
+
+    const valid = ['ghost', 'sentinel', 'sarcophagus'];
+    const validVerify = ['passphrase', 'id', 'passkey', 'notary'];
+
+    let added = 0, skipped = 0;
+    const existing = (await LeafRecipients.listAsync()).map(r => (r.email || '').toLowerCase());
+
+    if (!confirm(`Import ${rows.length - 1} row${rows.length - 1 === 1 ? '' : 's'} from "${file.name}"? Duplicates by email will be skipped.`)) return;
+
+    for (let r = 1; r < rows.length; r++) {
+      const row = rows[r];
+      const data = {
+        name: (row[iName] || '').trim(),
+        email: (row[iEmail] || '').trim(),
+        relationship: iRel >= 0 ? (row[iRel] || '').trim() : '',
+        pkg: iPkg >= 0 ? (row[iPkg] || '').trim().toLowerCase() : 'sentinel',
+        verify: iVerify >= 0 ? (row[iVerify] || '').trim().toLowerCase() : 'passphrase',
+        release: iRelease >= 0 ? (row[iRelease] || '').trim() : 'on-trigger',
+        notes: iNotes >= 0 ? (row[iNotes] || '').trim() : '',
+      };
+      if (!data.name || !data.email) { skipped++; continue; }
+      if (existing.includes(data.email.toLowerCase())) { skipped++; continue; }
+      if (!valid.includes(data.pkg)) data.pkg = 'sentinel';
+      if (!validVerify.includes(data.verify)) data.verify = 'passphrase';
+
+      try {
+        await LeafRecipients.create(data);
+        existing.push(data.email.toLowerCase());
+        added++;
+      } catch { skipped++; }
+    }
+
+    const msg = `Imported ${added} recipient${added === 1 ? '' : 's'}` + (skipped ? ` · ${skipped} skipped (duplicate or missing data)` : '');
+    showToast(msg);
+    render();
+  }
+  window.importCsv = importCsv;
+
+  function downloadCsvTemplate() {
+    const csv = [
+      'name,email,relationship,package,verify_method,release_rule,notes',
+      'Eleanor Pike,eleanor@example.com,executor,sentinel,passkey,on-trigger,Primary executor',
+      'Maya Patel,maya@example.com,daughter,sarcophagus,passphrase,scheduled,For her 18th birthday',
+      'Council of Five,council@example.com,council,ghost,notary,on-trigger,Quorum required',
+    ].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'leaf-recipients-template.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    showToast('Template downloaded. Edit and re-import.');
+  }
+  window.downloadCsvTemplate = downloadCsvTemplate;
+
+  // ============ SEARCH WIRING ============
+  let _rsTimer = null;
+  const rsInput = document.getElementById('r-search');
+  const rsClear = document.getElementById('r-search-clear');
+  const rsWrap = document.getElementById('r-search-wrap');
+  if (rsInput) {
+    rsInput.addEventListener('input', (e) => {
+      const v = e.target.value.trim();
+      rsClear.style.display = v ? 'inline-flex' : 'none';
+      clearTimeout(_rsTimer);
+      _rsTimer = setTimeout(() => { R_SEARCH = v; render(); }, 160);
+    });
+    rsInput.addEventListener('focus', () => {
+      rsWrap.style.borderColor = 'var(--leaf)';
+      rsWrap.style.boxShadow = '0 0 0 3px color-mix(in srgb, var(--leaf) 18%, transparent)';
+    });
+    rsInput.addEventListener('blur', () => {
+      rsWrap.style.borderColor = 'var(--line)';
+      rsWrap.style.boxShadow = 'none';
+    });
+    rsInput.addEventListener('keydown', (e) => { if (e.key === 'Escape') clearRecipientSearch(); });
+  }
+  function clearRecipientSearch() {
+    if (!rsInput) return;
+    rsInput.value = ''; R_SEARCH = '';
+    rsClear.style.display = 'none';
+    render();
+    rsInput.focus();
+  }
+  window.clearRecipientSearch = clearRecipientSearch;
+
+  // Cmd/Ctrl+K to focus the search box from anywhere
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      e.preventDefault(); rsInput?.focus(); rsInput?.select();
+    }
+  });
+
+  render();
+</script>
+
+</body>
+</html>

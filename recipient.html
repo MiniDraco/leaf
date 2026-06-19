@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Recipient · Leaf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="app-shared.css" />
+<script src="config.js"></script>
+<script src="supabase-client.js"></script>
+<style>
+  .layout { display: grid; grid-template-columns: 1fr 320px; gap: 28px; }
+  @media (max-width: 1080px) { .layout { grid-template-columns: 1fr; } }
+
+  .recipient-hero {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 22px;
+    padding: 36px 40px; box-shadow: var(--shadow); margin-bottom: 22px;
+    display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
+  }
+  @media (max-width: 600px) { .recipient-hero { padding: 28px 24px; } }
+  .recipient-hero .av {
+    width: 80px; height: 80px; border-radius: 50%; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--brand-avatar-start), var(--brand-avatar-end));
+    color: #fff; display: grid; place-items: center;
+    font-family: 'Fraunces', serif; font-weight: 500; font-size: 30px;
+  }
+  .recipient-hero h1 {
+    font-family: 'Fraunces', serif; font-weight: 400;
+    font-size: clamp(28px, 4vw, 36px); letter-spacing: -0.02em; margin: 0 0 4px;
+  }
+  .recipient-hero .role { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--leaf); font-weight: 600; }
+  .recipient-hero .email { color: var(--ink-soft); font-size: 14px; margin-top: 6px; }
+  .recipient-hero .stats {
+    display: flex; gap: 24px; margin-top: 14px; flex-wrap: wrap;
+  }
+  .recipient-hero .stat {
+    font-size: 13.5px; color: var(--ink-mute);
+  }
+  .recipient-hero .stat strong {
+    display: block; font-family: 'Fraunces', serif; font-size: 22px; color: var(--ink); line-height: 1;
+    letter-spacing: -0.01em; margin-bottom: 4px;
+  }
+
+  /* Status pill */
+  .enroll-status {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 500;
+    margin-top: 8px;
+  }
+  .enroll-status.enrolled { background: color-mix(in srgb, var(--leaf-bright) 14%, transparent); color: var(--leaf-deep); }
+  @media (prefers-color-scheme: dark) { .enroll-status.enrolled { color: var(--leaf-bright); } }
+  .enroll-status.pending  { background: color-mix(in srgb, var(--amber) 14%, transparent); color: var(--amber); }
+  .enroll-status .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+  /* Queue (what they will receive) */
+  .queue-card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
+    padding: 0; overflow: hidden;
+  }
+  .queue-head {
+    padding: 22px 28px 16px; border-bottom: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .queue-head h2 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+  .queue-head a { font-size: 13px; color: var(--leaf); text-decoration: none; }
+
+  .queue-list { padding: 0; }
+  .queue-item {
+    display: grid; grid-template-columns: 64px 1fr auto; gap: 18px; align-items: center;
+    padding: 18px 28px; border-bottom: 1px solid var(--line-soft);
+  }
+  .queue-item:last-child { border-bottom: 0; }
+  .queue-item:hover { background: var(--bg-2); }
+  .queue-item .when {
+    text-align: center; padding-right: 14px; border-right: 1px solid var(--line-soft);
+  }
+  .queue-item .when .day { font-family: 'Fraunces', serif; font-size: 24px; line-height: 1; letter-spacing: -0.02em; font-weight: 500; }
+  .queue-item .when .month { font-size: 11px; color: var(--ink-mute); text-transform: uppercase; letter-spacing: 0.12em; margin-top: 4px; }
+  .queue-item .when.trigger { font-family: 'Fraunces', serif; font-style: italic; color: var(--leaf); font-size: 14px; padding-top: 6px; }
+  .queue-item .what h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 16px; margin: 0 0 4px; letter-spacing: -0.005em; }
+  .queue-item .what p { margin: 0; font-size: 13px; color: var(--ink-soft); }
+  .queue-item .what .meta { display: flex; gap: 8px; align-items: center; margin-top: 6px; font-size: 11.5px; color: var(--ink-mute); }
+  .queue-item .meta .sep { width: 3px; height: 3px; border-radius: 50%; background: var(--ink-mute); }
+  .queue-item .countdown { font-size: 12.5px; color: var(--ink-mute); text-align: right; }
+  .queue-item .countdown b { display: block; font-family: 'Fraunces', serif; font-size: 16px; color: var(--ink); margin-bottom: 2px; letter-spacing: -0.01em; }
+
+  .queue-empty {
+    padding: 56px 28px; text-align: center; color: var(--ink-soft);
+  }
+  .queue-empty .seal {
+    width: 48px; height: 48px; border-radius: 14px; margin: 0 auto 16px;
+    background: color-mix(in srgb, var(--leaf-bright) 14%, transparent);
+    color: var(--leaf-deep); display: grid; place-items: center;
+  }
+  @media (prefers-color-scheme: dark) { .queue-empty .seal { color: var(--leaf-bright); } }
+  .queue-empty h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 18px; color: var(--ink); margin: 0 0 6px; }
+
+  /* Side rail */
+  .rail-card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+    padding: 22px; margin-bottom: 14px;
+  }
+  .rail-card h4 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 15px; margin: 0 0 12px; letter-spacing: -0.005em; }
+  .rail-card .row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 0; border-top: 1px solid var(--line-soft); font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .rail-card .row:first-of-type { border-top: 0; }
+  .rail-card .row strong { color: var(--ink); font-family: 'Fraunces', serif; font-weight: 500; font-size: 13.5px; }
+
+  .rail-card.notes p {
+    font-size: 13.5px; color: var(--ink-soft); margin: 0; line-height: 1.55;
+    font-family: 'Fraunces', serif; font-style: italic;
+  }
+
+  .actions-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+  .breadcrumb { font-size: 13px; color: var(--ink-mute); margin-bottom: 14px; }
+  .breadcrumb a { color: var(--ink-soft); text-decoration: none; }
+  .breadcrumb a:hover { color: var(--ink); }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="main">
+    <div class="breadcrumb">
+      <a href="recipients.html">Recipients</a> · <span id="bc-name">—</span>
+    </div>
+
+    <div class="recipient-hero">
+      <div class="av" id="r-av">—</div>
+      <div style="flex: 1;">
+        <span class="role" id="r-role">—</span>
+        <h1 id="r-name">—</h1>
+        <div class="email" id="r-email">—</div>
+        <span class="enroll-status pending" id="r-enroll-status"><span class="dot"></span>Loading…</span>
+        <div class="stats">
+          <div class="stat"><strong id="s-queued">0</strong>queued releases</div>
+          <div class="stat"><strong id="s-immediate">0</strong>on-trigger</div>
+          <div class="stat"><strong id="s-scheduled">0</strong>scheduled</div>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-end;">
+        <a class="btn btn-leaf btn-sm" href="recorder.html" id="r-compose-link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          New post for them
+        </a>
+        <a class="btn btn-ghost btn-sm" href="inbox.html?demo=1" target="_blank">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          Preview their inbox
+        </a>
+      </div>
+    </div>
+
+    <div class="layout">
+      <section>
+        <div class="queue-card">
+          <div class="queue-head">
+            <h2>What they will receive</h2>
+            <a href="schedule.html">Open full calendar →</a>
+          </div>
+          <div class="queue-list" id="queue-list">
+            <div class="queue-empty">
+              <div class="seal">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+              </div>
+              <h3>Loading…</h3>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside>
+        <div class="rail-card">
+          <h4>Delivery</h4>
+          <div class="row"><span>Package</span><strong id="d-package">—</strong></div>
+          <div class="row"><span>Verification</span><strong id="d-verify">—</strong></div>
+          <div class="row"><span>Default release rule</span><strong id="d-release">—</strong></div>
+        </div>
+
+        <div class="rail-card notes" id="r-notes-card" style="display: none;">
+          <h4>Private notes</h4>
+          <p id="r-notes">—</p>
+        </div>
+
+        <div class="rail-card">
+          <h4>Actions</h4>
+          <p class="muted" style="font-size: 13px; margin: 0 0 10px;">Manage this recipient's enrollment and access.</p>
+          <div class="actions-row">
+            <button class="btn btn-ghost btn-sm" onclick="resendInvite()">Resend invite</button>
+            <a class="btn btn-ghost btn-sm" href="recipients.html" id="edit-link">Edit details</a>
+            <button class="btn btn-danger btn-sm" onclick="removeRecipient()">Remove</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app-nav.js"></script>
+<script src="vault-crypto.js"></script>
+<script src="recipients-store.js"></script>
+<script>
+  if (!localStorage.getItem('leaf-session')) location.href = 'login.html';
+
+  const params = new URLSearchParams(location.search);
+  const recipientId = params.get('id');
+
+  if (!recipientId) {
+    location.href = 'recipients.html';
+  }
+
+  let RECIPIENT = null;
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(window._tt);
+    window._tt = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  function pkgLabel(p) { return ({ ghost: 'Ghost', sentinel: 'Sentinel', sarcophagus: 'Sarcophagus' })[p] || 'Sentinel'; }
+  function verifyLabel(v) { return ({ passphrase: 'Passphrase', id: 'Government ID', passkey: 'Passkey', notary: 'In-person notary' })[v] || 'Passphrase'; }
+  function releaseLabel(r) {
+    if (!r || r === 'on-trigger') return 'On switch trigger';
+    if (r === 'scheduled') return 'Scheduled';
+    if (r === 'on-request') return 'On request';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(r)) return r;
+    if (r.startsWith('annual-')) return 'Annually on ' + r.slice(7);
+    return r;
+  }
+
+  async function load() {
+    try {
+      RECIPIENT = await LeafRecipients.getAsync(recipientId);
+    } catch {
+      RECIPIENT = null;
+    }
+    if (!RECIPIENT) {
+      document.getElementById('r-name').textContent = 'Recipient not found';
+      document.getElementById('queue-list').innerHTML = '<div class="queue-empty"><h3>Not found</h3><p>This recipient may have been removed. <a href="recipients.html" style="color: var(--leaf);">Back to recipients</a>.</p></div>';
+      return;
+    }
+
+    // Header
+    document.getElementById('bc-name').textContent = RECIPIENT.name;
+    document.title = RECIPIENT.name + ' · Leaf';
+    document.getElementById('r-av').textContent = RECIPIENT.initials;
+    document.getElementById('r-name').textContent = RECIPIENT.name;
+    document.getElementById('r-email').textContent = RECIPIENT.email || '—';
+    document.getElementById('r-role').textContent = RECIPIENT.relationship || 'recipient';
+
+    // Enrollment status — real recipients have a public_key; demo recipients don't have that field
+    const enrolled = !!(RECIPIENT.publicKey || RECIPIENT._enrolled);
+    const status = document.getElementById('r-enroll-status');
+    status.className = 'enroll-status ' + (enrolled ? 'enrolled' : 'pending');
+    status.innerHTML = enrolled
+      ? '<span class="dot"></span>Enrolled · ready to receive encrypted vaults'
+      : '<span class="dot"></span>Awaiting enrollment · invite sent';
+
+    // Side rail
+    document.getElementById('d-package').textContent = pkgLabel(RECIPIENT.pkg);
+    document.getElementById('d-verify').textContent = verifyLabel(RECIPIENT.verify);
+    document.getElementById('d-release').textContent = releaseLabel(RECIPIENT.release);
+
+    if (RECIPIENT.notes) {
+      document.getElementById('r-notes-card').style.display = 'block';
+      document.getElementById('r-notes').textContent = '"' + RECIPIENT.notes + '"';
+    }
+
+    // Compose link with recipient pre-filled
+    document.getElementById('r-compose-link').href = 'recorder.html?recipient=' + recipientId;
+
+    // Load the queue: posts addressed to this recipient
+    await loadQueue();
+  }
+
+  async function loadQueue() {
+    const list = document.getElementById('queue-list');
+    let posts = [];
+    try { posts = await LeafVault.postList(); } catch {}
+
+    const matchingPosts = posts.filter(p => {
+      const ids = p.meta?.recipientIds || [];
+      const recipientName = (p.meta?.recipient || '').split('(')[0].trim();
+      return ids.includes(recipientId) || recipientName === RECIPIENT.name;
+    });
+
+    if (!matchingPosts.length) {
+      list.innerHTML = `
+        <div class="queue-empty">
+          <div class="seal">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+          </div>
+          <h3>Nothing queued for ${escapeHtml(RECIPIENT.name)} yet</h3>
+          <p>Vault your first post for them — even a short one is a start.</p>
+          <a class="btn btn-leaf btn-sm" href="recorder.html?recipient=${recipientId}" style="margin-top: 14px;">Write something for them</a>
+        </div>
+      `;
+      return;
+    }
+
+    // Sort: scheduled with earliest dates first, then on-trigger, then drafts
+    const ranked = matchingPosts.map(p => {
+      const r = p.meta?.release || 'on-trigger';
+      let sortKey, when;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(r)) { sortKey = new Date(r).getTime(); when = new Date(r); }
+      else if (r.startsWith('annual-')) { sortKey = new Date(r.slice(7)).getTime(); when = new Date(r.slice(7)); }
+      else if (r === 'on-trigger') { sortKey = Number.MAX_SAFE_INTEGER - 1; when = null; }
+      else { sortKey = Number.MAX_SAFE_INTEGER; when = null; }
+      return { post: p, sortKey, when, releaseStr: r };
+    }).sort((a, b) => a.sortKey - b.sortKey);
+
+    let queued = 0, immediate = 0, scheduled = 0;
+    const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+    list.innerHTML = ranked.map(({ post: p, when, releaseStr }) => {
+      queued++;
+      const blockCount = (p.blocks || []).length;
+      const mediaCount = (p.blocks || []).reduce((n, b) => n + (b.mediaId ? 1 : (b.mediaIds?.length || 0)), 0);
+      let whenHtml, countdownHtml = '';
+      if (when) {
+        scheduled++;
+        const days = Math.ceil((when.getTime() - Date.now()) / 86400000);
+        whenHtml = `<div class="day">${when.getDate()}</div><div class="month">${MONTHS[when.getMonth()]} ${when.getFullYear()}</div>`;
+        const ago = days < 0 ? 'past due' : days === 0 ? 'today' : days === 1 ? 'tomorrow' : days < 30 ? days + ' days' : days < 365 ? Math.round(days / 30) + ' months' : Math.round(days / 365) + ' years';
+        countdownHtml = `<b>${ago}</b><span style="color: ${days < 0 ? 'var(--rose)' : days < 30 ? 'var(--amber)' : 'var(--ink-mute)'};">${days < 0 ? 'check schedule' : 'until release'}</span>`;
+      } else {
+        immediate++;
+        whenHtml = '<div style="font-family: \'Fraunces\', serif; font-style: italic; color: var(--leaf); font-size: 13px; padding-top: 14px;">on<br/>trigger</div>';
+        countdownHtml = '<b>—</b><span>fires with switch</span>';
+      }
+      return `
+        <div class="queue-item">
+          <div class="when">${whenHtml}</div>
+          <div class="what">
+            <h3>${escapeHtml(p.title || 'Untitled post')}</h3>
+            <p>${blockCount} block${blockCount === 1 ? '' : 's'}${mediaCount ? ' · ' + mediaCount + ' media' : ''}</p>
+            <div class="meta">
+              <span>${pkgLabel(p.meta?.package)}</span><span class="sep"></span>
+              <span>${escapeHtml(releaseLabel(releaseStr))}</span>
+            </div>
+          </div>
+          <div class="countdown">${countdownHtml}</div>
+        </div>
+      `;
+    }).join('');
+
+    document.getElementById('s-queued').textContent = queued;
+    document.getElementById('s-immediate').textContent = immediate;
+    document.getElementById('s-scheduled').textContent = scheduled;
+  }
+
+  async function resendInvite() {
+    if (!RECIPIENT) return;
+    if (LeafDB?.mode !== 'supabase') {
+      showToast('Demo mode — invite would be re-sent to ' + RECIPIENT.email);
+      return;
+    }
+    try {
+      const session = await LeafDB.auth.getSession();
+      const r = await fetch('/api/recipient/invite', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + session.accessToken },
+        body: JSON.stringify({ recipientId }),
+      });
+      if (!r.ok) throw new Error((await r.json()).error || 'failed');
+      showToast('Invitation re-sent to ' + RECIPIENT.email);
+    } catch (e) {
+      showToast('Could not resend: ' + e.message);
+    }
+  }
+
+  async function removeRecipient() {
+    if (!RECIPIENT) return;
+    if (!confirm('Remove ' + RECIPIENT.name + '? Their queued messages will become unassigned but won\'t be deleted.')) return;
+    try {
+      await LeafRecipients.remove(recipientId);
+      showToast('Recipient removed.');
+      setTimeout(() => location.href = 'recipients.html', 600);
+    } catch (e) {
+      showToast('Could not remove: ' + e.message);
+    }
+  }
+
+  window.resendInvite = resendInvite;
+  window.removeRecipient = removeRecipient;
+
+  load();
+</script>
+
+</body>
+</html>

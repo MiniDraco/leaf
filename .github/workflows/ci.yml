@@ -1,0 +1,131 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    name: Backend syntax check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Verify every API file parses
+        run: |
+          set -e
+          fail=0
+          while IFS= read -r f; do
+            if ! node --check "$f"; then
+              echo "::error file=$f::Syntax error"
+              fail=1
+            fi
+          done < <(find api -name '*.js')
+          for f in *.js; do
+            [ -f "$f" ] || continue
+            if ! node --check "$f"; then
+              echo "::error file=$f::Syntax error"
+              fail=1
+            fi
+          done
+          exit $fail
+
+  schema:
+    name: SQL migration sanity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirm migrations are ordered + non-empty
+        run: |
+          set -e
+          last=""
+          for f in supabase/migrations/*.sql; do
+            base=$(basename "$f")
+            if [[ "$base" < "$last" ]]; then
+              echo "::error file=$f::Migration filename is out of order ($base < $last)"
+              exit 1
+            fi
+            if [ ! -s "$f" ]; then
+              echo "::error file=$f::Migration is empty"
+              exit 1
+            fi
+            last="$base"
+          done
+          echo "Validated $(ls supabase/migrations/*.sql | wc -l) migrations"
+
+  templates:
+    name: Email template + ENV reference check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every template referenced in SUBJECTS exists on disk
+        run: |
+          set -e
+          subjects=$(node -e "
+            import('./api/_lib/email.js').then(m => {
+              for (const k of Object.keys(m.SUBJECTS)) console.log(k);
+            });
+          " || true)
+          # Fallback: extract from the file directly if dynamic import errors
+          if [ -z "$subjects" ]; then
+            subjects=$(grep -E "^\s*'[a-z-]+':" api/_lib/email.js | sed -E "s/.*'([a-z-]+)'.*/\1/")
+          fi
+          fail=0
+          while read -r tpl; do
+            [ -z "$tpl" ] && continue
+            if [ ! -f "email-templates/${tpl}.html" ]; then
+              echo "::error::Template ${tpl}.html referenced in SUBJECTS but missing on disk"
+              fail=1
+            fi
+          done <<< "$subjects"
+          exit $fail
+
+  playwright:
+    name: Playwright e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci || npm install
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+      - name: Run tests
+        run: npx playwright test --project=chromium --reporter=line
+      - name: Upload report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+  secrets-scan:
+    name: Secret leak scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Naive grep for leaked secrets
+        run: |
+          set -e
+          # Look for common patterns in tracked files only (excluding .env.example
+          # which is meant to contain placeholder values).
+          patterns='sk_live_|sk_test_|whsec_|re_[a-z0-9]{20,}|SUPABASE_SERVICE_ROLE=ey|VAPID_PRIVATE_KEY=[a-zA-Z0-9_-]{20,}'
+          if git grep -E "$patterns" -- ':(exclude).env.example' ':(exclude).github/workflows/ci.yml'; then
+            echo "::error::Possible secret material in tracked files"
+            exit 1
+          fi
+          echo "No secret-shaped strings found"

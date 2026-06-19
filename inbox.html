@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Your Leaf inbox</title>
+<meta name="description" content="A vault has been delivered to you. Open it when you're ready." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<script src="config.js"></script>
+<script src="passkeys.js" defer></script>
+<script src="recipient-crypto.js" defer></script>
+<script src="html-sanitize.js"></script>
+<style>
+  :root {
+    --bg: #f6f4ee; --bg-2: #ecebe2; --ink: #1c2b22; --ink-soft: #4a594f; --ink-mute: #7d8a82;
+    --line: #d8d4c5; --leaf: #4f6b4f; --leaf-deep: #2f4632; --leaf-bright: #7fa07a;
+    --amber: #b8854a; --paper: #fdfcf7;
+    --shadow: 0 1px 0 rgba(28,43,34,.04), 0 14px 40px -20px rgba(28,43,34,.18);
+    --safe-top: env(safe-area-inset-top, 0);
+    --safe-bot: env(safe-area-inset-bottom, 0);
+    --brand-surface: #2f4632; --brand-surface-end: #1a2418; --brand-surface-text: #f1efe3;
+    --brand-surface-text-soft: rgba(241,239,227,.78); --brand-surface-text-mute: rgba(241,239,227,.6);
+    --brand-avatar-start: #7fa07a; --brand-avatar-end: #2f4632;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #11160f; --bg-2: #161c14; --ink: #ebe7d8; --ink-soft: #b9bdaf; --ink-mute: #7a8276;
+      --line: #2a3127; --leaf: #8aa982; --leaf-deep: #b6cca9; --leaf-bright: #c8dabc; --amber: #d6a972; --paper: #181d16; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.55;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--leaf-bright); color: var(--leaf-deep); }
+
+  header.top {
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    backdrop-filter: blur(14px);
+    position: sticky; top: 0; z-index: 50;
+    padding-top: var(--safe-top);
+  }
+  header.top .row {
+    max-width: 1080px; margin: 0 auto; padding: 16px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .brand {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-family: 'Fraunces', serif; font-weight: 500; font-size: 20px; letter-spacing: -0.01em;
+    text-decoration: none; color: var(--ink);
+  }
+  .brand .glyph { width: 22px; height: 22px; color: var(--leaf); }
+  .secure-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 11.5px; padding: 5px 11px; border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--leaf) 30%, var(--line));
+    background: color-mix(in srgb, var(--leaf-bright) 12%, transparent);
+    color: var(--leaf-deep); font-weight: 500;
+  }
+  @media (prefers-color-scheme: dark) { .secure-pill { color: var(--leaf-bright); } }
+  .secure-pill svg { width: 12px; height: 12px; }
+  @media (max-width: 480px) { .secure-pill .label { display: none; } }
+
+  .wrap { max-width: 720px; margin: 0 auto; padding: 0 24px; }
+
+  /* ============ STAGES ============ */
+  .stage { display: none; min-height: calc(100vh - 60px - var(--safe-top)); padding: 40px 0 calc(60px + var(--safe-bot)); }
+  .stage.on { display: block; animation: fadeIn .35s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Loading stage */
+  .loading-stage { display: grid; place-items: center; padding: 60px 24px; }
+  .pulse-ring {
+    width: 56px; height: 56px; border-radius: 50%;
+    border: 3px solid color-mix(in srgb, var(--leaf) 25%, var(--line));
+    border-top-color: var(--leaf);
+    animation: spin 1s linear infinite;
+    margin: 0 auto 24px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-stage h2 {
+    font-family: 'Fraunces', serif; font-weight: 400; font-size: 22px;
+    letter-spacing: -0.01em; text-align: center; margin: 0 0 6px;
+  }
+  .loading-stage p { text-align: center; color: var(--ink-soft); margin: 0; font-size: 14.5px; }
+
+  /* Verification gate */
+  .gate {
+    display: grid; place-items: center;
+  }
+  .gate-card {
+    max-width: 520px; width: 100%;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 22px;
+    padding: 44px 36px; box-shadow: var(--shadow);
+    text-align: center;
+  }
+  @media (max-width: 480px) { .gate-card { padding: 36px 24px; border-radius: 16px; } }
+  .gate-card .seal {
+    width: 56px; height: 56px; border-radius: 16px; margin: 0 auto 20px;
+    background: color-mix(in srgb, var(--leaf-bright) 20%, transparent);
+    color: var(--leaf-deep); display: grid; place-items: center;
+  }
+  @media (prefers-color-scheme: dark) { .gate-card .seal { color: var(--leaf-bright); } }
+  .gate-card .seal svg { width: 24px; height: 24px; }
+  .gate-card .from-line {
+    font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--leaf); font-weight: 600;
+  }
+  .gate-card h1 {
+    font-family: 'Fraunces', serif; font-weight: 400;
+    font-size: clamp(26px, 4vw, 32px); letter-spacing: -0.025em; line-height: 1.05;
+    margin: 14px 0 12px;
+  }
+  .gate-card .quote {
+    margin: 22px 0; padding: 14px 18px;
+    background: var(--bg-2); border-radius: 12px;
+    font-family: 'Fraunces', serif; font-style: italic; color: var(--ink); font-size: 16px;
+  }
+  .gate-card > p { color: var(--ink-soft); margin: 0 0 22px; font-size: 14.5px; line-height: 1.55; }
+  .gate-card .field { text-align: left; margin-bottom: 14px; }
+  .gate-card .field label { display: block; font-size: 13px; font-weight: 500; color: var(--ink-soft); margin-bottom: 6px; }
+  .gate-card .field input {
+    width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 14px; font-size: 15px; font-family: inherit; color: var(--ink);
+    transition: border .15s, box-shadow .15s;
+  }
+  .gate-card .field input:focus {
+    outline: none; border-color: var(--leaf);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--leaf) 18%, transparent);
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 14px 22px; border-radius: 999px; text-decoration: none;
+    font-weight: 500; font-size: 15px; cursor: pointer; border: 0;
+    font-family: inherit; width: 100%;
+    transition: transform .15s, box-shadow .2s, background .15s;
+  }
+  .btn-leaf { background: var(--brand-surface); color: var(--brand-surface-text); }
+  .btn-leaf:hover { transform: translateY(-1px); box-shadow: var(--shadow); background: var(--brand-surface-end); }
+  .btn-leaf:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+  .btn-ghost { background: transparent; border: 1px solid var(--line); color: var(--ink); }
+  .btn-ghost:hover { background: var(--bg-2); }
+  .gate-card small { display: block; font-size: 12.5px; color: var(--ink-mute); margin-top: 16px; line-height: 1.5; }
+  .gate-card .err { display: none; padding: 10px 14px; background: color-mix(in srgb, #b8584a 10%, transparent); color: #b8584a; border-radius: 10px; font-size: 13px; margin-bottom: 12px; text-align: left; }
+  .gate-card .err.on { display: block; }
+
+  .verify-tabs {
+    display: flex; gap: 4px; padding: 4px; margin: 0 0 22px;
+    background: var(--bg-2); border-radius: 999px; border: 1px solid var(--line);
+  }
+  .verify-tabs button {
+    flex: 1; border: 0; background: transparent; cursor: pointer; font: inherit;
+    padding: 8px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 500;
+    color: var(--ink-soft);
+  }
+  .verify-tabs button.on { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+
+  /* Decrypting stage */
+  .decrypt-stage { display: grid; place-items: center; padding: 60px 24px; }
+  .decrypt-card {
+    max-width: 480px; width: 100%; text-align: center;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 22px;
+    padding: 40px 32px;
+  }
+  .decrypt-card h2 {
+    font-family: 'Fraunces', serif; font-weight: 400; font-size: 24px;
+    letter-spacing: -0.01em; margin: 22px 0 6px;
+  }
+  .decrypt-card p { color: var(--ink-soft); margin: 0 0 20px; font-size: 14.5px; }
+  .decrypt-steps { text-align: left; margin-top: 18px; }
+  .decrypt-step {
+    display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: center;
+    padding: 10px 0; border-top: 1px solid var(--line); color: var(--ink-mute); font-size: 13.5px;
+    transition: color .25s;
+  }
+  .decrypt-step:first-child { border-top: 0; }
+  .decrypt-step.now { color: var(--ink); }
+  .decrypt-step.done { color: var(--leaf); }
+  .decrypt-step .ind {
+    width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line);
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .decrypt-step.now .ind { border-color: var(--leaf); }
+  .decrypt-step.now .ind::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--leaf); animation: blip 1.2s ease-in-out infinite; }
+  .decrypt-step.done .ind { border-color: var(--leaf); background: var(--leaf); }
+  .decrypt-step.done .ind::after { content: "✓"; color: #fff; font-size: 10px; line-height: 1; }
+  @keyframes blip { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+
+  /* Vault view */
+  .hero-msg {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 22px;
+    padding: 40px 32px; box-shadow: var(--shadow); margin: 24px 0; position: relative; overflow: hidden;
+  }
+  @media (max-width: 480px) { .hero-msg { padding: 28px 22px; border-radius: 16px; } }
+  .hero-msg::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 6px;
+    background: linear-gradient(90deg, var(--leaf), var(--amber));
+  }
+  .hero-msg .from-line {
+    font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--leaf); font-weight: 600;
+  }
+  .hero-msg h1 {
+    font-family: 'Fraunces', serif; font-weight: 400;
+    font-size: clamp(26px, 4vw, 36px); letter-spacing: -0.02em; line-height: 1.1;
+    margin: 14px 0 14px;
+  }
+  .hero-msg p { color: var(--ink-soft); font-size: 16px; max-width: 540px; margin: 0; line-height: 1.6; }
+
+  .post {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
+    padding: 28px 32px; margin-bottom: 16px;
+  }
+  @media (max-width: 480px) { .post { padding: 22px; border-radius: 14px; } }
+  .post h2 {
+    font-family: 'Fraunces', serif; font-weight: 500; font-size: 22px; margin: 0 0 6px; letter-spacing: -0.01em;
+  }
+  .post .meta { font-size: 12.5px; color: var(--ink-mute); margin-bottom: 16px; }
+  .post p { font-family: 'Fraunces', serif; font-size: 16px; line-height: 1.75; color: var(--ink); margin: 0 0 14px; }
+  .post img, .post video { width: 100%; max-height: 540px; border-radius: 12px; margin: 12px 0; object-fit: cover; }
+  .post audio { width: 100%; margin: 12px 0; }
+
+  .ack {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
+    padding: 24px; margin: 24px 0; text-align: center;
+  }
+  .ack h3 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 18px; margin: 0 0 8px; }
+  .ack p { color: var(--ink-soft); font-size: 13.5px; margin: 0 0 16px; }
+  .ack-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .ack-row .btn { width: auto; padding: 11px 18px; font-size: 13.5px; }
+
+  /* Not-ready / decline */
+  .footer-r {
+    text-align: center; margin-top: 36px; padding: 24px;
+    color: var(--ink-mute); font-size: 13px; line-height: 1.6;
+  }
+  .footer-r a { color: var(--ink-soft); }
+
+  .not-ready {
+    background: var(--bg-2); border: 1px dashed var(--line); border-radius: 14px;
+    padding: 18px 22px; margin: 14px 0;
+    font-size: 13.5px; color: var(--ink-soft);
+  }
+  .not-ready a { color: var(--leaf); text-decoration: none; font-weight: 500; }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: var(--bg); padding: 12px 20px; border-radius: 999px;
+    font-size: 14px; box-shadow: var(--shadow); z-index: 1000;
+    opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+
+  /* ============================================================
+     PRINT STYLESHEET — recipients can print or save-as-PDF the
+     entire vault as a clean keepsake. We hide all interactive
+     chrome, expand collapsed media to captions, and use serif
+     for body text so it reads like a printed memorial booklet.
+     ============================================================ */
+  @media print {
+    @page { margin: 18mm 16mm 22mm 16mm; size: A4; }
+
+    html, body {
+      background: #fff !important; color: #1a1a1a !important;
+      font-family: 'Fraunces', Georgia, serif !important;
+      font-size: 12pt; line-height: 1.55;
+    }
+
+    /* Hide app chrome */
+    header, nav, .topbar, .sidebar, .toast,
+    .verify-tabs, .ack, .footer-r, .secure-pill,
+    .btn, button, .ack-row,
+    #stage-loading, #stage-invalid, #stage-verify,
+    #stage-decrypt, #stage-not-ready,
+    #leaf-install-banner, .app-foot {
+      display: none !important;
+    }
+
+    .stage { display: block !important; padding: 0 !important; min-height: 0 !important; }
+    .wrap { max-width: 100% !important; padding: 0 !important; }
+
+    /* Letterhead built from the hero */
+    .hero-msg {
+      border-bottom: 1px solid #999; padding-bottom: 12mm; margin-bottom: 12mm;
+      page-break-after: avoid;
+    }
+    .hero-msg .from-line {
+      font-family: 'Inter', system-ui, sans-serif !important;
+      font-size: 9pt; letter-spacing: 0.08em; text-transform: uppercase;
+      color: #666; margin-bottom: 6mm; display: block;
+    }
+    .hero-msg h1 {
+      font-family: 'Fraunces', Georgia, serif !important;
+      font-size: 28pt; font-weight: 400; font-style: italic;
+      margin: 0 0 4mm; color: #111;
+    }
+    .hero-msg p {
+      font-family: 'Fraunces', Georgia, serif !important;
+      font-size: 13pt; color: #333; margin: 0;
+    }
+
+    /* Each post becomes a section that prefers not to break */
+    .post {
+      page-break-inside: avoid; margin: 0 0 10mm; padding: 0;
+      border: 0 !important; background: #fff !important;
+    }
+    .post + .post { padding-top: 8mm; border-top: 1px solid #ddd !important; }
+    .post h2 {
+      font-family: 'Fraunces', Georgia, serif !important;
+      font-size: 18pt; font-weight: 500;
+      margin: 0 0 3mm; color: #111;
+    }
+    .post .meta {
+      font-family: 'Inter', system-ui, sans-serif !important;
+      font-size: 9pt; color: #666;
+      margin-bottom: 5mm;
+    }
+    .post p, .post blockquote {
+      font-family: 'Fraunces', Georgia, serif !important;
+      color: #1a1a1a; margin: 0 0 4mm;
+    }
+    .post blockquote { padding-left: 6mm; border-left: 2px solid #999; font-style: italic; }
+
+    /* Media replaced by descriptive placeholders so the print is meaningful */
+    .post video, .post audio { display: none !important; }
+    .post video::after, .post audio::after {
+      content: '🎬 Video and audio cannot be printed — open the vault on your device to play.';
+      display: block; font-size: 9pt; color: #888;
+      padding: 4mm; border: 1px dashed #bbb; margin: 4mm 0;
+    }
+    .post img {
+      max-width: 100% !important; height: auto !important;
+      page-break-inside: avoid; margin: 4mm 0;
+    }
+    .post figcaption {
+      font-family: 'Inter', system-ui, sans-serif !important;
+      font-size: 9pt; color: #666; font-style: italic;
+      text-align: center; margin-top: 1mm;
+    }
+
+    /* Print colophon */
+    body::after {
+      content: 'Printed from a vault delivered by Leaf · ' attr(data-print-date);
+      display: block; margin-top: 14mm; padding-top: 4mm;
+      border-top: 1px solid #ddd;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 8pt; color: #888; text-align: center;
+      page-break-before: avoid;
+    }
+
+    a { color: inherit !important; text-decoration: none !important; }
+  }
+
+  /* Print button — small ghost button shown in the ack row */
+  .ack .btn-print svg { width: 14px; height: 14px; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="row">
+    <a class="brand" href="index.html">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 3c-7 0-13 4-15 11-1 4 1 7 4 7 7 0 11-6 11-13V3Z"/><path d="M5 21c4-8 9-12 15-15"/>
+      </svg>
+      leaf
+    </a>
+    <span class="secure-pill" id="secure-pill">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 12 12 15l3-3M21 12c0 5-4 9-9 9s-9-4-9-9 4-9 9-9 9 4 9 9Z"/></svg>
+      <span class="label">Verified · secure session</span>
+    </span>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- LOADING -->
+  <div class="stage loading-stage on" id="stage-loading">
+    <div>
+      <div class="pulse-ring"></div>
+      <h2>Verifying your link…</h2>
+      <p>One moment. We're checking that this is for you.</p>
+    </div>
+  </div>
+
+  <!-- INVALID LINK -->
+  <div class="stage" id="stage-invalid">
+    <div class="gate">
+      <div class="gate-card">
+        <div class="seal" style="background: color-mix(in srgb, var(--amber) 15%, transparent); color: var(--amber);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+        </div>
+        <h1>This link can't be opened.</h1>
+        <p>It may have already been used, or it might have expired. If you're sure this delivery is for you, ask the executor or our support team for a fresh link.</p>
+        <a href="mailto:hello@example.com" data-brand="support" class="btn btn-leaf">Email support</a>
+        <small>Or check that you opened the most recent email — older links stop working when a newer one is sent.</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- VERIFICATION GATE -->
+  <div class="stage" id="stage-verify">
+    <div class="gate">
+      <div class="gate-card">
+        <div class="seal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6Z"/><path d="m9 12 2 2 4-4"/></svg>
+        </div>
+        <span class="from-line" id="v-from">Delivered by Leaf · on behalf of —</span>
+        <h1 id="v-headline">There's something here for you.</h1>
+
+        <div class="quote" id="v-quote" style="display:none;"></div>
+
+        <p id="v-lede">You don't have to read it now. It will wait. To open the vault, please verify it's you.</p>
+
+        <div class="verify-tabs" id="verify-tabs" role="tablist">
+          <button class="on" data-vtab="passphrase">Passphrase</button>
+          <button data-vtab="passkey">Passkey</button>
+          <button data-vtab="id">Government ID</button>
+        </div>
+
+        <div class="err" id="v-err"></div>
+
+        <!-- Passphrase -->
+        <form id="v-pane-passphrase" class="v-pane" onsubmit="event.preventDefault(); verifyPassphrase()">
+          <div class="field">
+            <label for="v-phrase">Passphrase</label>
+            <input type="text" id="v-phrase" placeholder="The thing only the two of you know" autofocus />
+          </div>
+          <button type="submit" class="btn btn-leaf">Open my vault</button>
+        </form>
+
+        <!-- Passkey -->
+        <form id="v-pane-passkey" class="v-pane" style="display:none;" onsubmit="event.preventDefault(); verifyPasskey()">
+          <p style="margin: 0 0 16px; font-size: 14px; color: var(--ink-soft);">Use the passkey you set up when this vault was prepared. It's tied to your phone or laptop's biometrics — Touch ID, Face ID, or Windows Hello.</p>
+          <button type="submit" class="btn btn-leaf">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 12 12 15l3-3M21 12c0 5-4 9-9 9s-9-4-9-9 4-9 9-9 9 4 9 9Z"/></svg>
+            Use passkey
+          </button>
+        </form>
+
+        <!-- Government ID -->
+        <div id="v-pane-id" class="v-pane" style="display:none;">
+          <p style="margin: 0 0 16px; font-size: 14px; color: var(--ink-soft);">For Sarcophagus deliveries we verify identity with a quick scan of your government-issued ID. Powered by a third-party verifier — your data isn't kept by Leaf.</p>
+          <button class="btn btn-leaf" onclick="verifyId()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h.01M7 14h4M14 10h3M14 14h3"/></svg>
+            Begin ID verification
+          </button>
+        </div>
+
+        <small>Verification happens on this device. The session is end-to-end encrypted and expires in 24 hours. <button onclick="showNotReady()" style="background: transparent; border: 0; color: var(--leaf); font: inherit; font-size: 12.5px; cursor: pointer; padding: 0; text-decoration: underline;">Not ready right now?</button></small>
+      </div>
+    </div>
+  </div>
+
+  <!-- DECRYPTING -->
+  <div class="stage" id="stage-decrypt">
+    <div class="decrypt-stage">
+      <div class="decrypt-card">
+        <div class="pulse-ring"></div>
+        <h2>Reassembling your vault.</h2>
+        <p>Three fragments are converging in volatile memory. The cold key is being retrieved.</p>
+        <div class="decrypt-steps" id="decrypt-steps">
+          <div class="decrypt-step now"><div class="ind"></div><div>Verifying release event with the council ledger</div></div>
+          <div class="decrypt-step"><div class="ind"></div><div>Fetching fragment F1 from Node A · Reykjavík</div></div>
+          <div class="decrypt-step"><div class="ind"></div><div>Fetching fragment F2 from Node B · Zurich</div></div>
+          <div class="decrypt-step"><div class="ind"></div><div>Fetching fragment F3 from Node C · Singapore</div></div>
+          <div class="decrypt-step"><div class="ind"></div><div>Cold key retrieved · reassembling in RAM</div></div>
+          <div class="decrypt-step"><div class="ind"></div><div>Decrypting your vault</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VAULT VIEW -->
+  <div class="stage" id="stage-vault">
+    <article class="hero-msg">
+      <span class="from-line" id="vault-from">Delivered by Leaf · on behalf of —</span>
+      <h1 id="vault-greeting">Hello.</h1>
+      <p id="vault-intro">A short letter, a few photographs, and a video that took your father weeks to record. You can open them in any order. There is no rush.</p>
+    </article>
+
+    <div id="vault-posts">
+      <article class="post">
+        <h2>For the day this opens.</h2>
+        <div class="meta">From Dad — recorded 2024-02-08 · video · 4:21</div>
+        <p>"I'm recording this from the kitchen. The light is the way you like it. I want to start with something I never said often enough…"</p>
+        <video controls poster="" preload="metadata"></video>
+      </article>
+
+      <article class="post">
+        <h2>The story of the necklace.</h2>
+        <div class="meta">From Dad — recorded 2025-01-03 · 3 photos · 220 words</div>
+        <p>"You know the necklace your mother wore at our wedding? It belonged to her grandmother — and there's a night it almost went into the river. Let me tell you what really happened…"</p>
+      </article>
+    </div>
+
+    <div class="ack">
+      <h3>Take what you need.</h3>
+      <p>You can revisit this vault for as long as you want. Download a copy if you'd like. Or simply close the tab — it'll be here.</p>
+      <div class="ack-row">
+        <button class="btn btn-leaf" onclick="ackOpened()">I've opened it</button>
+        <button class="btn btn-ghost" onclick="downloadArchive()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          Download archive
+        </button>
+        <button class="btn btn-ghost btn-print" onclick="printVault()" title="Print or save as PDF">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+          Print or save as PDF
+        </button>
+      </div>
+    </div>
+
+    <div class="footer-r">
+      <p>This vault was delivered by Leaf on a verified release trigger. <br/>If anything here ever feels too heavy, you can pause delivery — <a href="#">your executor will help</a>.</p>
+      <p style="margin-top: 18px;">Encrypted on their device · sealed for years · opened by you.</p>
+    </div>
+  </div>
+
+  <!-- NOT READY -->
+  <div class="stage" id="stage-not-ready">
+    <div class="gate">
+      <div class="gate-card">
+        <div class="seal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 6v6l4 2"/><circle cx="12" cy="12" r="10"/></svg>
+        </div>
+        <h1>That's okay.</h1>
+        <p>You can come back to this whenever you need to. The link will keep working — the vault doesn't go anywhere.</p>
+
+        <div class="not-ready" style="text-align: left;">
+          We can also send you a gentler reminder in <strong>a week</strong>, <strong>a month</strong>, or <strong>only if you ask</strong>. Choose what feels right.
+        </div>
+
+        <div class="ack-row" style="margin-bottom: 16px;">
+          <button class="btn btn-ghost" onclick="snooze('week')">Remind me in a week</button>
+          <button class="btn btn-ghost" onclick="snooze('month')">Remind me in a month</button>
+          <button class="btn btn-leaf" onclick="snooze('never')">I'll come back when ready</button>
+        </div>
+
+        <small>If you'd like to formally decline delivery, an executor or our team can mark the vault sealed. <a href="mailto:hello@example.com" data-brand="support" style="color: var(--leaf);">Email us</a>.</small>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ============ STAGE MANAGEMENT ============
+  function show(id) {
+    document.querySelectorAll('.stage').forEach(s => s.classList.toggle('on', s.id === 'stage-' + id));
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(window._tt);
+    window._tt = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  // ============ TOKEN / RELEASE LOOKUP ============
+  // In production: POST /api/recipient/redeem { token } returns release metadata
+  // (recipient name, sender, verify_method, vault summary). We then ask for verification.
+  const params = new URLSearchParams(location.search);
+  const token = params.get('token');
+  const demo = params.get('demo');
+
+  async function bootstrap() {
+    show('loading');
+    await new Promise(r => setTimeout(r, 700)); // visual feedback for the verify step
+
+    // Preview-as-recipient mode: skip the gate, render the staged preview directly
+    if (params.get('preview') === '1') {
+      try {
+        const data = JSON.parse(sessionStorage.getItem('leaf-preview-as-recipient') || 'null');
+        if (data) return renderPreview(data);
+      } catch {}
+      show('invalid');
+      return;
+    }
+
+    // Demo mode: skip server verification
+    if (demo || !token) {
+      const release = {
+        recipientName: 'Maya',
+        senderName: 'Henry Wells',
+        verifyMethod: 'passphrase',
+        previewQuote: '"Take your time, kiddo. There\'s no rush."',
+        package: 'sentinel',
+      };
+      return showVerify(release);
+    }
+
+    try {
+      const r = await fetch('/api/recipient/redeem', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ token }),
+      });
+      if (!r.ok) throw new Error('invalid');
+      const release = await r.json();
+      showVerify(release);
+    } catch {
+      show('invalid');
+    }
+  }
+
+  function showVerify(release) {
+    document.getElementById('v-from').textContent = 'Delivered by Leaf · on behalf of ' + (release.senderName || 'someone who loved you');
+    document.getElementById('v-headline').textContent = (release.recipientName || 'You') + ' — there\'s something here for you.';
+    if (release.previewQuote) {
+      const q = document.getElementById('v-quote');
+      q.textContent = release.previewQuote;
+      q.style.display = 'block';
+    }
+    // Switch to default tab based on the recipient's verify_method
+    const def = release.verifyMethod || 'passphrase';
+    setVerifyTab(def);
+    show('verify');
+  }
+
+  // ============ VERIFY TABS ============
+  function setVerifyTab(name) {
+    document.querySelectorAll('#verify-tabs button').forEach(b => b.classList.toggle('on', b.dataset.vtab === name));
+    document.querySelectorAll('.v-pane').forEach(p => p.style.display = p.id === 'v-pane-' + name ? 'block' : 'none');
+  }
+  document.querySelectorAll('#verify-tabs button').forEach(b => b.addEventListener('click', () => setVerifyTab(b.dataset.vtab)));
+
+  // ============ VERIFICATION HANDLERS ============
+  async function verifyPassphrase() {
+    const phrase = document.getElementById('v-phrase').value.trim();
+    const err = document.getElementById('v-err');
+    err.classList.remove('on');
+    if (!phrase) { err.textContent = 'Enter the passphrase.'; err.classList.add('on'); return; }
+
+    // Demo mode (no token): just simulate
+    if (demo || !token) {
+      runDecryptAnimation();
+      return;
+    }
+
+    try {
+      // 1. Server-side verify: confirm the recipient is who they claim, return decrypt token
+      const verifyResp = await fetch('/api/recipient/verify', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ token, method: 'passphrase', evidence: { phrase } }),
+      });
+      if (!verifyResp.ok) {
+        const e = await verifyResp.json().catch(() => ({}));
+        throw new Error(e.error || 'Wrong passphrase');
+      }
+      const { decryptToken } = await verifyResp.json();
+
+      // 2. Fetch wrapped private key + per-media wrapped DEKs + fragment URLs
+      runDecryptAnimation(); // start visual
+      const fragResp = await fetch('/api/recipient/fragments', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ decryptToken }),
+      });
+      if (!fragResp.ok) throw new Error('Could not fetch vault contents.');
+      const { wrappedPrivateKey, wraps, media } = await fragResp.json();
+
+      // 3. Unwrap recipient private key with passphrase
+      const privateKey = await LeafRecipientCrypto.unwrapRecipientPrivateKey(wrappedPrivateKey, phrase);
+
+      // 4. For each media item: unwrap DEK, fetch fragments, decrypt content
+      window._decryptedItems = [];
+      for (const m of media) {
+        const wrap = wraps.find(w => w.mediaId === m.id);
+        if (!wrap) continue;
+        const dekRaw = await LeafRecipientCrypto.decryptDekForRecipient({
+          ephemeralPub: wrap.ephemeralPub,
+          iv: wrap.iv,
+          wrappedDek: wrap.wrappedDek,
+        }, privateKey);
+        const dek = await crypto.subtle.importKey('raw', dekRaw, 'AES-GCM', false, ['decrypt']);
+        const chunks = await Promise.all(m.fragmentUrls.map(u => fetch(u).then(r => r.arrayBuffer())));
+        const total = chunks.reduce((n, c) => n + c.byteLength, 0);
+        const ct = new Uint8Array(total);
+        let off = 0;
+        for (const c of chunks) { ct.set(new Uint8Array(c), off); off += c.byteLength; }
+        const iv = new Uint8Array(atob(m.iv).split('').map(c => c.charCodeAt(0)));
+        const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, dek, ct);
+        const blob = new Blob([pt], { type: m.mime || 'application/octet-stream' });
+        window._decryptedItems.push({ id: m.id, type: m.type, blob, url: URL.createObjectURL(blob) });
+      }
+      // The decrypt animation will showVault() when it finishes; renderRealVault() takes over from there.
+    } catch (e) {
+      err.textContent = e.message || 'Could not decrypt — check your passphrase.';
+      err.classList.add('on');
+      show('verify');
+    }
+  }
+
+  async function verifyPasskey() {
+    if (!window.LeafPasskeys || !LeafPasskeys.isSupported()) {
+      const err = document.getElementById('v-err');
+      err.textContent = 'This browser doesn\'t support passkeys. Try the Passphrase tab.';
+      err.classList.add('on');
+      return;
+    }
+    try {
+      showToast('Asking for your passkey…');
+      // Real flow: identifier comes from the redeemed token (recipient_id)
+      const result = await LeafPasskeys.authenticate({ identifier: window._releaseRecipientId });
+      if (result.verified) runDecryptAnimation();
+    } catch (e) {
+      // Demo mode (no API): just simulate
+      if (demo || !token) { setTimeout(runDecryptAnimation, 600); return; }
+      const err = document.getElementById('v-err');
+      err.textContent = e.message || 'Passkey verification failed.';
+      err.classList.add('on');
+    }
+  }
+
+  async function verifyId() {
+    // In production: redirect to Persona / Stripe Identity hosted flow
+    showToast('Demo — would launch ID verification flow.');
+    setTimeout(runDecryptAnimation, 1200);
+  }
+
+  function runDecryptAnimation() {
+    show('decrypt');
+    const steps = document.querySelectorAll('#decrypt-steps .decrypt-step');
+    let i = 0;
+    function tick() {
+      if (i > 0) { steps[i - 1].classList.remove('now'); steps[i - 1].classList.add('done'); }
+      if (i < steps.length) {
+        steps[i].classList.add('now');
+        i++;
+        setTimeout(tick, 600 + Math.random() * 400);
+      } else {
+        setTimeout(showVault, 600);
+      }
+    }
+    tick();
+  }
+
+  // ============ PREVIEW-AS-RECIPIENT ============
+  function renderPreview(data) {
+    document.getElementById('vault-from').textContent = 'Preview · what ' + (data.recipientName || 'they') + ' will see';
+    const greeting = document.getElementById('vault-greeting');
+    if (greeting) greeting.textContent = data.title || 'A message for you.';
+    const intro = document.getElementById('vault-intro');
+    if (intro) intro.textContent = 'You are previewing this vault as ' + (data.recipientName || 'the recipient') + '. Nothing has been delivered.';
+
+    const container = document.getElementById('vault-posts');
+    container.innerHTML = data.items.map(item => {
+      if (item.kind === 'block') {
+        // item.html is sender-authored — composer.js stores `el.innerHTML`
+        // from a contentEditable region, where paste preserves arbitrary
+        // markup including `<img onerror=…>`. Even in preview-as-recipient
+        // mode (which loads from sessionStorage) treat it as untrusted: a
+        // hostile clipboard, a borrowed device, or a future feature that
+        // imports content from elsewhere all extend the trust boundary.
+        const safe = sanitizeAuthoredHtml(item.html);
+        if (item.type === 'heading') return `<article class="post"><h2>${stripHtml(item.html)}</h2></article>`;
+        if (item.type === 'quote') return `<article class="post"><blockquote style="border-left: 3px solid var(--leaf); padding: 8px 0 8px 22px; margin: 0; font-family: 'Fraunces', serif; font-style: italic; font-size: 17px; color: var(--ink-soft);">${safe}</blockquote></article>`;
+        if (item.type === 'list') return `<article class="post"><ul style="font-family: 'Fraunces', serif; font-size: 16px; line-height: 1.7; padding-left: 22px; margin: 0;">${safe}</ul></article>`;
+        if (item.type === 'divider') return `<hr style="border: 0; border-top: 1px solid var(--line); margin: 16px 0;" />`;
+        return `<article class="post"><p>${safe}</p></article>`;
+      }
+      if (item.kind === 'media') {
+        let mediaHtml = '';
+        if (item.type === 'video') mediaHtml = `<video src="${item._objectUrl}" controls preload="metadata"></video>`;
+        else if (item.type === 'audio') mediaHtml = `<audio src="${item._objectUrl}" controls></audio>`;
+        else if (item.type === 'photo') mediaHtml = `<img src="${item._objectUrl}" alt="" />`;
+        const cap = item.caption ? `<div class="meta" style="margin-top: 8px; font-style: italic;">${escapeHtml(item.caption)}</div>` : '';
+        return `<article class="post">${mediaHtml}${cap}</article>`;
+      }
+      return '';
+    }).join('');
+
+    // Add a sticky banner so the user can't forget this is just a preview
+    if (!document.getElementById('preview-banner')) {
+      const banner = document.createElement('div');
+      banner.id = 'preview-banner';
+      banner.style.cssText = `
+        position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+        background: var(--amber); color: #1c2b22;
+        padding: 10px 20px; text-align: center;
+        font-size: 13px; font-weight: 500;
+        display: flex; align-items: center; justify-content: center; gap: 12px;
+        box-shadow: 0 2px 12px -4px rgba(0,0,0,.2);
+      `;
+      banner.innerHTML = `
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Preview as <strong>${escapeHtml(data.recipientName || 'recipient')}</strong> · nothing has been delivered</span>
+        <button onclick="window.close()" style="background: rgba(0,0,0,.15); border: 0; color: inherit; padding: 5px 12px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 12px;">Close preview</button>
+      `;
+      document.body.prepend(banner);
+      document.body.style.paddingTop = '46px';
+    }
+
+    show('vault');
+
+    // Cleanup object URLs when the tab closes
+    window.addEventListener('beforeunload', () => {
+      data.items.forEach(it => { if (it._objectUrl) URL.revokeObjectURL(it._objectUrl); });
+      sessionStorage.removeItem('leaf-preview-as-recipient');
+    });
+  }
+
+  function stripHtml(s) { return String(s || '').replace(/<[^>]+>/g, ''); }
+  function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  // Delegate sender-authored HTML sanitization to the shared helper
+  // (html-sanitize.js, loaded above). Falls back to a brute strip if for
+  // whatever reason the script tag didn't load, so the page never renders
+  // raw author markup.
+  function sanitizeAuthoredHtml(html) {
+    if (window.LeafSanitize && window.LeafSanitize.html) {
+      return window.LeafSanitize.html(html);
+    }
+    return String(html || '').replace(/[<>]/g, '');
+  }
+
+  function showVault() {
+    document.getElementById('vault-from').textContent = document.getElementById('v-from').textContent;
+
+    // If we have real decrypted items, render them; otherwise fall back to the demo content already in the DOM
+    if (window._decryptedItems && window._decryptedItems.length) {
+      const container = document.getElementById('vault-posts');
+      container.innerHTML = window._decryptedItems.map(item => {
+        let mediaHtml = '';
+        if (item.type === 'video') mediaHtml = `<video src="${item.url}" controls preload="metadata"></video>`;
+        else if (item.type === 'audio') mediaHtml = `<audio src="${item.url}" controls></audio>`;
+        else if (item.type === 'photo') mediaHtml = `<img src="${item.url}" alt="" />`;
+        else mediaHtml = `<a href="${item.url}" download class="btn btn-leaf" style="width: auto; display: inline-flex;">Download</a>`;
+        return `
+          <article class="post">
+            <div class="meta">${item.type} · decrypted on this device</div>
+            ${mediaHtml}
+          </article>
+        `;
+      }).join('');
+    }
+
+    show('vault');
+  }
+
+  // ============ NOT-READY PATH ============
+  function showNotReady() { show('not-ready'); }
+  function snooze(when) {
+    const labels = { week: 'a week', month: 'a month', never: 'until you come back' };
+    showToast('We\'ll wait ' + labels[when] + '. Take care.');
+  }
+  window.showNotReady = showNotReady;
+  window.snooze = snooze;
+
+  function ackOpened() { showToast('Acknowledged. The sender\'s estate has been notified the vault was opened.'); }
+  function downloadArchive() { showToast('Preparing download — full archive as a single ZIP. Encrypted file, decryption key delivered separately.'); }
+  function printVault() {
+    document.body.dataset.printDate = new Date().toLocaleString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+    window.print();
+  }
+  window.ackOpened = ackOpened;
+  window.downloadArchive = downloadArchive;
+  window.printVault = printVault;
+  window.verifyPassphrase = verifyPassphrase;
+  window.verifyPasskey = verifyPasskey;
+  window.verifyId = verifyId;
+
+  // Boot
+  bootstrap();
+</script>
+
+</body>
+</html>

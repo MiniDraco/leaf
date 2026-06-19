@@ -1,0 +1,66 @@
+# Supabase local development configuration.
+# Run `supabase start` from the project root to spin up the full stack
+# (Postgres + Auth + Storage + Studio) on localhost.
+#
+# Generated for the Leaf project. See SUPABASE.md for the walkthrough.
+
+project_id = "leaf"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 15
+
+[studio]
+enabled = true
+port = 54323
+api_url = "http://127.0.0.1:54321"
+
+[inbucket]
+# Local SMTP catch-all so signup verification emails land somewhere visible
+# without sending real mail. Visit http://127.0.0.1:54324 to read them.
+enabled = true
+port = 54324
+smtp_port = 54325
+pop3_port = 54326
+
+[storage]
+enabled = true
+file_size_limit = "250MiB"
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["https://localhost:3000", "http://127.0.0.1:3000"]
+jwt_expiry = 3600
+enable_signup = true
+enable_anonymous_sign_ins = false
+enable_manual_linking = false
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = false  # Set true in production; false for fast local dev
+secure_password_change = true
+
+[auth.sms]
+enable_signup = false
+enable_confirmations = false
+
+# Edge functions are not used by Leaf — we use Vercel/Netlify functions in /api.
+[edge_runtime]
+enabled = false
+
+# Realtime not used by Leaf yet.
+[realtime]
+enabled = false
+
+[analytics]
+enabled = false

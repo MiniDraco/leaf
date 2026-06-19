@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep -v \"//.*throw\")",
+      "Bash(node --check api/cron/release-delivery.js)",
+      "Bash(node --check api/cron/purge-accounts.js)",
+      "Bash(node --check api/release/trigger.js)",
+      "Bash(node --check api/recipient/verify.js)",
+      "Bash(node --check api/recipient/redeem.js)",
+      "Bash(grep -n '\\\\${author}\\\\|\\\\${initial}' recorder.html vaults.html)",
+      "Bash(grep -n '\\\\${v\\\\.name\\\\|\\\\${verifier' admin.html settings.html security.html)"
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+User-agent: *
+Allow: /
+
+# Don't index app pages — they require auth and have no public value
+Disallow: /dashboard.html
+Disallow: /recorder.html
+Disallow: /vaults.html
+Disallow: /recipients.html
+Disallow: /settings.html
+Disallow: /security.html
+Disallow: /welcome.html
+Disallow: /config.html
+Disallow: /api/
+
+# Don't index recipient-specific URLs with tokens
+Disallow: /inbox.html?token=*
+
+Sitemap: /sitemap.xml
